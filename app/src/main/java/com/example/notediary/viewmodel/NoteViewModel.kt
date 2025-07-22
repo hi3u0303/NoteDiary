@@ -1,0 +1,88 @@
+package com.example.notediary.viewmodel
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.switchMap
+import androidx.lifecycle.viewModelScope
+import com.example.notediary.data.Note
+import com.example.notediary.data.NoteDatabase
+import com.example.notediary.repository.NoteRepository
+import kotlinx.coroutines.launch
+import java.util.Date
+
+class NoteViewModel(application: Application) : AndroidViewModel(application) {
+    
+    private val repository: NoteRepository
+    private val _searchQuery = MutableLiveData<String>()
+    
+    val allNotes: LiveData<List<Note>>
+    val searchResults: LiveData<List<Note>>
+    val categories: LiveData<List<String>>
+    
+    init {
+        val noteDao = NoteDatabase.getDatabase(application).noteDao()
+        repository = NoteRepository(noteDao)
+        
+        allNotes = repository.getAllNotes()
+        categories = repository.getAllCategories()
+        
+        searchResults = _searchQuery.switchMap { query ->
+            if (query.isNullOrBlank()) {
+                repository.getAllNotes()
+            } else {
+                repository.searchNotes(query)
+            }
+        }
+    }
+    
+    fun searchNotes(query: String) {
+        _searchQuery.value = query
+    }
+    
+    fun insertNote(title: String, content: String, category: String = "General") {
+        viewModelScope.launch {
+            val currentDate = Date()
+            val note = Note(
+                title = title,
+                content = content,
+                createdAt = currentDate,
+                updatedAt = currentDate,
+                category = category
+            )
+            repository.insertNote(note)
+        }
+    }
+    
+    fun updateNote(note: Note) {
+        viewModelScope.launch {
+            val updatedNote = note.copy(updatedAt = Date())
+            repository.updateNote(updatedNote)
+        }
+    }
+    
+    fun deleteNote(note: Note) {
+        viewModelScope.launch {
+            repository.deleteNote(note)
+        }
+    }
+    
+    fun toggleFavorite(note: Note) {
+        viewModelScope.launch {
+            val updatedNote = note.copy(
+                isFavorite = !note.isFavorite,
+                updatedAt = Date()
+            )
+            repository.updateNote(updatedNote)
+        }
+    }
+    
+    fun getNotesByCategory(category: String): LiveData<List<Note>> {
+        return repository.getNotesByCategory(category)
+    }
+    
+    fun getFavoriteNotes(): LiveData<List<Note>> {
+        return repository.getFavoriteNotes()
+    }
+}

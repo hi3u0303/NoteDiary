@@ -1,0 +1,31 @@
+package com.example.notediary.repository
+
+import androidx.lifecycle.LiveData
+import com.example.notediary.data.Note
+import com.example.notediary.data.NoteDao
+
+class NoteRepository(private val noteDao: NoteDao) {
+    
+    fun getAllNotes(): LiveData<List<Note>> = noteDao.getAllNotes()
+    
+    fun searchNotes(searchQuery: String): LiveData<List<Note>> {
+        return noteDao.searchNotes("%$searchQuery%")
+    }
+    
+    fun getNotesByCategory(category: String): LiveData<List<Note>> = 
+        noteDao.getNotesByCategory(category)
+    
+    fun getFavoriteNotes(): LiveData<List<Note>> = noteDao.getFavoriteNotes()
+    
+    fun getAllCategories(): LiveData<List<String>> = noteDao.getAllCategories()
+    
+    suspend fun insertNote(note: Note): Long = noteDao.insertNote(note)
+    
+    suspend fun updateNote(note: Note) = noteDao.updateNote(note)
+    
+    suspend fun deleteNote(note: Note) = noteDao.deleteNote(note)
+    
+    suspend fun deleteNoteById(noteId: Long) = noteDao.deleteNoteById(noteId)
+    
+    suspend fun getNoteById(noteId: Long): Note? = noteDao.getNoteById(noteId)
+}

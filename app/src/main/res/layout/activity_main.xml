@@ -71,29 +71,51 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical"
-            android:gravity="center"
             android:background="@color/main_background">
 
-            <!-- Welcome Message -->
-            <TextView
-                android:id="@+id/welcome_text"
-                android:layout_width="wrap_content"
+            <!-- Search View -->
+            <androidx.appcompat.widget.SearchView
+                android:id="@+id/search_view"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Welcome to NoteDiary!"
-                android:textSize="24sp"
-                android:textStyle="bold"
-                android:textColor="@color/main_text_color"
-                android:layout_marginBottom="16dp" />
+                android:layout_margin="16dp"
+                android:background="@drawable/search_background"
+                android:queryHint="Search notes..."
+                android:iconifiedByDefault="false" />
 
-            <!-- Subtitle -->
-            <TextView
-                android:id="@+id/subtitle_text"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Your personal note diary app"
-                android:textSize="16sp"
-                android:textColor="@color/main_subtitle_color"
-                android:gravity="center" />
+            <!-- RecyclerView for notes -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recycler_view_notes"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:padding="8dp"
+                android:clipToPadding="false" />
+
+            <!-- Empty state -->
+            <LinearLayout
+                android:id="@+id/empty_state"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="No notes found"
+                    android:textSize="18sp"
+                    android:textColor="@color/main_subtitle_color"
+                    android:layout_marginBottom="8dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Create your first note to get started"
+                    android:textSize="14sp"
+                    android:textColor="@color/main_subtitle_color" />
+
+            </LinearLayout>
 
         </LinearLayout>
 

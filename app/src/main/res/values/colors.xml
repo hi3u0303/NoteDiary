@@ -17,4 +17,8 @@
     <color name="main_background">#FFFFFFFF</color>
     <color name="main_text_color">#FF212121</color>
     <color name="main_subtitle_color">#FF757575</color>
+
+    <!-- Category Colors -->
+    <color name="purple_100">#F3E5F5</color>
+    <color name="purple_300">#BA68C8</color>
 </resources>

@@ -4,14 +4,23 @@ import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
 import android.widget.ImageButton
+import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SearchView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
+import androidx.lifecycle.ViewModelProvider
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.example.notediary.adapter.NoteAdapter
+import com.example.notediary.data.Note
+import com.example.notediary.viewmodel.NoteViewModel
 import com.google.android.material.navigation.NavigationView
 
 class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelectedListener {
@@ -21,6 +30,12 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     private lateinit var toolbar: Toolbar
     private lateinit var btnViewSwitch: ImageButton
     private lateinit var btnPopupMenu: ImageButton
+    private lateinit var searchView: SearchView
+    private lateinit var recyclerView: RecyclerView
+    private lateinit var emptyState: LinearLayout
+
+    private lateinit var noteViewModel: NoteViewModel
+    private lateinit var noteAdapter: NoteAdapter
 
     private var isGridView = true // true = grid view, false = list view
 
@@ -31,6 +46,9 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         setupViews()
         setupDrawer()
         setupToolbarButtons()
+        setupRecyclerView()
+        setupSearchView()
+        setupViewModel()
         setupBackPressedCallback()
     }
 
@@ -40,6 +58,9 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         navigationView = findViewById(R.id.nav_view)
         btnViewSwitch = findViewById(R.id.btn_view_switch)
         btnPopupMenu = findViewById(R.id.btn_popup_menu)
+        searchView = findViewById(R.id.search_view)
+        recyclerView = findViewById(R.id.recycler_view_notes)
+        emptyState = findViewById(R.id.empty_state)
 
         setSupportActionBar(toolbar)
         navigationView.setNavigationItemSelectedListener(this)
@@ -67,6 +88,62 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         }
     }
 
+    private fun setupRecyclerView() {
+        noteAdapter = NoteAdapter(
+            onNoteClick = { note -> onNoteClick(note) },
+            onFavoriteClick = { note -> onFavoriteClick(note) },
+            onDeleteClick = { note -> onDeleteClick(note) }
+        )
+
+        recyclerView.adapter = noteAdapter
+        updateRecyclerViewLayout()
+    }
+
+    private fun setupSearchView() {
+        searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+            override fun onQueryTextSubmit(query: String?): Boolean {
+                return false
+            }
+
+            override fun onQueryTextChange(newText: String?): Boolean {
+                noteViewModel.searchNotes(newText ?: "")
+                return true
+            }
+        })
+    }
+
+    private fun setupViewModel() {
+        noteViewModel = ViewModelProvider(this)[NoteViewModel::class.java]
+
+        noteViewModel.searchResults.observe(this) { notes ->
+            noteAdapter.submitList(notes)
+            updateEmptyState(notes.isEmpty())
+        }
+    }
+
+    private fun updateEmptyState(isEmpty: Boolean) {
+        if (isEmpty) {
+            recyclerView.visibility = View.GONE
+            emptyState.visibility = View.VISIBLE
+        } else {
+            recyclerView.visibility = View.VISIBLE
+            emptyState.visibility = View.GONE
+        }
+    }
+
+    private fun updateRecyclerViewLayout() {
+        recyclerView.layoutManager = if (isGridView) {
+            GridLayoutManager(this, 2)
+        } else {
+            LinearLayoutManager(this)
+        }
+
+        noteAdapter.setViewType(
+            if (isGridView) NoteAdapter.VIEW_TYPE_GRID
+            else NoteAdapter.VIEW_TYPE_LIST
+        )
+    }
+
     private fun toggleViewMode() {
         isGridView = !isGridView
 
@@ -78,8 +155,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
             Toast.makeText(this, "Switched to List View", Toast.LENGTH_SHORT).show()
         }
 
-        // Here you can add logic to actually change the layout
-        // For example: updateRecyclerViewLayout()
+        updateRecyclerViewLayout()
     }
 
     private fun showPopupMenu(view: View) {
@@ -113,6 +189,25 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         }
 
         popup.show()
+    }
+
+    private fun onNoteClick(note: Note) {
+        Toast.makeText(this, "Clicked: ${note.title}", Toast.LENGTH_SHORT).show()
+        // TODO: Navigate to note detail/edit screen
+    }
+
+    private fun onFavoriteClick(note: Note) {
+        noteViewModel.toggleFavorite(note)
+        Toast.makeText(
+            this,
+            if (note.isFavorite) "Removed from favorites" else "Added to favorites",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    private fun onDeleteClick(note: Note) {
+        noteViewModel.deleteNote(note)
+        Toast.makeText(this, "Note deleted", Toast.LENGTH_SHORT).show()
     }
 
     override fun onNavigationItemSelected(item: MenuItem): Boolean {
