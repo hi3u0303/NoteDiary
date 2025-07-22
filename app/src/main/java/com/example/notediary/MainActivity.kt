@@ -2,6 +2,9 @@ package com.example.notediary
 
 import android.os.Bundle
 import android.view.MenuItem
+import android.view.View
+import android.widget.ImageButton
+import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.ActionBarDrawerToggle
@@ -16,6 +19,10 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     private lateinit var drawerLayout: DrawerLayout
     private lateinit var navigationView: NavigationView
     private lateinit var toolbar: Toolbar
+    private lateinit var btnViewSwitch: ImageButton
+    private lateinit var btnPopupMenu: ImageButton
+
+    private var isGridView = true // true = grid view, false = list view
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -23,6 +30,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
 
         setupViews()
         setupDrawer()
+        setupToolbarButtons()
         setupBackPressedCallback()
     }
 
@@ -30,6 +38,8 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         toolbar = findViewById(R.id.toolbar)
         drawerLayout = findViewById(R.id.drawer_layout)
         navigationView = findViewById(R.id.nav_view)
+        btnViewSwitch = findViewById(R.id.btn_view_switch)
+        btnPopupMenu = findViewById(R.id.btn_popup_menu)
 
         setSupportActionBar(toolbar)
         navigationView.setNavigationItemSelectedListener(this)
@@ -43,6 +53,66 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         )
         drawerLayout.addDrawerListener(toggle)
         toggle.syncState()
+    }
+
+    private fun setupToolbarButtons() {
+        // Setup view switch button
+        btnViewSwitch.setOnClickListener {
+            toggleViewMode()
+        }
+
+        // Setup popup menu button
+        btnPopupMenu.setOnClickListener { view ->
+            showPopupMenu(view)
+        }
+    }
+
+    private fun toggleViewMode() {
+        isGridView = !isGridView
+
+        if (isGridView) {
+            btnViewSwitch.setImageResource(R.drawable.ic_view_grid)
+            Toast.makeText(this, "Switched to Grid View", Toast.LENGTH_SHORT).show()
+        } else {
+            btnViewSwitch.setImageResource(R.drawable.ic_view_list)
+            Toast.makeText(this, "Switched to List View", Toast.LENGTH_SHORT).show()
+        }
+
+        // Here you can add logic to actually change the layout
+        // For example: updateRecyclerViewLayout()
+    }
+
+    private fun showPopupMenu(view: View) {
+        val popup = PopupMenu(this, view)
+        popup.menuInflater.inflate(R.menu.popup_menu, popup.menu)
+
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.menu_search -> {
+                    Toast.makeText(this, "Search clicked", Toast.LENGTH_SHORT).show()
+                    true
+                }
+                R.id.menu_filter -> {
+                    Toast.makeText(this, "Filter clicked", Toast.LENGTH_SHORT).show()
+                    true
+                }
+                R.id.menu_sort -> {
+                    Toast.makeText(this, "Sort clicked", Toast.LENGTH_SHORT).show()
+                    true
+                }
+                R.id.menu_refresh -> {
+                    Toast.makeText(this, "Refresh clicked", Toast.LENGTH_SHORT).show()
+                    true
+                }
+                R.id.menu_settings -> {
+                    Toast.makeText(this, "Settings clicked", Toast.LENGTH_SHORT).show()
+                    true
+                }
+                else -> false
+            }
+        }
+
+        popup.show()
     }
 
     override fun onNavigationItemSelected(item: MenuItem): Boolean {
