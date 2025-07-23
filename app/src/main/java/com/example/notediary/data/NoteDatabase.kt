@@ -13,7 +13,7 @@ import java.util.Date
 
 @Database(
     entities = [Note::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -33,6 +33,7 @@ abstract class NoteDatabase : RoomDatabase() {
                     "note_database"
                 )
                 .addCallback(NoteDatabaseCallback())
+                .fallbackToDestructiveMigration() // For development
                 .build()
                 INSTANCE = instance
                 instance

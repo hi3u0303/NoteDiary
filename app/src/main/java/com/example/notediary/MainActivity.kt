@@ -1,5 +1,6 @@
 package com.example.notediary
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
@@ -21,6 +22,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.notediary.adapter.NoteAdapter
 import com.example.notediary.data.Note
 import com.example.notediary.viewmodel.NoteViewModel
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.navigation.NavigationView
 
 class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelectedListener {
@@ -33,6 +35,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     private lateinit var searchView: SearchView
     private lateinit var recyclerView: RecyclerView
     private lateinit var emptyState: LinearLayout
+    private lateinit var fabAddNote: FloatingActionButton
 
     private lateinit var noteViewModel: NoteViewModel
     private lateinit var noteAdapter: NoteAdapter
@@ -49,6 +52,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         setupRecyclerView()
         setupSearchView()
         setupViewModel()
+        setupFAB()
         setupBackPressedCallback()
     }
 
@@ -61,6 +65,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         searchView = findViewById(R.id.search_view)
         recyclerView = findViewById(R.id.recycler_view_notes)
         emptyState = findViewById(R.id.empty_state)
+        fabAddNote = findViewById(R.id.fab_add_note)
 
         setSupportActionBar(toolbar)
         navigationView.setNavigationItemSelectedListener(this)
@@ -119,6 +124,31 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
             noteAdapter.submitList(notes)
             updateEmptyState(notes.isEmpty())
         }
+    }
+
+    private fun setupFAB() {
+        fabAddNote.setOnClickListener {
+            val intent = Intent(this, AddNoteActivity::class.java)
+            startActivityForResult(intent, ADD_NOTE_REQUEST_CODE)
+        }
+    }
+
+    companion object {
+        private const val ADD_NOTE_REQUEST_CODE = 1001
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == ADD_NOTE_REQUEST_CODE && resultCode == RESULT_OK) {
+            // Refresh the search to show new note
+            noteViewModel.searchNotes(searchView.query.toString())
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Refresh data when returning to MainActivity
+        noteViewModel.searchNotes(searchView.query.toString())
     }
 
     private fun updateEmptyState(isEmpty: Boolean) {

@@ -4,12 +4,15 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.notediary.R
 import com.example.notediary.data.Note
+import com.example.notediary.data.Priority
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -54,6 +57,9 @@ class NoteAdapter(
         private val contentTextView: TextView = itemView.findViewById(R.id.tv_note_content)
         private val dateTextView: TextView = itemView.findViewById(R.id.tv_note_date)
         private val categoryTextView: TextView = itemView.findViewById(R.id.tv_note_category)
+        private val priorityTextView: TextView = itemView.findViewById(R.id.tv_note_priority)
+        private val audioIndicator: ImageView = itemView.findViewById(R.id.iv_audio_indicator)
+        private val reminderIndicator: ImageView = itemView.findViewById(R.id.iv_reminder_indicator)
         private val favoriteButton: ImageButton = itemView.findViewById(R.id.btn_favorite)
         private val deleteButton: ImageButton = itemView.findViewById(R.id.btn_delete)
 
@@ -61,16 +67,32 @@ class NoteAdapter(
             titleTextView.text = note.title
             contentTextView.text = note.content
             categoryTextView.text = note.category
-            
+
             val dateFormat = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
             dateTextView.text = dateFormat.format(note.updatedAt)
-            
+
+            // Set priority
+            priorityTextView.text = note.priority.displayName.uppercase()
+            val priorityColor = when (note.priority) {
+                Priority.LOW -> ContextCompat.getColor(itemView.context, android.R.color.holo_green_dark)
+                Priority.MEDIUM -> ContextCompat.getColor(itemView.context, android.R.color.holo_orange_dark)
+                Priority.HIGH -> ContextCompat.getColor(itemView.context, android.R.color.holo_red_dark)
+                Priority.URGENT -> ContextCompat.getColor(itemView.context, android.R.color.holo_red_light)
+            }
+            priorityTextView.setBackgroundColor(priorityColor)
+
+            // Set audio indicator
+            audioIndicator.visibility = if (note.audioPath != null) View.VISIBLE else View.GONE
+
+            // Set reminder indicator
+            reminderIndicator.visibility = if (note.reminderDateTime != null) View.VISIBLE else View.GONE
+
             // Set favorite icon
             favoriteButton.setImageResource(
-                if (note.isFavorite) R.drawable.ic_favorite_filled 
+                if (note.isFavorite) R.drawable.ic_favorite_filled
                 else R.drawable.ic_favorite_border
             )
-            
+
             // Set click listeners
             itemView.setOnClickListener { onNoteClick(note) }
             favoriteButton.setOnClickListener { onFavoriteClick(note) }

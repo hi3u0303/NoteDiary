@@ -9,117 +9,138 @@
     tools:openDrawer="start">
 
     <!-- Main content -->
-    <LinearLayout
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:layout_height="match_parent">
 
-        <!-- Toolbar -->
-        <androidx.appcompat.widget.Toolbar
-            android:id="@+id/toolbar"
-            android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            android:background="?attr/colorPrimary"
-            android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
-            app:popupTheme="@style/ThemeOverlay.AppCompat.Light">
-
-            <!-- Custom toolbar content -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
-
-                <!-- Title (will be pushed to left by drawer toggle) -->
-                <TextView
-                    android:id="@+id/toolbar_title"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="NoteDiary"
-                    android:textColor="@android:color/white"
-                    android:textSize="20sp"
-                    android:textStyle="bold"
-                    android:layout_marginStart="16dp" />
-
-                <!-- View Switch Button -->
-                <ImageButton
-                    android:id="@+id/btn_view_switch"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_view_grid"
-                    android:contentDescription="Switch view mode"
-                    android:layout_marginEnd="8dp" />
-
-                <!-- Popup Menu Button -->
-                <ImageButton
-                    android:id="@+id/btn_popup_menu"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_more_vert"
-                    android:contentDescription="More options"
-                    android:layout_marginEnd="8dp" />
-
-            </LinearLayout>
-
-        </androidx.appcompat.widget.Toolbar>
-
-        <!-- Content area -->
+        <!-- Main content area -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:background="@color/main_background">
+            android:orientation="vertical">
 
-            <!-- Search View -->
-            <androidx.appcompat.widget.SearchView
-                android:id="@+id/search_view"
+            <!-- Toolbar -->
+            <androidx.appcompat.widget.Toolbar
+                android:id="@+id/toolbar"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_margin="16dp"
-                android:background="@drawable/search_background"
-                android:queryHint="Search notes..."
-                android:iconifiedByDefault="false" />
+                android:layout_height="?attr/actionBarSize"
+                android:background="?attr/colorPrimary"
+                android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
+                app:popupTheme="@style/ThemeOverlay.AppCompat.Light">
 
-            <!-- RecyclerView for notes -->
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/recycler_view_notes"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:padding="8dp"
-                android:clipToPadding="false" />
+                <!-- Custom toolbar content -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
 
-            <!-- Empty state -->
+                    <!-- Title (will be pushed to left by drawer toggle) -->
+                    <TextView
+                        android:id="@+id/toolbar_title"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="NoteDiary"
+                        android:textColor="@android:color/white"
+                        android:textSize="20sp"
+                        android:textStyle="bold"
+                        android:layout_marginStart="16dp" />
+
+                    <!-- View Switch Button -->
+                    <ImageButton
+                        android:id="@+id/btn_view_switch"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:src="@drawable/ic_view_grid"
+                        android:contentDescription="Switch view mode"
+                        android:layout_marginEnd="8dp" />
+
+                    <!-- Popup Menu Button -->
+                    <ImageButton
+                        android:id="@+id/btn_popup_menu"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:src="@drawable/ic_more_vert"
+                        android:contentDescription="More options"
+                        android:layout_marginEnd="8dp" />
+
+                </LinearLayout>
+
+            </androidx.appcompat.widget.Toolbar>
+
+            <!-- Content area -->
             <LinearLayout
-                android:id="@+id/empty_state"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
-                android:gravity="center"
-                android:visibility="gone">
+                android:background="@color/main_background">
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <!-- Search View -->
+                <androidx.appcompat.widget.SearchView
+                    android:id="@+id/search_view"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="No notes found"
-                    android:textSize="18sp"
-                    android:textColor="@color/main_subtitle_color"
-                    android:layout_marginBottom="8dp" />
+                    android:layout_margin="16dp"
+                    android:background="@drawable/search_background"
+                    android:queryHint="Search notes..."
+                    android:iconifiedByDefault="false" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Create your first note to get started"
-                    android:textSize="14sp"
-                    android:textColor="@color/main_subtitle_color" />
+                <!-- RecyclerView for notes -->
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/recycler_view_notes"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:padding="8dp"
+                    android:paddingBottom="80dp"
+                    android:clipToPadding="false" />
+
+                <!-- Empty state -->
+                <LinearLayout
+                    android:id="@+id/empty_state"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="No notes found"
+                        android:textSize="18sp"
+                        android:textColor="@color/main_subtitle_color"
+                        android:layout_marginBottom="8dp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Create your first note to get started"
+                        android:textSize="14sp"
+                        android:textColor="@color/main_subtitle_color" />
+
+                </LinearLayout>
 
             </LinearLayout>
 
         </LinearLayout>
 
-    </LinearLayout>
+        <!-- Floating Action Button -->
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/fab_add_note"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="16dp"
+            android:src="@drawable/ic_add"
+            android:contentDescription="Add new note"
+            app:tint="@android:color/white"
+            android:elevation="8dp"
+            app:layout_behavior="@string/hide_bottom_view_on_scroll_behavior" />
+
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
     <!-- Navigation drawer -->
     <com.google.android.material.navigation.NavigationView

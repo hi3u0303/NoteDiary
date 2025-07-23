@@ -8,6 +8,7 @@ import androidx.lifecycle.switchMap
 import androidx.lifecycle.viewModelScope
 import com.example.notediary.data.Note
 import com.example.notediary.data.NoteDatabase
+import com.example.notediary.data.Priority
 import com.example.notediary.repository.NoteRepository
 import kotlinx.coroutines.launch
 import java.util.Date
@@ -40,8 +41,21 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
     fun searchNotes(query: String) {
         _searchQuery.value = query
     }
+
+    // Initialize search with empty query to show all notes
+    init {
+        _searchQuery.value = ""
+    }
     
-    fun insertNote(title: String, content: String, category: String = "General") {
+    fun insertNote(
+        title: String,
+        content: String,
+        category: String = "General",
+        isFavorite: Boolean = false,
+        priority: Priority = Priority.MEDIUM,
+        audioPath: String? = null,
+        reminderDateTime: Date? = null
+    ) {
         viewModelScope.launch {
             val currentDate = Date()
             val note = Note(
@@ -49,7 +63,11 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
                 content = content,
                 createdAt = currentDate,
                 updatedAt = currentDate,
-                category = category
+                category = category,
+                isFavorite = isFavorite,
+                priority = priority,
+                audioPath = audioPath,
+                reminderDateTime = reminderDateTime
             )
             repository.insertNote(note)
         }

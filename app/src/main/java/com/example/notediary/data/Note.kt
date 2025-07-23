@@ -13,5 +13,15 @@ data class Note(
     val createdAt: Date,
     val updatedAt: Date,
     val category: String = "General",
-    val isFavorite: Boolean = false
+    val isFavorite: Boolean = false,
+    val priority: Priority = Priority.MEDIUM,
+    val audioPath: String? = null, // Path to audio recording file
+    val reminderDateTime: Date? = null // Date and time for reminder
 )
+
+enum class Priority(val value: Int, val displayName: String) {
+    LOW(1, "Low"),
+    MEDIUM(2, "Medium"),
+    HIGH(3, "High"),
+    URGENT(4, "Urgent")
+}

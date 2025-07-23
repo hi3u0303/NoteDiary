@@ -13,4 +13,14 @@ class Converters {
     fun dateToTimestamp(date: Date?): Long? {
         return date?.time
     }
+
+    @TypeConverter
+    fun fromPriority(priority: Priority): Int {
+        return priority.value
+    }
+
+    @TypeConverter
+    fun toPriority(value: Int): Priority {
+        return Priority.values().find { it.value == value } ?: Priority.MEDIUM
+    }
 }
