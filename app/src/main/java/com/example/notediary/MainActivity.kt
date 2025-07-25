@@ -30,7 +30,8 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     private lateinit var drawerLayout: DrawerLayout
     private lateinit var navigationView: NavigationView
     private lateinit var toolbar: Toolbar
-    private lateinit var btnViewSwitch: ImageButton
+    private lateinit var btnViewGrid: ImageButton
+    private lateinit var btnViewList: ImageButton
     private lateinit var btnPopupMenu: ImageButton
     private lateinit var searchView: SearchView
     private lateinit var recyclerView: RecyclerView
@@ -53,6 +54,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         setupSearchView()
         setupViewModel()
         setupFAB()
+        setupViewSwitchButtons()
         setupBackPressedCallback()
     }
 
@@ -60,7 +62,8 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         toolbar = findViewById(R.id.toolbar)
         drawerLayout = findViewById(R.id.drawer_layout)
         navigationView = findViewById(R.id.nav_view)
-        btnViewSwitch = findViewById(R.id.btn_view_switch)
+        btnViewGrid = findViewById(R.id.btn_view_grid)
+        btnViewList = findViewById(R.id.btn_view_list)
         btnPopupMenu = findViewById(R.id.btn_popup_menu)
         searchView = findViewById(R.id.search_view)
         recyclerView = findViewById(R.id.recycler_view_notes)
@@ -82,11 +85,6 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     }
 
     private fun setupToolbarButtons() {
-        // Setup view switch button
-        btnViewSwitch.setOnClickListener {
-            toggleViewMode()
-        }
-
         // Setup popup menu button
         btnPopupMenu.setOnClickListener { view ->
             showPopupMenu(view)
@@ -133,6 +131,40 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         }
     }
 
+    private fun setupViewSwitchButtons() {
+        btnViewGrid.setOnClickListener {
+            switchToGridView()
+        }
+
+        btnViewList.setOnClickListener {
+            switchToListView()
+        }
+    }
+
+    private fun switchToGridView() {
+        // Update button backgrounds and icons
+        btnViewGrid.setBackgroundResource(R.drawable.view_switch_active)
+        btnViewGrid.setImageResource(R.drawable.ic_view_grid)
+        btnViewList.setBackgroundResource(R.drawable.view_switch_inactive)
+        btnViewList.setImageResource(R.drawable.ic_view_list)
+
+        // Switch RecyclerView to grid layout
+        recyclerView.layoutManager = GridLayoutManager(this, 2)
+        noteAdapter.setViewType(NoteAdapter.VIEW_TYPE_GRID)
+    }
+
+    private fun switchToListView() {
+        // Update button backgrounds and icons
+        btnViewGrid.setBackgroundResource(R.drawable.view_switch_inactive)
+        btnViewGrid.setImageResource(R.drawable.ic_view_grid_inactive)
+        btnViewList.setBackgroundResource(R.drawable.view_switch_active)
+        btnViewList.setImageResource(R.drawable.ic_view_list_active)
+
+        // Switch RecyclerView to linear layout
+        recyclerView.layoutManager = LinearLayoutManager(this)
+        noteAdapter.setViewType(NoteAdapter.VIEW_TYPE_LIST)
+    }
+
     companion object {
         private const val ADD_NOTE_REQUEST_CODE = 1001
     }
@@ -174,19 +206,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         )
     }
 
-    private fun toggleViewMode() {
-        isGridView = !isGridView
 
-        if (isGridView) {
-            btnViewSwitch.setImageResource(R.drawable.ic_view_grid)
-            Toast.makeText(this, "Switched to Grid View", Toast.LENGTH_SHORT).show()
-        } else {
-            btnViewSwitch.setImageResource(R.drawable.ic_view_list)
-            Toast.makeText(this, "Switched to List View", Toast.LENGTH_SHORT).show()
-        }
-
-        updateRecyclerViewLayout()
-    }
 
     private fun showPopupMenu(view: View) {
         val popup = PopupMenu(this, view)
