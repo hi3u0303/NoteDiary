@@ -11,7 +11,8 @@
     <!-- Main content -->
     <androidx.coordinatorlayout.widget.CoordinatorLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:background="@mipmap/main_background">
 
         <!-- Main content area -->
         <LinearLayout
@@ -98,93 +99,119 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
-                android:background="@color/main_background">
+                >
 
-                <!-- Search View -->
-                <androidx.appcompat.widget.SearchView
-                    android:id="@+id/search_view"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_margin="16dp"
-                    android:background="@drawable/search_background"
-                    android:queryHint="Search..."
-                    android:iconifiedByDefault="false" />
 
-                <!-- Filter Tabs -->
-                <HorizontalScrollView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:layout_marginBottom="12dp"
-                    android:scrollbars="none">
+
+                    <!-- Search View -->
+                    <androidx.appcompat.widget.SearchView
+                        android:id="@+id/search_view"
+                        android:layout_width="match_parent"
+                        android:layout_height="36dp"
+                        android:layout_marginTop="48dp"
+                        android:layout_marginLeft="32dp"
+                        android:layout_marginRight="32dp"
+                        android:layout_marginBottom="8dp"
+                        android:queryHint="Search..."
+                        android:background="@drawable/search_background"
+                        android:iconifiedByDefault="false"/>
 
                     <LinearLayout
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="32dp"
+                        android:layout_marginEnd="32dp"
+                        android:layout_marginBottom="12dp"
                         android:orientation="horizontal">
 
-                        <Button
-                            android:id="@+id/btn_filter_all"
-                            android:layout_width="wrap_content"
-                            android:layout_height="36dp"
+                        <!-- Scrollable Filter Tabs -->
+                        <HorizontalScrollView
+                            android:layout_width="275dp"
+                            android:layout_height="wrap_content"
                             android:layout_marginEnd="8dp"
-                            android:background="@drawable/filter_tab_active"
-                            android:text="All"
-                            android:textColor="@android:color/white"
-                            android:textSize="14sp"
-                            android:paddingHorizontal="16dp"
-                            android:minWidth="0dp" />
+                            android:background="@drawable/horizontal_scroll_background"
+                            android:fadingEdge="none"
+                            android:overScrollMode="never"
+                            android:padding="4dp"
+                            android:scrollbars="none">
 
-                        <Button
-                            android:id="@+id/btn_filter_work"
-                            android:layout_width="wrap_content"
-                            android:layout_height="36dp"
-                            android:layout_marginEnd="8dp"
-                            android:background="@drawable/filter_tab_inactive"
-                            android:text="Work"
-                            android:textColor="#888888"
-                            android:textSize="14sp"
-                            android:paddingHorizontal="16dp"
-                            android:minWidth="0dp" />
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal"
+                                android:background="@drawable/horizontal_scroll_background">
 
-                        <Button
-                            android:id="@+id/btn_filter_personal"
-                            android:layout_width="wrap_content"
-                            android:layout_height="36dp"
-                            android:layout_marginEnd="8dp"
-                            android:background="@drawable/filter_tab_inactive"
-                            android:text="Personal"
-                            android:textColor="#888888"
-                            android:textSize="14sp"
-                            android:paddingHorizontal="16dp"
-                            android:minWidth="0dp" />
+                                <Button
+                                    android:id="@+id/btn_filter_all"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="32dp"
+                                    android:layout_marginEnd="8dp"
+                                    android:background="@drawable/filter_tab_active"
 
-                        <Button
-                            android:id="@+id/btn_filter_important"
-                            android:layout_width="wrap_content"
-                            android:layout_height="36dp"
-                            android:layout_marginEnd="8dp"
-                            android:background="@drawable/filter_tab_inactive"
-                            android:text="Important"
-                            android:textColor="#888888"
-                            android:textSize="14sp"
-                            android:paddingHorizontal="16dp"
-                            android:minWidth="0dp" />
+                                    android:minWidth="0dp"
+                                    android:paddingHorizontal="16dp"
+                                    android:text="All"
+                                    android:textColor="@android:color/white"
+                                    android:textSize="10sp" />
 
+                                <Button
+                                    android:id="@+id/btn_filter_work"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="32dp"
+                                    android:layout_marginEnd="8dp"
+                                    android:background="@drawable/filter_tab_inactive"
+                                    android:minWidth="0dp"
+                                    android:paddingHorizontal="16dp"
+                                    android:text="Work"
+                                    android:textColor="#666666"
+                                    android:textSize="10sp" />
+
+                                <Button
+                                    android:id="@+id/btn_filter_personal"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="32dp"
+                                    android:layout_marginEnd="8dp"
+                                    android:background="@drawable/filter_tab_inactive"
+                                    android:minWidth="0dp"
+                                    android:paddingHorizontal="16dp"
+                                    android:text="Personal"
+                                    android:textColor="#666666"
+                                    android:textSize="10sp" />
+
+
+                                <Button
+                                    android:id="@+id/btn_filter_important"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="32dp"
+                                    android:layout_marginEnd="8dp"
+                                    android:background="@drawable/filter_tab_inactive"
+                                    android:minWidth="0dp"
+                                    android:paddingHorizontal="16dp"
+                                    android:text="Important"
+                                    android:textColor="#666666"
+                                    android:textSize="10sp" />
+
+                            </LinearLayout>
+
+                        </HorizontalScrollView>
+
+                        <!-- Fixed Bookmark Button -->
                         <ImageButton
                             android:id="@+id/btn_bookmark"
                             android:layout_width="36dp"
                             android:layout_height="36dp"
+                            android:layout_marginTop="4dp"
+                            android:layout_marginStart="4dp"
                             android:background="@drawable/bookmark_background"
-                            android:src="@drawable/ic_bookmark"
                             android:contentDescription="Bookmarks"
+                            android:padding="8dp"
                             android:scaleType="centerInside"
-                            android:padding="8dp" />
+                            android:src="@drawable/ic_bookmark" />
 
                     </LinearLayout>
 
-                </HorizontalScrollView>
+
+                <!-- Filter Tabs Container -->
 
                 <!-- RecyclerView for notes -->
                 <androidx.recyclerview.widget.RecyclerView

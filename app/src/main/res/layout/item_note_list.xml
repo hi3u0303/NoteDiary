@@ -4,8 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="8dp"
-    app:cardCornerRadius="8dp"
-    app:cardElevation="4dp">
+    app:cardCornerRadius="12dp"
+    app:cardElevation="2dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -13,12 +13,13 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Header with title and actions -->
+        <!-- Header with title and favorite -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:gravity="center_vertical"
+            android:layout_marginBottom="8dp">
 
             <TextView
                 android:id="@+id/tv_note_title"
@@ -28,103 +29,103 @@
                 android:text="Note Title"
                 android:textSize="18sp"
                 android:textStyle="bold"
-                android:textColor="@color/main_text_color"
+                android:textColor="#000000"
                 android:maxLines="1"
                 android:ellipsize="end" />
 
             <ImageButton
                 android:id="@+id/btn_favorite"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/ic_favorite_border"
-                android:contentDescription="Toggle favorite"
-                android:layout_marginEnd="8dp" />
-
-            <ImageButton
-                android:id="@+id/btn_delete"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:src="@drawable/ic_delete"
-                android:contentDescription="Delete note" />
+                android:contentDescription="Toggle favorite" />
 
         </LinearLayout>
 
-        <!-- Content -->
-        <TextView
-            android:id="@+id/tv_note_content"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Note content preview..."
-            android:textSize="14sp"
-            android:textColor="@color/main_subtitle_color"
-            android:maxLines="3"
-            android:ellipsize="end" />
-
-        <!-- Footer with category, priority, audio and date -->
+        <!-- Content with image -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:orientation="horizontal"
+            android:layout_marginBottom="12dp">
+
+            <TextView
+                android:id="@+id/tv_note_content"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="12dp"
+                android:text="Lorem ipsum dolor sit amet consectetur. Sollicitudin enim risus ut vestibulum morbi tellus sit ac. Fames auctor quisque et aliquam maecenas sed at v..."
+                android:textSize="14sp"
+                android:textColor="#666666"
+                android:maxLines="3"
+                android:ellipsize="end" />
+
+            <ImageView
+                android:id="@+id/iv_note_image"
+                android:layout_width="80dp"
+                android:layout_height="80dp"
+                android:scaleType="centerCrop"
+                android:background="#E0E0E0"
+                android:contentDescription="Note image" />
+
+        </LinearLayout>
+
+        <!-- Footer with audio, tag, date and category -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical">
 
-            <TextView
-                android:id="@+id/tv_note_category"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Category"
-                android:textSize="12sp"
-                android:textColor="@color/purple_500"
-                android:background="@drawable/category_background"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="4dp" />
-
-            <TextView
-                android:id="@+id/tv_note_priority"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:text="HIGH"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:textColor="@android:color/white"
-                android:background="@drawable/priority_background"
-                android:paddingHorizontal="6dp"
-                android:paddingVertical="2dp" />
-
+            <!-- Audio icon -->
             <ImageView
                 android:id="@+id/iv_audio_indicator"
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:layout_marginStart="8dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:src="@drawable/ic_mic"
-                android:visibility="gone"
+                android:tint="#4285F4"
                 android:contentDescription="Has audio recording" />
 
-            <ImageView
-                android:id="@+id/iv_reminder_indicator"
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:layout_marginStart="4dp"
-                android:src="@drawable/ic_schedule"
-                android:visibility="gone"
-                android:contentDescription="Has reminder" />
+            <!-- Tag -->
+            <TextView
+                android:id="@+id/tv_note_tag"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:text="#Tag..."
+                android:textSize="12sp"
+                android:textColor="#4285F4"
+                android:textStyle="bold" />
 
+            <!-- Spacer -->
             <View
                 android:layout_width="0dp"
                 android:layout_height="1dp"
                 android:layout_weight="1" />
 
+            <!-- Date -->
             <TextView
                 android:id="@+id/tv_note_date"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Dec 25, 2024"
+                android:text="07/17/2025"
                 android:textSize="12sp"
-                android:textColor="@color/main_subtitle_color" />
+                android:textColor="#999999"
+                android:layout_marginEnd="8dp" />
+
+            <!-- Category -->
+            <TextView
+                android:id="@+id/tv_note_category"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Work"
+                android:textSize="12sp"
+                android:textColor="#FFFFFF"
+                android:background="@drawable/work_category_background"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="4dp" />
 
         </LinearLayout>
 

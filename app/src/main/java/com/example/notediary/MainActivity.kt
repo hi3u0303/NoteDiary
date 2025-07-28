@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
+import android.widget.Button
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.PopupMenu
@@ -38,6 +39,13 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     private lateinit var emptyState: LinearLayout
     private lateinit var fabAddNote: FloatingActionButton
 
+    // Filter buttons
+    private lateinit var btnFilterAll: Button
+    private lateinit var btnFilterWork: Button
+    private lateinit var btnFilterPersonal: Button
+    private lateinit var btnFilterImportant: Button
+    private lateinit var btnBookmark: ImageButton
+
     private lateinit var noteViewModel: NoteViewModel
     private lateinit var noteAdapter: NoteAdapter
 
@@ -55,6 +63,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         setupViewModel()
         setupFAB()
         setupViewSwitchButtons()
+        setupFilterButtons()
         setupBackPressedCallback()
     }
 
@@ -69,6 +78,13 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         recyclerView = findViewById(R.id.recycler_view_notes)
         emptyState = findViewById(R.id.empty_state)
         fabAddNote = findViewById(R.id.fab_add_note)
+
+        // Filter buttons
+        btnFilterAll = findViewById(R.id.btn_filter_all)
+        btnFilterWork = findViewById(R.id.btn_filter_work)
+        btnFilterPersonal = findViewById(R.id.btn_filter_personal)
+        btnFilterImportant = findViewById(R.id.btn_filter_important)
+        btnBookmark = findViewById(R.id.btn_bookmark)
 
         setSupportActionBar(toolbar)
         navigationView.setNavigationItemSelectedListener(this)
@@ -163,6 +179,51 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         // Switch RecyclerView to linear layout
         recyclerView.layoutManager = LinearLayoutManager(this)
         noteAdapter.setViewType(NoteAdapter.VIEW_TYPE_LIST)
+    }
+
+    private fun setupFilterButtons() {
+        btnFilterAll.setOnClickListener {
+            setActiveFilter(btnFilterAll)
+            // TODO: Filter all notes
+        }
+
+        btnFilterWork.setOnClickListener {
+            setActiveFilter(btnFilterWork)
+            // TODO: Filter work notes
+        }
+
+        btnFilterPersonal.setOnClickListener {
+            setActiveFilter(btnFilterPersonal)
+            // TODO: Filter personal notes
+        }
+
+        btnFilterImportant.setOnClickListener {
+            setActiveFilter(btnFilterImportant)
+            // TODO: Filter important notes
+        }
+
+        btnBookmark.setOnClickListener {
+            // TODO: Show bookmarked notes
+        }
+    }
+
+    private fun setActiveFilter(activeButton: Button) {
+        // Reset all buttons to inactive
+        btnFilterAll.setBackgroundResource(R.drawable.filter_tab_inactive)
+        btnFilterAll.setTextColor(resources.getColor(android.R.color.darker_gray, null))
+
+        btnFilterWork.setBackgroundResource(R.drawable.filter_tab_inactive)
+        btnFilterWork.setTextColor(resources.getColor(android.R.color.darker_gray, null))
+
+        btnFilterPersonal.setBackgroundResource(R.drawable.filter_tab_inactive)
+        btnFilterPersonal.setTextColor(resources.getColor(android.R.color.darker_gray, null))
+
+        btnFilterImportant.setBackgroundResource(R.drawable.filter_tab_inactive)
+        btnFilterImportant.setTextColor(resources.getColor(android.R.color.darker_gray, null))
+
+        // Set active button
+        activeButton.setBackgroundResource(R.drawable.filter_tab_active)
+        activeButton.setTextColor(resources.getColor(android.R.color.white, null))
     }
 
     companion object {

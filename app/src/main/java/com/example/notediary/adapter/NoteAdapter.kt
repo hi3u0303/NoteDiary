@@ -57,35 +57,42 @@ class NoteAdapter(
         private val contentTextView: TextView = itemView.findViewById(R.id.tv_note_content)
         private val dateTextView: TextView = itemView.findViewById(R.id.tv_note_date)
         private val categoryTextView: TextView = itemView.findViewById(R.id.tv_note_category)
-        private val priorityTextView: TextView = itemView.findViewById(R.id.tv_note_priority)
+        private val priorityTextView: TextView? = itemView.findViewById(R.id.tv_note_priority)
+        private val tagTextView: TextView? = itemView.findViewById(R.id.tv_note_tag)
         private val audioIndicator: ImageView = itemView.findViewById(R.id.iv_audio_indicator)
-        private val reminderIndicator: ImageView = itemView.findViewById(R.id.iv_reminder_indicator)
+        private val reminderIndicator: ImageView? = itemView.findViewById(R.id.iv_reminder_indicator)
         private val favoriteButton: ImageButton = itemView.findViewById(R.id.btn_favorite)
-        private val deleteButton: ImageButton = itemView.findViewById(R.id.btn_delete)
+        private val deleteButton: ImageButton? = itemView.findViewById(R.id.btn_delete)
+        private val noteImageView: ImageView? = itemView.findViewById(R.id.iv_note_image)
 
         fun bind(note: Note) {
             titleTextView.text = note.title
             contentTextView.text = note.content
             categoryTextView.text = note.category
 
-            val dateFormat = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
+            val dateFormat = SimpleDateFormat("MM/dd/yyyy", Locale.getDefault())
             dateTextView.text = dateFormat.format(note.updatedAt)
 
-            // Set priority
-            priorityTextView.text = note.priority.displayName.uppercase()
-            val priorityColor = when (note.priority) {
-                Priority.LOW -> ContextCompat.getColor(itemView.context, android.R.color.holo_green_dark)
-                Priority.MEDIUM -> ContextCompat.getColor(itemView.context, android.R.color.holo_orange_dark)
-                Priority.HIGH -> ContextCompat.getColor(itemView.context, android.R.color.holo_red_dark)
-                Priority.URGENT -> ContextCompat.getColor(itemView.context, android.R.color.holo_red_light)
+            // Set priority (only for grid view)
+            priorityTextView?.let {
+                it.text = note.priority.displayName.uppercase()
+                val priorityColor = when (note.priority) {
+                    Priority.LOW -> ContextCompat.getColor(itemView.context, android.R.color.holo_green_dark)
+                    Priority.MEDIUM -> ContextCompat.getColor(itemView.context, android.R.color.holo_orange_dark)
+                    Priority.HIGH -> ContextCompat.getColor(itemView.context, android.R.color.holo_red_dark)
+                    Priority.URGENT -> ContextCompat.getColor(itemView.context, android.R.color.holo_red_light)
+                }
+                it.setBackgroundColor(priorityColor)
             }
-            priorityTextView.setBackgroundColor(priorityColor)
 
-            // Set audio indicator
-            audioIndicator.visibility = if (note.audioPath != null) View.VISIBLE else View.GONE
+            // Set tag (only for list view)
+            tagTextView?.text = "#Tag..."
 
-            // Set reminder indicator
-            reminderIndicator.visibility = if (note.reminderDateTime != null) View.VISIBLE else View.GONE
+            // Set audio indicator - always visible in list view
+            audioIndicator.visibility = View.VISIBLE
+
+            // Set reminder indicator (only for grid view)
+            reminderIndicator?.visibility = if (note.reminderDateTime != null) View.VISIBLE else View.GONE
 
             // Set favorite icon
             favoriteButton.setImageResource(
@@ -93,10 +100,13 @@ class NoteAdapter(
                 else R.drawable.ic_favorite_border
             )
 
+            // Set note image (placeholder for now)
+            noteImageView?.setImageResource(R.drawable.ic_image_placeholder)
+
             // Set click listeners
             itemView.setOnClickListener { onNoteClick(note) }
             favoriteButton.setOnClickListener { onFavoriteClick(note) }
-            deleteButton.setOnClickListener { onDeleteClick(note) }
+            deleteButton?.setOnClickListener { onDeleteClick(note) }
         }
     }
 
