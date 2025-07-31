@@ -14,6 +14,7 @@ import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
 import androidx.appcompat.widget.Toolbar
+import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.lifecycle.ViewModelProvider
@@ -42,8 +43,15 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     // Filter buttons
     private lateinit var btnFilterAll: Button
     private lateinit var btnFilterWork: Button
+    private lateinit var btnFilterLearn: Button
     private lateinit var btnFilterPersonal: Button
-    private lateinit var btnFilterImportant: Button
+    private lateinit var btnFilterFitness: Button
+    private lateinit var btnFilterFinance: Button
+    private lateinit var btnFilterShopping: Button
+    private lateinit var btnFilterProject: Button
+    private lateinit var btnFilterReminder: Button
+    private lateinit var btnFilterHealth: Button
+    private lateinit var btnFilterOther: Button
     private lateinit var btnBookmark: ImageButton
 
     private lateinit var noteViewModel: NoteViewModel
@@ -65,6 +73,12 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         setupViewSwitchButtons()
         setupFilterButtons()
         setupBackPressedCallback()
+
+        // Set default filter to "All"
+        setActiveFilter(btnFilterAll)
+
+        // Set "All notes" as checked in navigation drawer
+        navigationView.setCheckedItem(R.id.nav_all_notes)
     }
 
     private fun setupViews() {
@@ -82,8 +96,15 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         // Filter buttons
         btnFilterAll = findViewById(R.id.btn_filter_all)
         btnFilterWork = findViewById(R.id.btn_filter_work)
+        btnFilterLearn = findViewById(R.id.btn_filter_learn)
         btnFilterPersonal = findViewById(R.id.btn_filter_personal)
-        btnFilterImportant = findViewById(R.id.btn_filter_important)
+        btnFilterFitness = findViewById(R.id.btn_filter_fitness)
+        btnFilterFinance = findViewById(R.id.btn_filter_finance)
+        btnFilterShopping = findViewById(R.id.btn_filter_shopping)
+        btnFilterProject = findViewById(R.id.btn_filter_project)
+        btnFilterReminder = findViewById(R.id.btn_filter_reminder)
+        btnFilterHealth = findViewById(R.id.btn_filter_health)
+        btnFilterOther = findViewById(R.id.btn_filter_other)
         btnBookmark = findViewById(R.id.btn_bookmark)
 
         setSupportActionBar(toolbar)
@@ -184,46 +205,118 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     private fun setupFilterButtons() {
         btnFilterAll.setOnClickListener {
             setActiveFilter(btnFilterAll)
-            // TODO: Filter all notes
+            filterNotesByCategory("All")
         }
 
         btnFilterWork.setOnClickListener {
             setActiveFilter(btnFilterWork)
-            // TODO: Filter work notes
+            filterNotesByCategory("Work")
+        }
+
+        btnFilterLearn.setOnClickListener {
+            setActiveFilter(btnFilterLearn)
+            filterNotesByCategory("Learn")
         }
 
         btnFilterPersonal.setOnClickListener {
             setActiveFilter(btnFilterPersonal)
-            // TODO: Filter personal notes
+            filterNotesByCategory("Personal")
         }
 
-        btnFilterImportant.setOnClickListener {
-            setActiveFilter(btnFilterImportant)
-            // TODO: Filter important notes
+        btnFilterFitness.setOnClickListener {
+            setActiveFilter(btnFilterFitness)
+            filterNotesByCategory("Fitness")
+        }
+
+        btnFilterFinance.setOnClickListener {
+            setActiveFilter(btnFilterFinance)
+            filterNotesByCategory("Finance")
+        }
+
+        btnFilterShopping.setOnClickListener {
+            setActiveFilter(btnFilterShopping)
+            filterNotesByCategory("Shopping")
+        }
+
+        btnFilterProject.setOnClickListener {
+            setActiveFilter(btnFilterProject)
+            filterNotesByCategory("Project")
+        }
+
+        btnFilterReminder.setOnClickListener {
+            setActiveFilter(btnFilterReminder)
+            filterNotesByCategory("Reminder")
+        }
+
+        btnFilterHealth.setOnClickListener {
+            setActiveFilter(btnFilterHealth)
+            filterNotesByCategory("Health")
+        }
+
+        btnFilterOther.setOnClickListener {
+            setActiveFilter(btnFilterOther)
+            filterNotesByCategory("Other")
         }
 
         btnBookmark.setOnClickListener {
-            // TODO: Show bookmarked notes
+            setActiveFilter(null) // No filter button for favorites
+            filterFavoriteNotes()
         }
     }
 
-    private fun setActiveFilter(activeButton: Button) {
+    private fun setActiveFilter(activeButton: Button?) {
+        // List of all filter buttons
+        val filterButtons = listOf(
+            btnFilterAll, btnFilterWork, btnFilterLearn, btnFilterPersonal,
+            btnFilterFitness, btnFilterFinance, btnFilterShopping, btnFilterProject,
+            btnFilterReminder, btnFilterHealth, btnFilterOther
+        )
+
         // Reset all buttons to inactive
-        btnFilterAll.setBackgroundResource(R.drawable.filter_tab_inactive)
-        btnFilterAll.setTextColor(resources.getColor(android.R.color.darker_gray, null))
+        filterButtons.forEach { button ->
+            button.setBackgroundResource(R.drawable.filter_tab_inactive)
+            button.setTextColor(ContextCompat.getColor(this, R.color.filter_tab_inactive_text))
+        }
 
-        btnFilterWork.setBackgroundResource(R.drawable.filter_tab_inactive)
-        btnFilterWork.setTextColor(resources.getColor(android.R.color.darker_gray, null))
+        // Set active button if provided
+        activeButton?.let {
+            it.setBackgroundResource(R.drawable.filter_tab_active)
+            it.setTextColor(ContextCompat.getColor(this, android.R.color.white))
+        }
+    }
 
-        btnFilterPersonal.setBackgroundResource(R.drawable.filter_tab_inactive)
-        btnFilterPersonal.setTextColor(resources.getColor(android.R.color.darker_gray, null))
+    private fun filterNotesByCategory(category: String) {
+        if (category == "All") {
+            // Show all notes
+            noteViewModel.searchNotes(searchView.query.toString())
+        } else {
+            // Filter by specific category
+            noteViewModel.getNotesByCategory(category).observe(this) { notes ->
+                val filteredNotes = if (searchView.query.toString().isNotEmpty()) {
+                    notes.filter { note ->
+                        note.title.contains(searchView.query.toString(), ignoreCase = true) ||
+                        note.content.contains(searchView.query.toString(), ignoreCase = true)
+                    }
+                } else {
+                    notes
+                }
+                noteAdapter.submitList(filteredNotes)
+            }
+        }
+    }
 
-        btnFilterImportant.setBackgroundResource(R.drawable.filter_tab_inactive)
-        btnFilterImportant.setTextColor(resources.getColor(android.R.color.darker_gray, null))
-
-        // Set active button
-        activeButton.setBackgroundResource(R.drawable.filter_tab_active)
-        activeButton.setTextColor(resources.getColor(android.R.color.white, null))
+    private fun filterFavoriteNotes() {
+        noteViewModel.getFavoriteNotes().observe(this) { notes ->
+            val filteredNotes = if (searchView.query.toString().isNotEmpty()) {
+                notes.filter { note ->
+                    note.title.contains(searchView.query.toString(), ignoreCase = true) ||
+                    note.content.contains(searchView.query.toString(), ignoreCase = true)
+                }
+            } else {
+                notes
+            }
+            noteAdapter.submitList(filteredNotes)
+        }
     }
 
     companion object {
@@ -303,8 +396,10 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     }
 
     private fun onNoteClick(note: Note) {
-        Toast.makeText(this, "Clicked: ${note.title}", Toast.LENGTH_SHORT).show()
-        // TODO: Navigate to note detail/edit screen
+        // Navigate to AddNoteActivity in edit mode
+        val intent = Intent(this, AddNoteActivity::class.java)
+        intent.putExtra(AddNoteActivity.EXTRA_NOTE_ID, note.id)
+        startActivityForResult(intent, ADD_NOTE_REQUEST_CODE)
     }
 
     private fun onFavoriteClick(note: Note) {
@@ -323,26 +418,41 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
 
     override fun onNavigationItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
-            R.id.nav_home -> {
-                Toast.makeText(this, "Home selected", Toast.LENGTH_SHORT).show()
+            R.id.nav_all_notes -> {
+                // Show all notes (default view)
+                setActiveFilter(btnFilterAll)
+                filterNotesByCategory("All")
             }
-            R.id.nav_notes -> {
-                Toast.makeText(this, "My Notes selected", Toast.LENGTH_SHORT).show()
+            R.id.nav_calendar -> {
+                Toast.makeText(this, "Calendar selected", Toast.LENGTH_SHORT).show()
             }
-            R.id.nav_diary -> {
-                Toast.makeText(this, "Diary Entries selected", Toast.LENGTH_SHORT).show()
+            R.id.nav_reminder -> {
+                Toast.makeText(this, "Reminder selected", Toast.LENGTH_SHORT).show()
             }
-            R.id.nav_categories -> {
-                Toast.makeText(this, "Categories selected", Toast.LENGTH_SHORT).show()
+            R.id.nav_archive -> {
+                Toast.makeText(this, "Archive selected", Toast.LENGTH_SHORT).show()
+            }
+            R.id.nav_recycle_bin -> {
+                Toast.makeText(this, "Recycle Bin selected", Toast.LENGTH_SHORT).show()
+            }
+            R.id.nav_favorite -> {
+                // Show favorite notes
+                filterFavoriteNotes()
+            }
+            R.id.nav_categorite -> {
+                Toast.makeText(this, "Categorite selected", Toast.LENGTH_SHORT).show()
+            }
+            R.id.nav_tags -> {
+                Toast.makeText(this, "Tags selected", Toast.LENGTH_SHORT).show()
+            }
+            R.id.nav_widgets -> {
+                Toast.makeText(this, "Widgets selected", Toast.LENGTH_SHORT).show()
+            }
+            R.id.nav_backup -> {
+                Toast.makeText(this, "Back up & Restore selected", Toast.LENGTH_SHORT).show()
             }
             R.id.nav_settings -> {
-                Toast.makeText(this, "Settings selected", Toast.LENGTH_SHORT).show()
-            }
-            R.id.nav_about -> {
-                Toast.makeText(this, "About selected", Toast.LENGTH_SHORT).show()
-            }
-            R.id.nav_logout -> {
-                Toast.makeText(this, "Logout selected", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Setting selected", Toast.LENGTH_SHORT).show()
             }
         }
 

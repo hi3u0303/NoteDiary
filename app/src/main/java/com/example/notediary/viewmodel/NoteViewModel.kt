@@ -103,4 +103,8 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
     fun getFavoriteNotes(): LiveData<List<Note>> {
         return repository.getFavoriteNotes()
     }
+
+    fun getNoteById(id: Long): LiveData<Note?> {
+        return repository.getNoteByIdLiveData(id)
+    }
 }

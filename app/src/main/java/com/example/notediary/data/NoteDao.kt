@@ -35,4 +35,7 @@ interface NoteDao {
     
     @Query("SELECT * FROM notes WHERE id = :noteId")
     suspend fun getNoteById(noteId: Long): Note?
+
+    @Query("SELECT * FROM notes WHERE id = :noteId")
+    fun getNoteByIdLiveData(noteId: Long): LiveData<Note?>
 }

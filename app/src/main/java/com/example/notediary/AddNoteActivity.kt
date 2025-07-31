@@ -1,155 +1,245 @@
 package com.example.notediary
 
 import android.Manifest
-import android.app.DatePickerDialog
-import android.app.TimePickerDialog
+import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.MediaPlayer
 import android.media.MediaRecorder
+import android.net.Uri
 import android.os.Bundle
+import android.provider.MediaStore
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
 import android.widget.*
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.Toolbar
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModelProvider
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.example.notediary.adapter.NoteComponentAdapter
+import com.example.notediary.data.ChecklistItem
+import com.example.notediary.data.Note
+import com.example.notediary.data.NoteComponent
 import com.example.notediary.data.Priority
 import com.example.notediary.viewmodel.NoteViewModel
-import com.google.android.material.switchmaterial.SwitchMaterial
-import com.google.android.material.textfield.TextInputEditText
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.*
 
 class AddNoteActivity : AppCompatActivity() {
 
-    private lateinit var toolbar: Toolbar
-    private lateinit var etTitle: TextInputEditText
-    private lateinit var etContent: TextInputEditText
-    private lateinit var etCategory: TextInputEditText
-    private lateinit var switchFavorite: SwitchMaterial
-    private lateinit var spinnerPriority: Spinner
-    private lateinit var btnRecord: Button
-    private lateinit var btnPlay: Button
-    private lateinit var tvRecordingStatus: TextView
-    private lateinit var switchReminder: SwitchMaterial
-    private lateinit var layoutDateTime: LinearLayout
-    private lateinit var btnDate: Button
-    private lateinit var btnTime: Button
-    private lateinit var tvSelectedDateTime: TextView
-    private lateinit var btnSave: Button
+    private lateinit var btnBack: ImageButton
+    private lateinit var btnUndo: ImageButton
+    private lateinit var btnRedo: ImageButton
+    private lateinit var btnSaveToolbar: ImageButton
+    private lateinit var btnMore: ImageButton
+    private lateinit var tvDateTime: TextView
+    private lateinit var categoryTag: LinearLayout
+    private lateinit var tvCategory: TextView
+    private lateinit var btnRemoveCategory: ImageButton
+    private lateinit var btnBookmark: ImageButton
+    private lateinit var etTitle: EditText
+    private lateinit var fabActions: com.google.android.material.floatingactionbutton.FloatingActionButton
+    private lateinit var rvComponents: RecyclerView
+    private lateinit var componentAdapter: NoteComponentAdapter
+
+    private val noteComponents: MutableList<NoteComponent> = mutableListOf()
+    private var mediaRecorder: MediaRecorder? = null
+    private var mediaPlayer: MediaPlayer? = null
+    private var editingNote: Note? = null
+    private var isEditMode = false
+
+    // Current components for handling actions
+    private var currentDrawingComponent: NoteComponent.DrawingComponent? = null
+    private var currentPictureComponent: NoteComponent.PictureComponent? = null
+    private var currentIconComponent: NoteComponent.IconComponent? = null
+    private var currentPhotoPath: String? = null
+
+    companion object {
+        private const val REQUEST_CAMERA_PERMISSION = 100
+        private const val REQUEST_STORAGE_PERMISSION = 101
+        private const val REQUEST_IMAGE_CAPTURE = 200
+        private const val REQUEST_IMAGE_GALLERY = 201
+        private const val REQUEST_DRAW_ACTIVITY = 300
+        const val EXTRA_NOTE_ID = "extra_note_id"
+    }
 
     private lateinit var noteViewModel: NoteViewModel
     
-    private var mediaRecorder: MediaRecorder? = null
-    private var mediaPlayer: MediaPlayer? = null
-    private var audioFilePath: String? = null
-    private var isRecording = false
-    private var isPlayingAudio = false
-    
-    private var selectedDate: Calendar? = null
-    private var selectedTime: Calendar? = null
-    private var reminderDateTime: Date? = null
-    
-    private val dateFormat = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
-    private val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
-    
-    companion object {
-        private const val REQUEST_RECORD_AUDIO_PERMISSION = 200
-    }
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_add_note)
 
         setupViews()
-        setupToolbar()
-        setupPrioritySpinner()
         setupClickListeners()
         setupViewModel()
-        
-        requestAudioPermission()
+        checkEditMode()
     }
 
     private fun setupViews() {
-        toolbar = findViewById(R.id.toolbar)
+        btnBack = findViewById(R.id.btn_back)
+        btnUndo = findViewById(R.id.btn_undo)
+        btnRedo = findViewById(R.id.btn_redo)
+        btnSaveToolbar = findViewById(R.id.btn_save_toolbar)
+        btnMore = findViewById(R.id.btn_more)
+        tvDateTime = findViewById(R.id.tv_datetime)
+        categoryTag = findViewById(R.id.category_tag)
+        tvCategory = findViewById(R.id.tv_category)
+        btnRemoveCategory = findViewById(R.id.btn_remove_category)
+        btnBookmark = findViewById(R.id.btn_bookmark)
         etTitle = findViewById(R.id.et_title)
-        etContent = findViewById(R.id.et_content)
-        etCategory = findViewById(R.id.et_category)
-        switchFavorite = findViewById(R.id.switch_favorite)
-        spinnerPriority = findViewById(R.id.spinner_priority)
-        btnRecord = findViewById(R.id.btn_record)
-        btnPlay = findViewById(R.id.btn_play)
-        tvRecordingStatus = findViewById(R.id.tv_recording_status)
-        switchReminder = findViewById(R.id.switch_reminder)
-        layoutDateTime = findViewById(R.id.layout_datetime)
-        btnDate = findViewById(R.id.btn_date)
-        btnTime = findViewById(R.id.btn_time)
-        tvSelectedDateTime = findViewById(R.id.tv_selected_datetime)
-        btnSave = findViewById(R.id.btn_save)
+        fabActions = findViewById(R.id.fab_actions)
+        rvComponents = findViewById(R.id.rv_components)
+
+        setupRecyclerView()
+
+        // Set current date/time
+        updateDateTime()
     }
 
-    private fun setupToolbar() {
-        setSupportActionBar(toolbar)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        toolbar.setNavigationOnClickListener { finish() }
+    private fun updateDateTime() {
+        val currentTime = Calendar.getInstance()
+        val dateFormat = SimpleDateFormat("dd/MM, hh:mm a", Locale.getDefault())
+        tvDateTime.text = dateFormat.format(currentTime.time)
     }
 
-    private fun setupPrioritySpinner() {
-        val priorities = Priority.values().map { it.displayName }
-        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, priorities)
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        spinnerPriority.adapter = adapter
-        spinnerPriority.setSelection(Priority.MEDIUM.ordinal) // Default to Medium
-    }
+    private fun showAddNoteOptionsDialog() {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_add_note_options, null)
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setView(dialogView)
+            .create()
 
-    private fun setupClickListeners() {
-        btnRecord.setOnClickListener { toggleRecording() }
-        btnPlay.setOnClickListener { togglePlayback() }
-        
-        switchReminder.setOnCheckedChangeListener { _, isChecked ->
-            layoutDateTime.visibility = if (isChecked) View.VISIBLE else View.GONE
-            tvSelectedDateTime.visibility = if (isChecked) View.VISIBLE else View.GONE
-            if (!isChecked) {
-                reminderDateTime = null
-                tvSelectedDateTime.text = "No reminder set"
-            }
+        // Set dialog window properties
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        // Set click listeners for each option
+        dialogView.findViewById<LinearLayout>(R.id.option_text).setOnClickListener {
+            dialog.dismiss()
+            addTextComponent()
         }
-        
-        btnDate.setOnClickListener { showDatePicker() }
-        btnTime.setOnClickListener { showTimePicker() }
-        btnSave.setOnClickListener { saveNote() }
+
+        dialogView.findViewById<LinearLayout>(R.id.option_checklist).setOnClickListener {
+            dialog.dismiss()
+            addChecklistComponent()
+        }
+
+        dialogView.findViewById<LinearLayout>(R.id.option_record).setOnClickListener {
+            dialog.dismiss()
+            addRecordComponent()
+        }
+
+        dialogView.findViewById<LinearLayout>(R.id.option_draw).setOnClickListener {
+            dialog.dismiss()
+            addDrawingComponent()
+        }
+
+        dialogView.findViewById<LinearLayout>(R.id.option_picture).setOnClickListener {
+            dialog.dismiss()
+            addPictureComponent()
+        }
+
+        dialogView.findViewById<LinearLayout>(R.id.option_icon).setOnClickListener {
+            dialog.dismiss()
+            addIconComponent()
+        }
+
+        dialogView.findViewById<LinearLayout>(R.id.option_theme).setOnClickListener {
+            dialog.dismiss()
+            Toast.makeText(this, "Theme feature coming soon!", Toast.LENGTH_SHORT).show()
+        }
+
+        dialogView.findViewById<LinearLayout>(R.id.option_search).setOnClickListener {
+            dialog.dismiss()
+            Toast.makeText(this, "Search feature coming soon!", Toast.LENGTH_SHORT).show()
+        }
+
+        dialog.show()
     }
 
-    private fun setupViewModel() {
-        noteViewModel = ViewModelProvider(this)[NoteViewModel::class.java]
+    private fun addTextComponent() {
+        val textComponent = NoteComponent.TextComponent()
+        noteComponents.add(textComponent)
+        componentAdapter.submitList(noteComponents.toList())
     }
 
-    private fun requestAudioPermission() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) 
+    private fun addChecklistComponent() {
+        val checklistComponent = NoteComponent.ChecklistComponent()
+        checklistComponent.items.add(ChecklistItem("", false))
+        noteComponents.add(checklistComponent)
+        componentAdapter.submitList(noteComponents.toList())
+    }
+
+    private fun addRecordComponent() {
+        val recordComponent = NoteComponent.RecordComponent()
+        noteComponents.add(recordComponent)
+        componentAdapter.submitList(noteComponents.toList())
+    }
+
+    private fun addDrawingComponent() {
+        val drawingComponent = NoteComponent.DrawingComponent()
+        noteComponents.add(drawingComponent)
+        componentAdapter.submitList(noteComponents.toList())
+        // Immediately open drawing activity
+        handleDrawingAction(drawingComponent)
+    }
+
+    private fun addPictureComponent() {
+        val pictureComponent = NoteComponent.PictureComponent()
+        noteComponents.add(pictureComponent)
+        componentAdapter.submitList(noteComponents.toList())
+        // Immediately open picture options
+        handlePictureAction(pictureComponent)
+    }
+
+    private fun addIconComponent() {
+        val iconComponent = NoteComponent.IconComponent()
+        noteComponents.add(iconComponent)
+        componentAdapter.submitList(noteComponents.toList())
+        // Immediately open icon selection
+        handleIconAction(iconComponent)
+    }
+
+    private fun handleRecordAction(recordComponent: NoteComponent.RecordComponent, action: String) {
+        when (action) {
+            "start" -> startRecording(recordComponent)
+            "stop" -> stopRecording(recordComponent)
+            "play" -> playRecording(recordComponent)
+        }
+    }
+
+    private fun handleDrawingAction(drawingComponent: NoteComponent.DrawingComponent) {
+        val intent = Intent(this, DrawActivity::class.java)
+        currentDrawingComponent = drawingComponent
+        startActivityForResult(intent, REQUEST_DRAW_ACTIVITY)
+    }
+
+    private fun handlePictureAction(pictureComponent: NoteComponent.PictureComponent) {
+        currentPictureComponent = pictureComponent
+        showPictureOptionsDialog()
+    }
+
+    private fun handleIconAction(iconComponent: NoteComponent.IconComponent) {
+        currentIconComponent = iconComponent
+        showIconSelectionDialog()
+    }
+
+    private fun startRecording(recordComponent: NoteComponent.RecordComponent) {
+        // Check audio permission
+        if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO)
             != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(
-                this,
-                arrayOf(Manifest.permission.RECORD_AUDIO),
-                REQUEST_RECORD_AUDIO_PERMISSION
-            )
-        }
-    }
-
-    private fun toggleRecording() {
-        if (isRecording) {
-            stopRecording()
-        } else {
-            startRecording()
-        }
-    }
-
-    private fun startRecording() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) 
-            != PackageManager.PERMISSION_GRANTED) {
-            requestAudioPermission()
+            ActivityCompat.requestPermissions(this,
+                arrayOf(android.Manifest.permission.RECORD_AUDIO), 200)
             return
         }
 
@@ -157,59 +247,48 @@ class AddNoteActivity : AppCompatActivity() {
         if (!audioDir.exists()) {
             audioDir.mkdirs()
         }
-        
-        audioFilePath = File(audioDir, "note_${System.currentTimeMillis()}.3gp").absolutePath
-        
+
+        val audioPath = File(audioDir, "note_${System.currentTimeMillis()}.3gp").absolutePath
+
         mediaRecorder = MediaRecorder().apply {
             setAudioSource(MediaRecorder.AudioSource.MIC)
             setOutputFormat(MediaRecorder.OutputFormat.THREE_GPP)
-            setOutputFile(audioFilePath)
+            setOutputFile(audioPath)
             setAudioEncoder(MediaRecorder.AudioEncoder.AMR_NB)
-            
+
             try {
                 prepare()
                 start()
-                isRecording = true
-                btnRecord.text = "Stop Recording"
-                tvRecordingStatus.text = "Recording..."
+                recordComponent.isRecording = true
+                recordComponent.audioPath = audioPath
+                componentAdapter.notifyDataSetChanged()
             } catch (e: IOException) {
                 Toast.makeText(this@AddNoteActivity, "Recording failed: ${e.message}", Toast.LENGTH_SHORT).show()
             }
         }
     }
 
-    private fun stopRecording() {
+    private fun stopRecording(recordComponent: NoteComponent.RecordComponent) {
         mediaRecorder?.apply {
             stop()
             release()
         }
         mediaRecorder = null
-        isRecording = false
-        btnRecord.text = "Start Recording"
-        btnPlay.isEnabled = true
-        tvRecordingStatus.text = "Recording saved"
+        recordComponent.isRecording = false
+        componentAdapter.notifyDataSetChanged()
     }
 
-    private fun togglePlayback() {
-        if (isPlayingAudio) {
-            stopPlayback()
-        } else {
-            startPlayback()
-        }
-    }
-
-    private fun startPlayback() {
-        audioFilePath?.let { path ->
+    private fun playRecording(recordComponent: NoteComponent.RecordComponent) {
+        recordComponent.audioPath?.let { path ->
             mediaPlayer = MediaPlayer().apply {
                 try {
                     setDataSource(path)
                     prepare()
                     start()
-                    isPlayingAudio = true
-                    btnPlay.text = "Stop"
-                    
+
                     setOnCompletionListener {
-                        stopPlayback()
+                        release()
+                        mediaPlayer = null
                     }
                 } catch (e: IOException) {
                     Toast.makeText(this@AddNoteActivity, "Playback failed: ${e.message}", Toast.LENGTH_SHORT).show()
@@ -218,99 +297,512 @@ class AddNoteActivity : AppCompatActivity() {
         }
     }
 
-    private fun stopPlayback() {
-        mediaPlayer?.apply {
-            stop()
-            release()
+    private fun showCategorySelectionDialog() {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_category_selection, null)
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setView(dialogView)
+            .create()
+
+        // Set dialog window properties
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        // Set click listeners for each category
+        dialogView.findViewById<LinearLayout>(R.id.category_work).setOnClickListener {
+            dialog.dismiss()
+            setCategoryTag("Work", R.drawable.category_work_background)
         }
-        mediaPlayer = null
-        isPlayingAudio = false
-        btnPlay.text = "Play"
+
+        dialogView.findViewById<LinearLayout>(R.id.category_learn).setOnClickListener {
+            dialog.dismiss()
+            setCategoryTag("Learn", R.drawable.category_learn_background)
+        }
+
+        dialogView.findViewById<LinearLayout>(R.id.category_personal).setOnClickListener {
+            dialog.dismiss()
+            setCategoryTag("Personal", R.drawable.category_personal_background)
+        }
+
+        dialogView.findViewById<LinearLayout>(R.id.category_fitness).setOnClickListener {
+            dialog.dismiss()
+            setCategoryTag("Fitness", R.drawable.category_fitness_background)
+        }
+
+        dialogView.findViewById<LinearLayout>(R.id.category_finance).setOnClickListener {
+            dialog.dismiss()
+            setCategoryTag("Finance", R.drawable.category_finance_background)
+        }
+
+        dialogView.findViewById<LinearLayout>(R.id.category_shopping).setOnClickListener {
+            dialog.dismiss()
+            setCategoryTag("Shopping", R.drawable.category_shopping_background)
+        }
+
+        dialogView.findViewById<LinearLayout>(R.id.category_project).setOnClickListener {
+            dialog.dismiss()
+            setCategoryTag("Project", R.drawable.category_project_background)
+        }
+
+        dialogView.findViewById<LinearLayout>(R.id.category_reminder).setOnClickListener {
+            dialog.dismiss()
+            setCategoryTag("Reminder", R.drawable.category_reminder_background)
+        }
+
+        dialogView.findViewById<LinearLayout>(R.id.category_health).setOnClickListener {
+            dialog.dismiss()
+            setCategoryTag("Health", R.drawable.category_health_background)
+        }
+
+        dialogView.findViewById<LinearLayout>(R.id.category_other).setOnClickListener {
+            dialog.dismiss()
+            setCategoryTag("Other", R.drawable.category_other_background)
+        }
+
+        dialog.show()
     }
 
-    private fun showDatePicker() {
-        val calendar = Calendar.getInstance()
-        val year = calendar.get(Calendar.YEAR)
-        val month = calendar.get(Calendar.MONTH)
-        val day = calendar.get(Calendar.DAY_OF_MONTH)
-
-        DatePickerDialog(this, { _, selectedYear, selectedMonth, selectedDay ->
-            selectedDate = Calendar.getInstance().apply {
-                set(selectedYear, selectedMonth, selectedDay)
-            }
-            btnDate.text = dateFormat.format(selectedDate!!.time)
-            updateReminderDateTime()
-        }, year, month, day).show()
+    private fun setCategoryTag(categoryName: String, backgroundResource: Int) {
+        tvCategory.text = categoryName
+        categoryTag.setBackgroundResource(backgroundResource)
+        categoryTag.visibility = View.VISIBLE
     }
 
-    private fun showTimePicker() {
-        val calendar = Calendar.getInstance()
-        val hour = calendar.get(Calendar.HOUR_OF_DAY)
-        val minute = calendar.get(Calendar.MINUTE)
 
-        TimePickerDialog(this, { _, selectedHour, selectedMinute ->
-            selectedTime = Calendar.getInstance().apply {
-                set(Calendar.HOUR_OF_DAY, selectedHour)
-                set(Calendar.MINUTE, selectedMinute)
-            }
-            btnTime.text = timeFormat.format(selectedTime!!.time)
-            updateReminderDateTime()
-        }, hour, minute, true).show()
+
+
+
+
+
+
+
+    private fun openDrawActivity() {
+        val intent = Intent(this, DrawActivity::class.java)
+        startActivityForResult(intent, REQUEST_DRAW_ACTIVITY)
     }
 
-    private fun updateReminderDateTime() {
-        if (selectedDate != null && selectedTime != null) {
-            val combinedCalendar = Calendar.getInstance().apply {
-                set(Calendar.YEAR, selectedDate!!.get(Calendar.YEAR))
-                set(Calendar.MONTH, selectedDate!!.get(Calendar.MONTH))
-                set(Calendar.DAY_OF_MONTH, selectedDate!!.get(Calendar.DAY_OF_MONTH))
-                set(Calendar.HOUR_OF_DAY, selectedTime!!.get(Calendar.HOUR_OF_DAY))
-                set(Calendar.MINUTE, selectedTime!!.get(Calendar.MINUTE))
-                set(Calendar.SECOND, 0)
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+
+        when (requestCode) {
+            REQUEST_DRAW_ACTIVITY -> {
+                if (resultCode == Activity.RESULT_OK) {
+                    val drawingPath = data?.getStringExtra("drawing_path")
+                    if (drawingPath != null && currentDrawingComponent != null) {
+                        currentDrawingComponent!!.drawingPath = drawingPath
+                        componentAdapter.notifyDataSetChanged()
+                    }
+                }
             }
-            
-            reminderDateTime = combinedCalendar.time
-            val dateTimeFormat = SimpleDateFormat("MMM dd, yyyy 'at' HH:mm", Locale.getDefault())
-            tvSelectedDateTime.text = "Reminder: ${dateTimeFormat.format(reminderDateTime!!)}"
+            REQUEST_IMAGE_CAPTURE -> {
+                if (resultCode == Activity.RESULT_OK && currentPictureComponent != null) {
+                    currentPictureComponent!!.imagePath = currentPhotoPath
+                    componentAdapter.notifyDataSetChanged()
+                }
+            }
+            REQUEST_IMAGE_GALLERY -> {
+                if (resultCode == Activity.RESULT_OK && data != null && currentPictureComponent != null) {
+                    val selectedImageUri = data.data
+                    selectedImageUri?.let { uri ->
+                        val imagePath = copyImageToInternalStorage(uri)
+                        if (imagePath != null) {
+                            currentPictureComponent!!.imagePath = imagePath
+                            componentAdapter.notifyDataSetChanged()
+                        }
+                    }
+                }
+            }
         }
     }
+
+
+
+    private fun showIconSelectionDialog() {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_icon_selection, null)
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setView(dialogView)
+            .create()
+
+        // Set dialog window properties
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        // Icon click listeners
+        val icons = mapOf(
+            R.id.icon_heart to "❤️",
+            R.id.icon_star to "⭐",
+            R.id.icon_smile to "😊",
+            R.id.icon_thumbs_up to "👍",
+            R.id.icon_fire to "🔥",
+            R.id.icon_lightning to "⚡",
+            R.id.icon_rocket to "🚀",
+            R.id.icon_trophy to "🏆",
+            R.id.icon_idea to "💡",
+            R.id.icon_target to "🎯",
+            R.id.icon_gift to "🎁",
+            R.id.icon_music to "🎵"
+        )
+
+        icons.forEach { (id, emoji) ->
+            dialogView.findViewById<TextView>(id).setOnClickListener {
+                dialog.dismiss()
+                currentIconComponent?.let { component ->
+                    component.emoji = emoji
+                    componentAdapter.notifyDataSetChanged()
+                }
+            }
+        }
+
+        dialog.show()
+    }
+
+
+
+    private fun showPictureOptionsDialog() {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_picture_options, null)
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setView(dialogView)
+            .create()
+
+        // Set dialog window properties
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        // Camera option
+        dialogView.findViewById<LinearLayout>(R.id.option_camera).setOnClickListener {
+            dialog.dismiss()
+            checkCameraPermissionAndCapture()
+        }
+
+        // Gallery option
+        dialogView.findViewById<LinearLayout>(R.id.option_gallery).setOnClickListener {
+            dialog.dismiss()
+            checkStoragePermissionAndOpenGallery()
+        }
+
+        dialog.show()
+    }
+
+    private fun checkCameraPermissionAndCapture() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+            != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this,
+                arrayOf(Manifest.permission.CAMERA), REQUEST_CAMERA_PERMISSION)
+        } else {
+            openCamera()
+        }
+    }
+
+    private fun checkStoragePermissionAndOpenGallery() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE)
+            != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this,
+                arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE), REQUEST_STORAGE_PERMISSION)
+        } else {
+            openGallery()
+        }
+    }
+
+    private fun openCamera() {
+        val takePictureIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+        if (takePictureIntent.resolveActivity(packageManager) != null) {
+            // Create the File where the photo should go
+            val photoFile: File? = try {
+                createImageFile()
+            } catch (ex: IOException) {
+                Toast.makeText(this, "Error creating image file", Toast.LENGTH_SHORT).show()
+                null
+            }
+
+            // Continue only if the File was successfully created
+            photoFile?.also {
+                val photoURI: Uri = FileProvider.getUriForFile(
+                    this,
+                    "${packageName}.fileprovider",
+                    it
+                )
+                takePictureIntent.putExtra(MediaStore.EXTRA_OUTPUT, photoURI)
+                startActivityForResult(takePictureIntent, REQUEST_IMAGE_CAPTURE)
+            }
+        } else {
+            Toast.makeText(this, "No camera app available", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun openGallery() {
+        val intent = Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI)
+        intent.type = "image/*"
+        startActivityForResult(intent, REQUEST_IMAGE_GALLERY)
+    }
+
+    @Throws(IOException::class)
+    private fun createImageFile(): File {
+        // Create an image file name
+        val timeStamp: String = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+        val storageDir: File = File(filesDir, "images")
+        if (!storageDir.exists()) {
+            storageDir.mkdirs()
+        }
+
+        return File.createTempFile(
+            "JPEG_${timeStamp}_", /* prefix */
+            ".jpg", /* suffix */
+            storageDir /* directory */
+        ).apply {
+            // Save a file: path for use with ACTION_VIEW intents
+            currentPhotoPath = absolutePath
+        }
+    }
+
+
+
+    private fun copyImageToInternalStorage(uri: Uri): String? {
+        return try {
+            val inputStream = contentResolver.openInputStream(uri)
+            val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+            val storageDir = File(filesDir, "images")
+            if (!storageDir.exists()) {
+                storageDir.mkdirs()
+            }
+
+            val file = File(storageDir, "IMG_${timeStamp}.jpg")
+            val outputStream = FileOutputStream(file)
+
+            inputStream?.use { input ->
+                outputStream.use { output ->
+                    input.copyTo(output)
+                }
+            }
+
+            file.absolutePath
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Toast.makeText(this, "Error copying image: ${e.message}", Toast.LENGTH_SHORT).show()
+            null
+        }
+    }
+
+    private fun setupClickListeners() {
+        btnBack.setOnClickListener { finish() }
+        btnUndo.setOnClickListener { /* TODO: Implement undo */ }
+        btnRedo.setOnClickListener { /* TODO: Implement redo */ }
+        btnSaveToolbar.setOnClickListener { saveNote() }
+        btnMore.setOnClickListener { /* TODO: Show more options */ }
+        btnRemoveCategory.setOnClickListener {
+            categoryTag.visibility = View.GONE
+        }
+        categoryTag.setOnClickListener {
+            showCategorySelectionDialog()
+        }
+        btnBookmark.setOnClickListener {
+            // Toggle bookmark state
+            val isBookmarked = btnBookmark.tag as? Boolean ?: false
+            btnBookmark.tag = !isBookmarked
+            btnBookmark.setImageResource(
+                if (!isBookmarked) R.drawable.ic_bookmark_filled
+                else R.drawable.ic_bookmark
+            )
+        }
+        fabActions.setOnClickListener { showAddNoteOptionsDialog() }
+    }
+
+    private fun setupViewModel() {
+        noteViewModel = ViewModelProvider(this)[NoteViewModel::class.java]
+    }
+
+    private fun setupRecyclerView() {
+        componentAdapter = NoteComponentAdapter(
+            onComponentChanged = { component ->
+                // Component content changed - no action needed as it's already updated
+            },
+            onComponentDeleted = { component ->
+                noteComponents.remove(component)
+                componentAdapter.submitList(noteComponents.toList())
+            },
+            onAddChecklistItem = { checklistComponent ->
+                // Handled in ChecklistComponentViewHolder
+            },
+            onRecordAction = { recordComponent, action ->
+                handleRecordAction(recordComponent, action)
+            },
+            onDrawingAction = { drawingComponent ->
+                handleDrawingAction(drawingComponent)
+            },
+            onPictureAction = { pictureComponent ->
+                handlePictureAction(pictureComponent)
+            },
+            onIconAction = { iconComponent ->
+                handleIconAction(iconComponent)
+            }
+        )
+
+        rvComponents.layoutManager = LinearLayoutManager(this)
+        rvComponents.adapter = componentAdapter
+
+        // Add initial text component
+        if (noteComponents.isEmpty()) {
+            noteComponents.add(NoteComponent.TextComponent())
+            componentAdapter.submitList(noteComponents.toList())
+        }
+    }
+
+    private fun checkEditMode() {
+        val noteId = intent.getLongExtra(EXTRA_NOTE_ID, -1L)
+        if (noteId != -1L) {
+            isEditMode = true
+            // Update toolbar title
+            supportActionBar?.title = "Edit Note"
+
+            // Load note data
+            noteViewModel.getNoteById(noteId).observe(this) { note ->
+                note?.let {
+                    editingNote = it
+                    populateNoteData(it)
+                }
+            }
+        } else {
+            isEditMode = false
+            supportActionBar?.title = "Add Note"
+        }
+    }
+
+    private fun populateNoteData(note: Note) {
+        // Set basic data
+        etTitle.setText(note.title)
+
+        // Set category
+        tvCategory.text = note.category
+        categoryTag.visibility = View.VISIBLE
+        setCategoryBackground(note.category)
+
+        // Set favorite status
+        btnBookmark.tag = note.isFavorite
+        btnBookmark.setImageResource(
+            if (note.isFavorite) R.drawable.ic_bookmark_filled
+            else R.drawable.ic_bookmark
+        )
+
+        // For now, just add a text component with the note content
+        // TODO: Parse content to recreate original components
+        noteComponents.clear()
+        noteComponents.add(NoteComponent.TextComponent(content = note.content))
+        componentAdapter.submitList(noteComponents.toList())
+    }
+
+
+
+    private fun setCategoryBackground(category: String) {
+        val backgroundResource = when (category) {
+            "Work" -> R.drawable.category_work_background
+            "Learn" -> R.drawable.category_learn_background
+            "Personal" -> R.drawable.category_personal_background
+            "Fitness" -> R.drawable.category_fitness_background
+            "Finance" -> R.drawable.category_finance_background
+            "Shopping" -> R.drawable.category_shopping_background
+            "Project" -> R.drawable.category_project_background
+            "Reminder" -> R.drawable.category_reminder_background
+            "Health" -> R.drawable.category_health_background
+            "Other" -> R.drawable.category_other_background
+            else -> R.drawable.category_work_background
+        }
+        categoryTag.setBackgroundResource(backgroundResource)
+    }
+
+
+
+
+
+
 
     private fun saveNote() {
         val title = etTitle.text.toString().trim()
-        val content = etContent.text.toString().trim()
-        val category = etCategory.text.toString().trim()
-        val isFavorite = switchFavorite.isChecked
-        val priority = Priority.values()[spinnerPriority.selectedItemPosition]
+        val category = tvCategory.text.toString()
+        val isFavorite = btnBookmark.tag as? Boolean ?: false
 
         if (title.isEmpty()) {
             etTitle.error = "Title is required"
             return
         }
 
+        // Convert components to content string
+        val content = buildString {
+            noteComponents.forEach { component ->
+                when (component) {
+                    is NoteComponent.TextComponent -> {
+                        if (component.content.isNotEmpty()) {
+                            appendLine(component.content)
+                        }
+                    }
+                    is NoteComponent.ChecklistComponent -> {
+                        component.items.forEach { item ->
+                            appendLine("${if (item.isChecked) "☑" else "☐"} ${item.text}")
+                        }
+                    }
+                    is NoteComponent.RecordComponent -> {
+                        if (component.audioPath != null) {
+                            appendLine("🎤 Audio Recording")
+                        }
+                    }
+                    is NoteComponent.DrawingComponent -> {
+                        if (component.drawingPath != null) {
+                            appendLine("🎨 Drawing")
+                        }
+                    }
+                    is NoteComponent.PictureComponent -> {
+                        if (component.imagePath != null) {
+                            appendLine("📷 Picture")
+                        }
+                    }
+                    is NoteComponent.IconComponent -> {
+                        if (component.emoji.isNotEmpty()) {
+                            appendLine(component.emoji)
+                        }
+                    }
+                }
+            }
+        }.trim()
+
         if (content.isEmpty()) {
-            etContent.error = "Content is required"
+            Toast.makeText(this, "Please add some content", Toast.LENGTH_SHORT).show()
             return
         }
 
-        noteViewModel.insertNote(
-            title = title,
-            content = content,
-            category = category.ifEmpty { "General" },
-            isFavorite = isFavorite,
-            priority = priority,
-            audioPath = audioFilePath,
-            reminderDateTime = reminderDateTime
-        )
+        // For now, use first audio/drawing/picture path found
+        val filePath = noteComponents.firstNotNullOfOrNull { component ->
+            when (component) {
+                is NoteComponent.RecordComponent -> component.audioPath
+                is NoteComponent.DrawingComponent -> component.drawingPath
+                is NoteComponent.PictureComponent -> component.imagePath
+                else -> null
+            }
+        }
 
-        Toast.makeText(this, "Note saved successfully!", Toast.LENGTH_SHORT).show()
+        if (isEditMode && editingNote != null) {
+            // Update existing note
+            val updatedNote = editingNote!!.copy(
+                title = title,
+                content = content,
+                category = category,
+                isFavorite = isFavorite,
+                priority = Priority.MEDIUM,
+                audioPath = filePath,
+                reminderDateTime = null,
+                updatedAt = Date()
+            )
+            noteViewModel.updateNote(updatedNote)
+            Toast.makeText(this, "Note updated successfully!", Toast.LENGTH_SHORT).show()
+        } else {
+            // Create new note
+            noteViewModel.insertNote(
+                title = title,
+                content = content,
+                category = category,
+                isFavorite = isFavorite,
+                priority = Priority.MEDIUM,
+                audioPath = filePath,
+                reminderDateTime = null
+            )
+            Toast.makeText(this, "Note saved successfully!", Toast.LENGTH_SHORT).show()
+        }
+
         setResult(RESULT_OK)
         finish()
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        mediaRecorder?.release()
-        mediaPlayer?.release()
     }
 
     override fun onRequestPermissionsResult(
@@ -320,13 +812,28 @@ class AddNoteActivity : AppCompatActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         when (requestCode) {
-            REQUEST_RECORD_AUDIO_PERMISSION -> {
+            REQUEST_CAMERA_PERMISSION -> {
                 if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    Toast.makeText(this, "Audio permission granted", Toast.LENGTH_SHORT).show()
+                    openCamera()
                 } else {
-                    Toast.makeText(this, "Audio permission denied", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Camera permission denied", Toast.LENGTH_SHORT).show()
+                }
+            }
+            REQUEST_STORAGE_PERMISSION -> {
+                if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                    openGallery()
+                } else {
+                    Toast.makeText(this, "Storage permission denied", Toast.LENGTH_SHORT).show()
                 }
             }
         }
     }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        mediaRecorder?.release()
+        mediaPlayer?.release()
+    }
+
+
 }

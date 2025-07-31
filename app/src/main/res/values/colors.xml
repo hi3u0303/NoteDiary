@@ -21,4 +21,11 @@
     <!-- Category Colors -->
     <color name="purple_100">#F3E5F5</color>
     <color name="purple_300">#BA68C8</color>
+
+    <!-- Filter Tab Colors -->
+    <color name="filter_tab_inactive_text">#666666</color>
+
+    <!-- Navigation Drawer Colors -->
+    <color name="nav_drawer_background">#2196F3</color>
+    <color name="nav_drawer_text">#FFFFFF</color>
 </resources>

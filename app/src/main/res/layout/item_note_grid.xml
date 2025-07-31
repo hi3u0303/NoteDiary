@@ -57,6 +57,17 @@
             android:maxLines="2"
             android:ellipsize="end" />
 
+        <!-- Note Image -->
+        <ImageView
+            android:id="@+id/iv_note_image"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:layout_marginTop="8dp"
+            android:scaleType="centerCrop"
+            android:background="#E0E0E0"
+            android:contentDescription="Note image"
+            android:visibility="gone" />
+
         <!-- Content -->
         <TextView
             android:id="@+id/tv_note_content"

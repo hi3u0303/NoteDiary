@@ -28,4 +28,6 @@ class NoteRepository(private val noteDao: NoteDao) {
     suspend fun deleteNoteById(noteId: Long) = noteDao.deleteNoteById(noteId)
     
     suspend fun getNoteById(noteId: Long): Note? = noteDao.getNoteById(noteId)
+
+    fun getNoteByIdLiveData(noteId: Long): LiveData<Note?> = noteDao.getNoteByIdLiveData(noteId)
 }
