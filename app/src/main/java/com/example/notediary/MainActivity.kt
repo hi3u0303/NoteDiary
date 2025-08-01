@@ -43,14 +43,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     // Filter buttons
     private lateinit var btnFilterAll: Button
     private lateinit var btnFilterWork: Button
-    private lateinit var btnFilterLearn: Button
     private lateinit var btnFilterPersonal: Button
-    private lateinit var btnFilterFitness: Button
-    private lateinit var btnFilterFinance: Button
-    private lateinit var btnFilterShopping: Button
-    private lateinit var btnFilterProject: Button
-    private lateinit var btnFilterReminder: Button
-    private lateinit var btnFilterHealth: Button
     private lateinit var btnFilterOther: Button
     private lateinit var btnBookmark: ImageButton
 
@@ -79,6 +72,9 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
 
         // Set "All notes" as checked in navigation drawer
         navigationView.setCheckedItem(R.id.nav_all_notes)
+
+        // Add test data if database is empty
+        addTestDataIfNeeded()
     }
 
     private fun setupViews() {
@@ -96,14 +92,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         // Filter buttons
         btnFilterAll = findViewById(R.id.btn_filter_all)
         btnFilterWork = findViewById(R.id.btn_filter_work)
-        btnFilterLearn = findViewById(R.id.btn_filter_learn)
         btnFilterPersonal = findViewById(R.id.btn_filter_personal)
-        btnFilterFitness = findViewById(R.id.btn_filter_fitness)
-        btnFilterFinance = findViewById(R.id.btn_filter_finance)
-        btnFilterShopping = findViewById(R.id.btn_filter_shopping)
-        btnFilterProject = findViewById(R.id.btn_filter_project)
-        btnFilterReminder = findViewById(R.id.btn_filter_reminder)
-        btnFilterHealth = findViewById(R.id.btn_filter_health)
         btnFilterOther = findViewById(R.id.btn_filter_other)
         btnBookmark = findViewById(R.id.btn_bookmark)
 
@@ -213,50 +202,17 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
             filterNotesByCategory("Work")
         }
 
-        btnFilterLearn.setOnClickListener {
-            setActiveFilter(btnFilterLearn)
-            filterNotesByCategory("Learn")
-        }
-
         btnFilterPersonal.setOnClickListener {
             setActiveFilter(btnFilterPersonal)
             filterNotesByCategory("Personal")
-        }
-
-        btnFilterFitness.setOnClickListener {
-            setActiveFilter(btnFilterFitness)
-            filterNotesByCategory("Fitness")
-        }
-
-        btnFilterFinance.setOnClickListener {
-            setActiveFilter(btnFilterFinance)
-            filterNotesByCategory("Finance")
-        }
-
-        btnFilterShopping.setOnClickListener {
-            setActiveFilter(btnFilterShopping)
-            filterNotesByCategory("Shopping")
-        }
-
-        btnFilterProject.setOnClickListener {
-            setActiveFilter(btnFilterProject)
-            filterNotesByCategory("Project")
-        }
-
-        btnFilterReminder.setOnClickListener {
-            setActiveFilter(btnFilterReminder)
-            filterNotesByCategory("Reminder")
-        }
-
-        btnFilterHealth.setOnClickListener {
-            setActiveFilter(btnFilterHealth)
-            filterNotesByCategory("Health")
         }
 
         btnFilterOther.setOnClickListener {
             setActiveFilter(btnFilterOther)
             filterNotesByCategory("Other")
         }
+
+
 
         btnBookmark.setOnClickListener {
             setActiveFilter(null) // No filter button for favorites
@@ -267,9 +223,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     private fun setActiveFilter(activeButton: Button?) {
         // List of all filter buttons
         val filterButtons = listOf(
-            btnFilterAll, btnFilterWork, btnFilterLearn, btnFilterPersonal,
-            btnFilterFitness, btnFilterFinance, btnFilterShopping, btnFilterProject,
-            btnFilterReminder, btnFilterHealth, btnFilterOther
+            btnFilterAll, btnFilterWork, btnFilterPersonal, btnFilterOther
         )
 
         // Reset all buttons to inactive
@@ -384,6 +338,10 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
                     Toast.makeText(this, "Refresh clicked", Toast.LENGTH_SHORT).show()
                     true
                 }
+                R.id.menu_add_test_data -> {
+                    addTestData()
+                    true
+                }
                 R.id.menu_settings -> {
                     Toast.makeText(this, "Settings clicked", Toast.LENGTH_SHORT).show()
                     true
@@ -471,5 +429,32 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
             }
         }
         onBackPressedDispatcher.addCallback(this, callback)
+    }
+
+    private fun addTestDataIfNeeded() {
+        // Check if database is empty
+        noteViewModel.allNotes.observe(this) { notes ->
+            if (notes.isEmpty()) {
+                addTestData()
+            }
+        }
+    }
+
+    private fun addTestData() {
+        // Add test data
+        val testNotes = TestDataGenerator.generateTestNotes()
+        testNotes.forEach { note ->
+            noteViewModel.insertNote(
+                title = note.title,
+                content = note.content,
+                category = note.category,
+                isFavorite = note.isFavorite,
+                priority = note.priority,
+                audioPath = note.audioPath,
+                reminderDateTime = note.reminderDateTime,
+                componentsData = note.componentsData
+            )
+        }
+        Toast.makeText(this, "Added 10 test notes!", Toast.LENGTH_SHORT).show()
     }
 }

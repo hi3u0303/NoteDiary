@@ -13,7 +13,7 @@ import java.util.Date
 
 @Database(
     entities = [Note::class],
-    version = 2,
+    version = 4,
     exportSchema = false
 )
 @TypeConverters(Converters::class)

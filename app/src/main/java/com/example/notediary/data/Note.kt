@@ -16,7 +16,9 @@ data class Note(
     val isFavorite: Boolean = false,
     val priority: Priority = Priority.MEDIUM,
     val audioPath: String? = null, // Path to audio recording file
-    val reminderDateTime: Date? = null // Date and time for reminder
+    val reminderDateTime: Date? = null, // Date and time for reminder
+    val componentsData: String? = null, // JSON string of note components
+    val themeId: Int = 0 // Theme background ID (0 = default, 1-10 = theme backgrounds)
 )
 
 enum class Priority(val value: Int, val displayName: String) {

@@ -54,7 +54,9 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
         isFavorite: Boolean = false,
         priority: Priority = Priority.MEDIUM,
         audioPath: String? = null,
-        reminderDateTime: Date? = null
+        reminderDateTime: Date? = null,
+        componentsData: String? = null,
+        themeId: Int = 0
     ) {
         viewModelScope.launch {
             val currentDate = Date()
@@ -67,7 +69,9 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
                 isFavorite = isFavorite,
                 priority = priority,
                 audioPath = audioPath,
-                reminderDateTime = reminderDateTime
+                reminderDateTime = reminderDateTime,
+                componentsData = componentsData,
+                themeId = themeId
             )
             repository.insertNote(note)
         }

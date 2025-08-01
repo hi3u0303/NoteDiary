@@ -10,6 +10,8 @@ import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.text.Editable
 import android.text.TextWatcher
@@ -28,6 +30,7 @@ import com.example.notediary.data.ChecklistItem
 import com.example.notediary.data.Note
 import com.example.notediary.data.NoteComponent
 import com.example.notediary.data.Priority
+import com.example.notediary.utils.ComponentsSerializer
 import com.example.notediary.viewmodel.NoteViewModel
 import java.io.File
 import java.io.FileOutputStream
@@ -57,6 +60,12 @@ class AddNoteActivity : AppCompatActivity() {
     private var mediaPlayer: MediaPlayer? = null
     private var editingNote: Note? = null
     private var isEditMode = false
+
+    // Recording timer
+    private var recordingHandler: Handler? = null
+    private var recordingRunnable: Runnable? = null
+    private var recordingStartTime: Long = 0
+    private var currentRecordingComponent: NoteComponent.RecordComponent? = null
 
     // Current components for handling actions
     private var currentDrawingComponent: NoteComponent.DrawingComponent? = null
@@ -156,7 +165,7 @@ class AddNoteActivity : AppCompatActivity() {
 
         dialogView.findViewById<LinearLayout>(R.id.option_theme).setOnClickListener {
             dialog.dismiss()
-            Toast.makeText(this, "Theme feature coming soon!", Toast.LENGTH_SHORT).show()
+            addThemeComponent()
         }
 
         dialogView.findViewById<LinearLayout>(R.id.option_search).setOnClickListener {
@@ -210,11 +219,19 @@ class AddNoteActivity : AppCompatActivity() {
         handleIconAction(iconComponent)
     }
 
+    private fun addThemeComponent() {
+        val themeComponent = NoteComponent.ThemeComponent(selectedThemeId = currentThemeId)
+        noteComponents.add(themeComponent)
+        componentAdapter.submitList(noteComponents.toList())
+    }
+
     private fun handleRecordAction(recordComponent: NoteComponent.RecordComponent, action: String) {
         when (action) {
             "start" -> startRecording(recordComponent)
             "stop" -> stopRecording(recordComponent)
+            "new" -> startNewRecording(recordComponent)
             "play" -> playRecording(recordComponent)
+            "pause" -> pausePlayback()
         }
     }
 
@@ -232,6 +249,39 @@ class AddNoteActivity : AppCompatActivity() {
     private fun handleIconAction(iconComponent: NoteComponent.IconComponent) {
         currentIconComponent = iconComponent
         showIconSelectionDialog()
+    }
+
+    private fun handleThemeChanged(themeComponent: NoteComponent.ThemeComponent, themeId: Int) {
+        // Update the note's theme
+        currentThemeId = themeId
+
+        // Apply theme to the activity background
+        applyThemeToActivity(themeId)
+
+        // Update component adapter to refresh all views
+        componentAdapter.submitList(noteComponents.toList())
+    }
+
+    private var currentThemeId: Int = 0
+
+    private fun applyThemeToActivity(themeId: Int) {
+        val rootLayout = findViewById<androidx.coordinatorlayout.widget.CoordinatorLayout>(R.id.root_layout)
+
+        if (themeId == 0) {
+            // Default theme - white background
+            rootLayout.setBackgroundColor(getColor(R.color.white))
+        } else {
+            // Theme with background image
+            val backgroundRes = com.example.notediary.data.ThemeManager.getBackgroundResource(themeId)
+            try {
+                // Create drawable from resource and set as background
+                val drawable = androidx.core.content.ContextCompat.getDrawable(this, backgroundRes)
+                rootLayout.background = drawable
+            } catch (e: Exception) {
+                // Fallback to white background if theme resource not found
+                rootLayout.setBackgroundColor(getColor(R.color.white))
+            }
+        }
     }
 
     private fun startRecording(recordComponent: NoteComponent.RecordComponent) {
@@ -261,6 +311,10 @@ class AddNoteActivity : AppCompatActivity() {
                 start()
                 recordComponent.isRecording = true
                 recordComponent.audioPath = audioPath
+
+                // Start timer
+                startRecordingTimer(recordComponent)
+
                 componentAdapter.notifyDataSetChanged()
             } catch (e: IOException) {
                 Toast.makeText(this@AddNoteActivity, "Recording failed: ${e.message}", Toast.LENGTH_SHORT).show()
@@ -275,7 +329,60 @@ class AddNoteActivity : AppCompatActivity() {
         }
         mediaRecorder = null
         recordComponent.isRecording = false
+
+        // Stop timer and calculate final duration
+        stopRecordingTimer()
+        val finalDuration = System.currentTimeMillis() - recordingStartTime
+        recordComponent.duration = finalDuration
+
         componentAdapter.notifyDataSetChanged()
+    }
+
+    private fun startNewRecording(recordComponent: NoteComponent.RecordComponent) {
+        // Clear previous recording and start new one
+        recordComponent.audioPath = null
+        recordComponent.duration = 0
+        startRecording(recordComponent)
+    }
+
+    private fun pausePlayback() {
+        mediaPlayer?.apply {
+            if (isPlaying) {
+                pause()
+            } else {
+                release()
+                mediaPlayer = null
+            }
+        }
+    }
+
+    private fun startRecordingTimer(recordComponent: NoteComponent.RecordComponent) {
+        recordingStartTime = System.currentTimeMillis()
+        currentRecordingComponent = recordComponent
+        recordingHandler = Handler(Looper.getMainLooper())
+
+        recordingRunnable = object : Runnable {
+            override fun run() {
+                val currentTime = System.currentTimeMillis()
+                val duration = currentTime - recordingStartTime
+                recordComponent.duration = duration
+
+                // Update UI
+                componentAdapter.notifyDataSetChanged()
+
+                // Schedule next update
+                recordingHandler?.postDelayed(this, 100) // Update every 100ms
+            }
+        }
+
+        recordingHandler?.post(recordingRunnable!!)
+    }
+
+    private fun stopRecordingTimer() {
+        recordingHandler?.removeCallbacks(recordingRunnable!!)
+        recordingHandler = null
+        recordingRunnable = null
+        currentRecordingComponent = null
     }
 
     private fun playRecording(recordComponent: NoteComponent.RecordComponent) {
@@ -312,49 +419,21 @@ class AddNoteActivity : AppCompatActivity() {
             setCategoryTag("Work", R.drawable.category_work_background)
         }
 
-        dialogView.findViewById<LinearLayout>(R.id.category_learn).setOnClickListener {
-            dialog.dismiss()
-            setCategoryTag("Learn", R.drawable.category_learn_background)
-        }
-
         dialogView.findViewById<LinearLayout>(R.id.category_personal).setOnClickListener {
             dialog.dismiss()
             setCategoryTag("Personal", R.drawable.category_personal_background)
         }
 
-        dialogView.findViewById<LinearLayout>(R.id.category_fitness).setOnClickListener {
-            dialog.dismiss()
-            setCategoryTag("Fitness", R.drawable.category_fitness_background)
-        }
-
-        dialogView.findViewById<LinearLayout>(R.id.category_finance).setOnClickListener {
-            dialog.dismiss()
-            setCategoryTag("Finance", R.drawable.category_finance_background)
-        }
-
-        dialogView.findViewById<LinearLayout>(R.id.category_shopping).setOnClickListener {
-            dialog.dismiss()
-            setCategoryTag("Shopping", R.drawable.category_shopping_background)
-        }
-
-        dialogView.findViewById<LinearLayout>(R.id.category_project).setOnClickListener {
-            dialog.dismiss()
-            setCategoryTag("Project", R.drawable.category_project_background)
-        }
-
-        dialogView.findViewById<LinearLayout>(R.id.category_reminder).setOnClickListener {
-            dialog.dismiss()
-            setCategoryTag("Reminder", R.drawable.category_reminder_background)
-        }
-
-        dialogView.findViewById<LinearLayout>(R.id.category_health).setOnClickListener {
-            dialog.dismiss()
-            setCategoryTag("Health", R.drawable.category_health_background)
-        }
-
         dialogView.findViewById<LinearLayout>(R.id.category_other).setOnClickListener {
             dialog.dismiss()
             setCategoryTag("Other", R.drawable.category_other_background)
+        }
+
+
+
+        dialogView.findViewById<LinearLayout>(R.id.category_add_new).setOnClickListener {
+            dialog.dismiss()
+            showAddNewCategoryDialog()
         }
 
         dialog.show()
@@ -366,8 +445,201 @@ class AddNoteActivity : AppCompatActivity() {
         categoryTag.visibility = View.VISIBLE
     }
 
+    private fun showAddNewCategoryDialog() {
+        val editText = EditText(this).apply {
+            hint = "Enter category name"
+            setPadding(32, 32, 32, 32)
+        }
 
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Add New Category")
+            .setView(editText)
+            .setPositiveButton("Add") { _, _ ->
+                val categoryName = editText.text.toString().trim()
+                if (categoryName.isNotEmpty()) {
+                    // Use default background for custom categories
+                    setCategoryTag(categoryName, R.drawable.category_other_background)
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
 
+    private fun showNoteOptionsPopup() {
+        val popupView = layoutInflater.inflate(R.layout.popup_note_options, null)
+        val popupWindow = android.widget.PopupWindow(
+            popupView,
+            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+            true
+        )
+
+        // Set background and elevation
+        popupWindow.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+        popupWindow.elevation = 8f
+
+        // Set click listeners for popup options
+        setupPopupClickListeners(popupView, popupWindow)
+
+        // Show popup below the more button
+        popupWindow.showAsDropDown(btnMore, -200, 0)
+    }
+
+    private fun setupPopupClickListeners(popupView: android.view.View, popupWindow: android.widget.PopupWindow) {
+        // Pin option
+        popupView.findViewById<LinearLayout>(R.id.option_pin).setOnClickListener {
+            popupWindow.dismiss()
+            togglePinNote()
+        }
+
+        // Reminders option
+        popupView.findViewById<LinearLayout>(R.id.option_reminders).setOnClickListener {
+            popupWindow.dismiss()
+            showReminderDialog()
+        }
+
+        // Lock option
+        popupView.findViewById<LinearLayout>(R.id.option_lock).setOnClickListener {
+            popupWindow.dismiss()
+            toggleLockNote()
+        }
+
+        // Add label option
+        popupView.findViewById<LinearLayout>(R.id.option_add_label).setOnClickListener {
+            popupWindow.dismiss()
+            showAddLabelDialog()
+        }
+
+        // Insert widget option
+        popupView.findViewById<LinearLayout>(R.id.option_insert_widget).setOnClickListener {
+            popupWindow.dismiss()
+            showInsertWidgetDialog()
+        }
+
+        // View note details option
+        popupView.findViewById<LinearLayout>(R.id.option_view_details).setOnClickListener {
+            popupWindow.dismiss()
+            showNoteDetailsDialog()
+        }
+
+        // Save as PDF option
+        popupView.findViewById<LinearLayout>(R.id.option_save_pdf).setOnClickListener {
+            popupWindow.dismiss()
+            saveAsPDF()
+        }
+
+        // Add to favorite option
+        popupView.findViewById<LinearLayout>(R.id.option_add_favorite).setOnClickListener {
+            popupWindow.dismiss()
+            toggleFavorite()
+        }
+
+        // Add to archive option
+        popupView.findViewById<LinearLayout>(R.id.option_add_archive).setOnClickListener {
+            popupWindow.dismiss()
+            addToArchive()
+        }
+
+        // Search option
+        popupView.findViewById<LinearLayout>(R.id.option_search).setOnClickListener {
+            popupWindow.dismiss()
+            openSearch()
+        }
+
+        // Remove option
+        popupView.findViewById<LinearLayout>(R.id.option_remove).setOnClickListener {
+            popupWindow.dismiss()
+            showRemoveConfirmation()
+        }
+    }
+
+    // Helper methods for popup options
+    private fun togglePinNote() {
+        Toast.makeText(this, "Pin note feature", Toast.LENGTH_SHORT).show()
+        // TODO: Implement pin note functionality
+    }
+
+    private fun showReminderDialog() {
+        Toast.makeText(this, "Set reminder feature", Toast.LENGTH_SHORT).show()
+        // TODO: Implement reminder functionality
+    }
+
+    private fun toggleLockNote() {
+        Toast.makeText(this, "Lock note feature", Toast.LENGTH_SHORT).show()
+        // TODO: Implement lock note functionality
+    }
+
+    private fun showAddLabelDialog() {
+        Toast.makeText(this, "Add label feature", Toast.LENGTH_SHORT).show()
+        // TODO: Implement add label functionality
+    }
+
+    private fun showInsertWidgetDialog() {
+        Toast.makeText(this, "Insert widget feature", Toast.LENGTH_SHORT).show()
+        // TODO: Implement insert widget functionality
+    }
+
+    private fun showNoteDetailsDialog() {
+        val note = editingNote
+        if (note != null) {
+            val details = buildString {
+                appendLine("Created: ${android.text.format.DateFormat.format("dd/MM/yyyy HH:mm", note.createdAt)}")
+                appendLine("Modified: ${android.text.format.DateFormat.format("dd/MM/yyyy HH:mm", note.updatedAt)}")
+                appendLine("Category: ${note.category}")
+                appendLine("Characters: ${note.content.length}")
+                appendLine("Words: ${note.content.split("\\s+".toRegex()).size}")
+            }
+
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Note Details")
+                .setMessage(details)
+                .setPositiveButton("OK", null)
+                .show()
+        } else {
+            Toast.makeText(this, "Save note first to view details", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun saveAsPDF() {
+        Toast.makeText(this, "Save as PDF feature", Toast.LENGTH_SHORT).show()
+        // TODO: Implement PDF export functionality
+    }
+
+    private fun toggleFavorite() {
+        // This will be handled by the existing bookmark functionality
+        Toast.makeText(this, "Use bookmark button to toggle favorite", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun addToArchive() {
+        Toast.makeText(this, "Add to archive feature", Toast.LENGTH_SHORT).show()
+        // TODO: Implement archive functionality
+    }
+
+    private fun openSearch() {
+        Toast.makeText(this, "Search feature", Toast.LENGTH_SHORT).show()
+        // TODO: Implement search functionality
+    }
+
+    private fun showRemoveConfirmation() {
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Remove Note")
+            .setMessage("Are you sure you want to remove this note?")
+            .setPositiveButton("Remove") { _, _ ->
+                removeNote()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun removeNote() {
+        if (isEditMode && editingNote != null) {
+            noteViewModel.deleteNote(editingNote!!)
+            Toast.makeText(this, "Note removed", Toast.LENGTH_SHORT).show()
+            finish()
+        } else {
+            Toast.makeText(this, "Nothing to remove", Toast.LENGTH_SHORT).show()
+        }
+    }
 
 
 
@@ -583,7 +855,7 @@ class AddNoteActivity : AppCompatActivity() {
         btnUndo.setOnClickListener { /* TODO: Implement undo */ }
         btnRedo.setOnClickListener { /* TODO: Implement redo */ }
         btnSaveToolbar.setOnClickListener { saveNote() }
-        btnMore.setOnClickListener { /* TODO: Show more options */ }
+        btnMore.setOnClickListener { showNoteOptionsPopup() }
         btnRemoveCategory.setOnClickListener {
             categoryTag.visibility = View.GONE
         }
@@ -591,13 +863,8 @@ class AddNoteActivity : AppCompatActivity() {
             showCategorySelectionDialog()
         }
         btnBookmark.setOnClickListener {
-            // Toggle bookmark state
-            val isBookmarked = btnBookmark.tag as? Boolean ?: false
-            btnBookmark.tag = !isBookmarked
-            btnBookmark.setImageResource(
-                if (!isBookmarked) R.drawable.ic_bookmark_filled
-                else R.drawable.ic_bookmark
-            )
+            // Show category selection dialog
+            showCategorySelectionDialog()
         }
         fabActions.setOnClickListener { showAddNoteOptionsDialog() }
     }
@@ -629,6 +896,9 @@ class AddNoteActivity : AppCompatActivity() {
             },
             onIconAction = { iconComponent ->
                 handleIconAction(iconComponent)
+            },
+            onThemeChanged = { themeComponent, themeId ->
+                handleThemeChanged(themeComponent, themeId)
             }
         )
 
@@ -678,11 +948,23 @@ class AddNoteActivity : AppCompatActivity() {
             else R.drawable.ic_bookmark
         )
 
-        // For now, just add a text component with the note content
-        // TODO: Parse content to recreate original components
+        // Restore components from saved data
         noteComponents.clear()
-        noteComponents.add(NoteComponent.TextComponent(content = note.content))
+
+        if (!note.componentsData.isNullOrEmpty()) {
+            // Load components from JSON data
+            val restoredComponents = ComponentsSerializer.jsonToComponents(note.componentsData)
+            noteComponents.addAll(restoredComponents)
+        } else {
+            // Fallback: create a text component with the note content
+            noteComponents.add(NoteComponent.TextComponent(content = note.content))
+        }
+
         componentAdapter.submitList(noteComponents.toList())
+
+        // Apply theme from note
+        currentThemeId = note.themeId
+        applyThemeToActivity(note.themeId)
     }
 
 
@@ -754,6 +1036,9 @@ class AddNoteActivity : AppCompatActivity() {
                             appendLine(component.emoji)
                         }
                     }
+                    is NoteComponent.ThemeComponent -> {
+                        // Theme component doesn't add to content
+                    }
                 }
             }
         }.trim()
@@ -773,6 +1058,9 @@ class AddNoteActivity : AppCompatActivity() {
             }
         }
 
+        // Serialize components to JSON
+        val componentsJson = ComponentsSerializer.componentsToJson(noteComponents)
+
         if (isEditMode && editingNote != null) {
             // Update existing note
             val updatedNote = editingNote!!.copy(
@@ -783,7 +1071,9 @@ class AddNoteActivity : AppCompatActivity() {
                 priority = Priority.MEDIUM,
                 audioPath = filePath,
                 reminderDateTime = null,
-                updatedAt = Date()
+                updatedAt = Date(),
+                componentsData = componentsJson,
+                themeId = currentThemeId
             )
             noteViewModel.updateNote(updatedNote)
             Toast.makeText(this, "Note updated successfully!", Toast.LENGTH_SHORT).show()
@@ -796,7 +1086,9 @@ class AddNoteActivity : AppCompatActivity() {
                 isFavorite = isFavorite,
                 priority = Priority.MEDIUM,
                 audioPath = filePath,
-                reminderDateTime = null
+                reminderDateTime = null,
+                componentsData = componentsJson,
+                themeId = currentThemeId
             )
             Toast.makeText(this, "Note saved successfully!", Toast.LENGTH_SHORT).show()
         }
@@ -831,6 +1123,7 @@ class AddNoteActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        stopRecordingTimer()
         mediaRecorder?.release()
         mediaPlayer?.release()
     }

@@ -43,4 +43,10 @@ sealed class NoteComponent {
         override val timestamp: Long = System.currentTimeMillis(),
         var emoji: String = ""
     ) : NoteComponent()
+
+    data class ThemeComponent(
+        override val id: String = UUID.randomUUID().toString(),
+        override val timestamp: Long = System.currentTimeMillis(),
+        var selectedThemeId: Int = 0
+    ) : NoteComponent()
 }

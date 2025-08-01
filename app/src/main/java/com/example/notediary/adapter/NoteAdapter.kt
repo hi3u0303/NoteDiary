@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.notediary.R
 import com.example.notediary.data.Note
 import com.example.notediary.data.Priority
+import com.example.notediary.data.ThemeManager
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -117,6 +118,9 @@ class NoteAdapter(
                 if (note.isFavorite) R.drawable.ic_favorite_filled
                 else R.drawable.ic_favorite_border
             )
+
+            // Apply theme background
+            applyThemeBackground(note)
 
             // Set note image based on note type
             setNoteImage(note)
@@ -242,6 +246,34 @@ class NoteAdapter(
                 note.content.startsWith("☑") || note.content.startsWith("☐") -> "checklist"
                 note.content.length <= 2 && note.content.matches(Regex("[\uD83C-\uDBFF\uDC00-\uDFFF]+")) -> "icon"
                 else -> "text"
+            }
+        }
+
+        private fun applyThemeBackground(note: Note) {
+            // Find the content layout inside the CardView
+            val contentLayout = itemView.findViewById<View>(R.id.note_content_layout)
+
+            if (note.themeId == 0) {
+                // Default theme - white background
+                contentLayout?.setBackgroundColor(ContextCompat.getColor(itemView.context, R.color.white))
+            } else {
+                // Apply theme background based on view type
+                val backgroundRes = if (itemViewType == VIEW_TYPE_GRID) {
+                    // Grid view uses card backgrounds
+                    ThemeManager.getCardBackgroundResource(note.themeId)
+                } else {
+                    // List view uses list backgrounds
+                    ThemeManager.getListBackgroundResource(note.themeId)
+                }
+
+                try {
+                    // Create drawable from resource and set as background
+                    val drawable = ContextCompat.getDrawable(itemView.context, backgroundRes)
+                    contentLayout?.background = drawable
+                } catch (e: Exception) {
+                    // Fallback to white background if theme resource not found
+                    contentLayout?.setBackgroundColor(ContextCompat.getColor(itemView.context, R.color.white))
+                }
             }
         }
     }
