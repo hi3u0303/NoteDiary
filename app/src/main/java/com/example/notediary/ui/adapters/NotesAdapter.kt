@@ -23,7 +23,9 @@ import java.util.Locale
 class NotesAdapter(
     private val listener: OnNoteClickListener,
     private val isArchiveMode: Boolean = false,
-    private val isRecycleBinMode: Boolean = false
+    private val isRecycleBinMode: Boolean = false,
+    private val isReminderMode: Boolean = false,
+    private val isCalendarMode: Boolean = false
 ) : ListAdapter<Note, NotesAdapter.NoteViewHolder>(NoteDiffCallback()) {
 
     interface OnNoteClickListener {
@@ -77,8 +79,9 @@ class NotesAdapter(
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): NoteViewHolder {
-        val layoutId = when (viewType) {
-            VIEW_TYPE_GRID -> R.layout.item_note_grid
+        val layoutId = when {
+            isCalendarMode -> R.layout.item_calendar_note
+            viewType == VIEW_TYPE_GRID -> R.layout.item_note_grid
             else -> R.layout.item_note_list
         }
         
@@ -130,6 +133,31 @@ class NotesAdapter(
             // Set category
             categoryTextView.text = note.category
 
+            // Calendar mode specific handling
+            if (isCalendarMode) {
+                // Set date for calendar view
+                val calendarDateFormat = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                itemView.findViewById<TextView>(R.id.textViewDate)?.text = calendarDateFormat.format(note.createdAt)
+
+                // Set category chip
+                itemView.findViewById<TextView>(R.id.textViewCategory)?.text = note.category
+
+                // Set favorite icon
+                itemView.findViewById<ImageView>(R.id.imageViewFavorite)?.visibility =
+                    if (note.isFavorite) View.VISIBLE else View.GONE
+
+                // Set priority indicator
+                val priorityIndicator = itemView.findViewById<View>(R.id.priorityIndicator)
+                priorityIndicator?.setBackgroundColor(
+                    when (note.priority) {
+                        Priority.LOW -> ContextCompat.getColor(itemView.context, R.color.priority_low)
+                        Priority.MEDIUM -> ContextCompat.getColor(itemView.context, R.color.priority_medium)
+                        Priority.HIGH -> ContextCompat.getColor(itemView.context, R.color.priority_high)
+                        Priority.URGENT -> ContextCompat.getColor(itemView.context, R.color.priority_urgent)
+                    }
+                )
+            }
+
             // Set priority (only for list view)
             priorityTextView?.apply {
                 text = note.priority.displayName
@@ -180,8 +208,8 @@ class NotesAdapter(
             } else {
                 selectionCheckBox?.visibility = View.GONE
                 selectionCheckBox?.setOnCheckedChangeListener(null)
-                favoriteButton.visibility = if (isArchiveMode || isRecycleBinMode) View.GONE else View.VISIBLE
-                deleteButton?.visibility = if (isArchiveMode || isRecycleBinMode) View.GONE else View.VISIBLE
+                favoriteButton.visibility = if (isArchiveMode || isRecycleBinMode || isCalendarMode) View.GONE else View.VISIBLE
+                deleteButton?.visibility = if (isArchiveMode || isRecycleBinMode || isCalendarMode) View.GONE else View.VISIBLE
             }
 
             // Set click listeners

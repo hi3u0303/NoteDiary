@@ -24,7 +24,9 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.notediary.adapter.NoteAdapter
 import com.example.notediary.data.Note
 import com.example.notediary.ui.ArchiveActivity
+import com.example.notediary.ui.CalendarActivity
 import com.example.notediary.ui.RecycleBinActivity
+import com.example.notediary.ui.ReminderActivity
 import com.example.notediary.viewmodel.NoteViewModel
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.navigation.NavigationView
@@ -80,23 +82,28 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     }
 
     private fun setupViews() {
-        toolbar = findViewById(R.id.toolbar)
-        drawerLayout = findViewById(R.id.drawer_layout)
-        navigationView = findViewById(R.id.nav_view)
-        btnViewGrid = findViewById(R.id.btn_view_grid)
-        btnViewList = findViewById(R.id.btn_view_list)
-        btnPopupMenu = findViewById(R.id.btn_popup_menu)
-        searchView = findViewById(R.id.search_view)
-        recyclerView = findViewById(R.id.recycler_view_notes)
-        emptyState = findViewById(R.id.empty_state)
-        fabAddNote = findViewById(R.id.fab_add_note)
+        try {
+            toolbar = findViewById(R.id.toolbar) ?: throw IllegalStateException("toolbar not found")
+            drawerLayout = findViewById(R.id.drawer_layout) ?: throw IllegalStateException("drawer_layout not found")
+            navigationView = findViewById(R.id.nav_view) ?: throw IllegalStateException("nav_view not found")
+            btnViewGrid = findViewById(R.id.btn_view_grid) ?: throw IllegalStateException("btn_view_grid not found")
+            btnViewList = findViewById(R.id.btn_view_list) ?: throw IllegalStateException("btn_view_list not found")
+            btnPopupMenu = findViewById(R.id.btn_popup_menu) ?: throw IllegalStateException("btn_popup_menu not found")
+            searchView = findViewById(R.id.search_view) ?: throw IllegalStateException("search_view not found")
+            recyclerView = findViewById(R.id.recycler_view_notes) ?: throw IllegalStateException("recycler_view_notes not found")
+            emptyState = findViewById(R.id.empty_state) ?: throw IllegalStateException("empty_state not found")
+            fabAddNote = findViewById(R.id.fab_add_note) ?: throw IllegalStateException("fab_add_note not found")
 
-        // Filter buttons
-        btnFilterAll = findViewById(R.id.btn_filter_all)
-        btnFilterWork = findViewById(R.id.btn_filter_work)
-        btnFilterPersonal = findViewById(R.id.btn_filter_personal)
-        btnFilterOther = findViewById(R.id.btn_filter_other)
-        btnBookmark = findViewById(R.id.btn_bookmark)
+            // Filter buttons
+            btnFilterAll = findViewById(R.id.btn_filter_all) ?: throw IllegalStateException("btn_filter_all not found")
+            btnFilterWork = findViewById(R.id.btn_filter_work) ?: throw IllegalStateException("btn_filter_work not found")
+            btnFilterPersonal = findViewById(R.id.btn_filter_personal) ?: throw IllegalStateException("btn_filter_personal not found")
+            btnFilterOther = findViewById(R.id.btn_filter_other) ?: throw IllegalStateException("btn_filter_other not found")
+            btnBookmark = findViewById(R.id.btn_bookmark) ?: throw IllegalStateException("btn_bookmark not found")
+        } catch (e: Exception) {
+            android.util.Log.e("MainActivity", "Error in setupViews: ${e.message}")
+            throw e
+        }
 
         setSupportActionBar(toolbar)
         navigationView.setNavigationItemSelectedListener(this)
@@ -384,10 +391,14 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
                 filterNotesByCategory("All")
             }
             R.id.nav_calendar -> {
-                Toast.makeText(this, "Calendar selected", Toast.LENGTH_SHORT).show()
+                // Navigate to Calendar Activity
+                val intent = Intent(this, CalendarActivity::class.java)
+                startActivity(intent)
             }
             R.id.nav_reminder -> {
-                Toast.makeText(this, "Reminder selected", Toast.LENGTH_SHORT).show()
+                // Navigate to Reminder Activity
+                val intent = Intent(this, ReminderActivity::class.java)
+                startActivity(intent)
             }
             R.id.nav_archive -> {
                 // Navigate to Archive Activity

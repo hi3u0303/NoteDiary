@@ -194,8 +194,7 @@
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
         android:src="@drawable/ic_add"
-        app:backgroundTint="#8BC34A"
-        app:tint="#FFFFFF"
+        app:backgroundTint="#E3FF91"
         android:contentDescription="Additional actions" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

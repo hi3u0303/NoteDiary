@@ -275,10 +275,10 @@
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|end"
             android:layout_margin="16dp"
-            android:src="@drawable/ic_add"
+            android:src="@drawable/ic_add_note"
             android:contentDescription="Add new note"
-            app:backgroundTint="@color/nav_drawer_background"
-            app:tint="@android:color/white"
+            app:backgroundTint="#0039C8"
+            app:tint="@android:color/holo_green_light"
             android:elevation="8dp"
             app:layout_behavior="@string/hide_bottom_view_on_scroll_behavior" />
 

@@ -2,6 +2,8 @@ package com.example.notediary
 
 import android.Manifest
 import android.app.Activity
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -12,6 +14,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.provider.MediaStore
 import android.text.Editable
 import android.text.TextWatcher
@@ -72,6 +75,8 @@ class AddNoteActivity : AppCompatActivity() {
     private var currentPictureComponent: NoteComponent.PictureComponent? = null
     private var currentIconComponent: NoteComponent.IconComponent? = null
     private var currentPhotoPath: String? = null
+    private var reminderDateTime: Date? = null
+    private var customCreationDate: Date? = null
 
     companion object {
         private const val REQUEST_CAMERA_PERMISSION = 100
@@ -97,19 +102,24 @@ class AddNoteActivity : AppCompatActivity() {
     }
 
     private fun setupViews() {
-        btnBack = findViewById(R.id.btn_back)
-        btnUndo = findViewById(R.id.btn_undo)
-        btnRedo = findViewById(R.id.btn_redo)
-        btnSaveToolbar = findViewById(R.id.btn_save_toolbar)
-        btnMore = findViewById(R.id.btn_more)
-        tvDateTime = findViewById(R.id.tv_datetime)
-        categoryTag = findViewById(R.id.category_tag)
-        tvCategory = findViewById(R.id.tv_category)
-        btnRemoveCategory = findViewById(R.id.btn_remove_category)
-        btnBookmark = findViewById(R.id.btn_bookmark)
-        etTitle = findViewById(R.id.et_title)
-        fabActions = findViewById(R.id.fab_actions)
-        rvComponents = findViewById(R.id.rv_components)
+        try {
+            btnBack = findViewById(R.id.btn_back) ?: throw IllegalStateException("btn_back not found")
+            btnUndo = findViewById(R.id.btn_undo) ?: throw IllegalStateException("btn_undo not found")
+            btnRedo = findViewById(R.id.btn_redo) ?: throw IllegalStateException("btn_redo not found")
+            btnSaveToolbar = findViewById(R.id.btn_save_toolbar) ?: throw IllegalStateException("btn_save_toolbar not found")
+            btnMore = findViewById(R.id.btn_more) ?: throw IllegalStateException("btn_more not found")
+            tvDateTime = findViewById(R.id.tv_datetime) ?: throw IllegalStateException("tv_datetime not found")
+            categoryTag = findViewById(R.id.category_tag) ?: throw IllegalStateException("category_tag not found")
+            tvCategory = findViewById(R.id.tv_category) ?: throw IllegalStateException("tv_category not found")
+            btnRemoveCategory = findViewById(R.id.btn_remove_category) ?: throw IllegalStateException("btn_remove_category not found")
+            btnBookmark = findViewById(R.id.btn_bookmark) ?: throw IllegalStateException("btn_bookmark not found")
+            etTitle = findViewById(R.id.et_title) ?: throw IllegalStateException("et_title not found")
+            fabActions = findViewById(R.id.fab_actions) ?: throw IllegalStateException("fab_actions not found")
+            rvComponents = findViewById(R.id.rv_components) ?: throw IllegalStateException("rv_components not found")
+        } catch (e: Exception) {
+            Log.e("AddNoteActivity", "Error in setupViews: ${e.message}")
+            throw e
+        }
 
         setupRecyclerView()
 
@@ -121,6 +131,11 @@ class AddNoteActivity : AppCompatActivity() {
         val currentTime = Calendar.getInstance()
         val dateFormat = SimpleDateFormat("dd/MM, hh:mm a", Locale.getDefault())
         tvDateTime.text = dateFormat.format(currentTime.time)
+    }
+
+    private fun updateDateTime(date: Date) {
+        val dateFormat = SimpleDateFormat("dd/MM, hh:mm a", Locale.getDefault())
+        tvDateTime.text = dateFormat.format(date)
     }
 
     private fun showAddNoteOptionsDialog() {
@@ -265,22 +280,55 @@ class AddNoteActivity : AppCompatActivity() {
     private var currentThemeId: Int = 0
 
     private fun applyThemeToActivity(themeId: Int) {
-        val rootLayout = findViewById<androidx.coordinatorlayout.widget.CoordinatorLayout>(R.id.root_layout)
-
-        if (themeId == 0) {
-            // Default theme - white background
-            rootLayout.setBackgroundColor(getColor(R.color.white))
-        } else {
-            // Theme with background image
-            val backgroundRes = com.example.notediary.data.ThemeManager.getBackgroundResource(themeId)
-            try {
-                // Create drawable from resource and set as background
-                val drawable = androidx.core.content.ContextCompat.getDrawable(this, backgroundRes)
-                rootLayout.background = drawable
-            } catch (e: Exception) {
-                // Fallback to white background if theme resource not found
-                rootLayout.setBackgroundColor(getColor(R.color.white))
+        try {
+            val rootLayout = findViewById<View>(R.id.root_layout)
+            if (rootLayout == null) {
+                // If root_layout not found, try to get the content view
+                val contentView = findViewById<View>(android.R.id.content)
+                applyThemeToView(contentView, themeId)
+                return
             }
+
+            applyThemeToView(rootLayout, themeId)
+        } catch (e: Exception) {
+            // Log error and continue without applying theme
+            android.util.Log.e("AddNoteActivity", "Error applying theme: ${e.message}")
+        }
+    }
+
+    private fun applyThemeToView(view: View?, themeId: Int) {
+        if (view == null) return
+
+        try {
+            val backgroundRes = com.example.notediary.data.ThemeManager.getBackgroundResource(themeId)
+
+            // Check if it's a color resource or drawable resource
+            if (backgroundRes == R.color.white || themeId == 0) {
+                // Use color for default theme
+                view.setBackgroundColor(getColor(R.color.white))
+            } else {
+                // Try to load as drawable first, fallback to color if fails
+                try {
+                    val drawable = androidx.core.content.ContextCompat.getDrawable(this, backgroundRes)
+                    if (drawable != null) {
+                        view.background = drawable
+                    } else {
+                        // Fallback to white background
+                        view.setBackgroundColor(getColor(R.color.white))
+                    }
+                } catch (e: Exception) {
+                    // If drawable fails, try as color
+                    try {
+                        view.setBackgroundColor(getColor(backgroundRes))
+                    } catch (e2: Exception) {
+                        // Final fallback to white
+                        view.setBackgroundColor(getColor(R.color.white))
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            // Fallback to white background if theme resource not found
+            view.setBackgroundColor(getColor(R.color.white))
         }
     }
 
@@ -560,8 +608,48 @@ class AddNoteActivity : AppCompatActivity() {
     }
 
     private fun showReminderDialog() {
-        Toast.makeText(this, "Set reminder feature", Toast.LENGTH_SHORT).show()
-        // TODO: Implement reminder functionality
+        val calendar = Calendar.getInstance()
+
+        // If there's already a reminder set, use that date/time
+        reminderDateTime?.let {
+            calendar.time = it
+        }
+
+        // Show date picker first
+        val datePickerDialog = DatePickerDialog(
+            this,
+            { _, year, month, dayOfMonth ->
+                calendar.set(Calendar.YEAR, year)
+                calendar.set(Calendar.MONTH, month)
+                calendar.set(Calendar.DAY_OF_MONTH, dayOfMonth)
+
+                // Then show time picker
+                val timePickerDialog = TimePickerDialog(
+                    this,
+                    { _, hourOfDay, minute ->
+                        calendar.set(Calendar.HOUR_OF_DAY, hourOfDay)
+                        calendar.set(Calendar.MINUTE, minute)
+                        calendar.set(Calendar.SECOND, 0)
+
+                        reminderDateTime = calendar.time
+
+                        val dateFormat = SimpleDateFormat("MMM dd, yyyy 'at' HH:mm", Locale.getDefault())
+                        Toast.makeText(this, "Reminder set for ${dateFormat.format(reminderDateTime!!)}", Toast.LENGTH_LONG).show()
+                    },
+                    calendar.get(Calendar.HOUR_OF_DAY),
+                    calendar.get(Calendar.MINUTE),
+                    true
+                )
+                timePickerDialog.show()
+            },
+            calendar.get(Calendar.YEAR),
+            calendar.get(Calendar.MONTH),
+            calendar.get(Calendar.DAY_OF_MONTH)
+        )
+
+        // Set minimum date to today
+        datePickerDialog.datePicker.minDate = System.currentTimeMillis()
+        datePickerDialog.show()
     }
 
     private fun toggleLockNote() {
@@ -935,6 +1023,25 @@ class AddNoteActivity : AppCompatActivity() {
         } else {
             isEditMode = false
             supportActionBar?.title = "Add Note"
+
+            // Check if a specific date was selected from Calendar
+            val selectedDate = intent.getLongExtra("SELECTED_DATE", -1L)
+            if (selectedDate != -1L) {
+                // Set the creation date to the selected date
+                val calendar = Calendar.getInstance()
+                calendar.timeInMillis = selectedDate
+                // Keep current time but set the date
+                val now = Calendar.getInstance()
+                calendar.set(Calendar.HOUR_OF_DAY, now.get(Calendar.HOUR_OF_DAY))
+                calendar.set(Calendar.MINUTE, now.get(Calendar.MINUTE))
+                calendar.set(Calendar.SECOND, now.get(Calendar.SECOND))
+
+                // Store the custom creation date
+                customCreationDate = calendar.time
+
+                // Update the datetime display
+                updateDateTime(calendar.time)
+            }
         }
     }
 
@@ -953,6 +1060,9 @@ class AddNoteActivity : AppCompatActivity() {
             if (note.isFavorite) R.drawable.ic_bookmark_filled
             else R.drawable.ic_bookmark
         )
+
+        // Set reminder
+        reminderDateTime = note.reminderDateTime
 
         // Restore components from saved data
         noteComponents.clear()
@@ -1076,7 +1186,7 @@ class AddNoteActivity : AppCompatActivity() {
                 isFavorite = isFavorite,
                 priority = Priority.MEDIUM,
                 audioPath = filePath,
-                reminderDateTime = null,
+                reminderDateTime = reminderDateTime,
                 updatedAt = Date(),
                 componentsData = componentsJson,
                 themeId = currentThemeId
@@ -1092,9 +1202,10 @@ class AddNoteActivity : AppCompatActivity() {
                 isFavorite = isFavorite,
                 priority = Priority.MEDIUM,
                 audioPath = filePath,
-                reminderDateTime = null,
+                reminderDateTime = reminderDateTime,
                 componentsData = componentsJson,
-                themeId = currentThemeId
+                themeId = currentThemeId,
+                customCreationDate = customCreationDate
             )
             Toast.makeText(this, "Note saved successfully!", Toast.LENGTH_SHORT).show()
         }

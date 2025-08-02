@@ -59,4 +59,10 @@ interface NoteDao {
 
     @Query("DELETE FROM notes WHERE id = :noteId")
     suspend fun permanentlyDeleteNoteById(noteId: Long)
+
+    @Query("SELECT * FROM notes WHERE reminderDateTime IS NOT NULL AND isDeleted = 0 AND isArchived = 0 ORDER BY reminderDateTime ASC")
+    fun getNotesWithReminders(): LiveData<List<Note>>
+
+    @Query("SELECT * FROM notes WHERE DATE(reminderDateTime/1000, 'unixepoch') = DATE(:date/1000, 'unixepoch') AND isDeleted = 0 AND isArchived = 0 ORDER BY reminderDateTime ASC")
+    fun getNotesByReminderDate(date: Long): LiveData<List<Note>>
 }

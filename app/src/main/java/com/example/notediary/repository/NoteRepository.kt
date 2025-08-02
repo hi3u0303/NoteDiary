@@ -52,4 +52,12 @@ class NoteRepository(private val noteDao: NoteDao) {
     suspend fun permanentlyDeleteNote(noteId: Long) {
         noteDao.permanentlyDeleteNoteById(noteId)
     }
+
+    fun getNotesWithReminders(): LiveData<List<Note>> {
+        return noteDao.getNotesWithReminders()
+    }
+
+    fun getNotesByReminderDate(date: Long): LiveData<List<Note>> {
+        return noteDao.getNotesByReminderDate(date)
+    }
 }

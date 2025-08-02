@@ -62,14 +62,16 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
         audioPath: String? = null,
         reminderDateTime: Date? = null,
         componentsData: String? = null,
-        themeId: Int = 0
+        themeId: Int = 0,
+        customCreationDate: Date? = null
     ) {
         viewModelScope.launch {
             val currentDate = Date()
+            val creationDate = customCreationDate ?: currentDate
             val note = Note(
                 title = title,
                 content = content,
-                createdAt = currentDate,
+                createdAt = creationDate,
                 updatedAt = currentDate,
                 category = category,
                 isFavorite = isFavorite,
@@ -148,5 +150,13 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.permanentlyDeleteNote(noteId)
         }
+    }
+
+    fun getNotesWithReminders(): LiveData<List<Note>> {
+        return repository.getNotesWithReminders()
+    }
+
+    fun getNotesByReminderDate(date: Long): LiveData<List<Note>> {
+        return repository.getNotesByReminderDate(date)
     }
 }
