@@ -1,5 +1,6 @@
 package com.example.notediary
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.MenuItem
@@ -12,7 +13,7 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.SearchView
+import android.widget.EditText
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
@@ -39,7 +40,8 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     private lateinit var btnViewGrid: ImageButton
     private lateinit var btnViewList: ImageButton
     private lateinit var btnPopupMenu: ImageButton
-    private lateinit var searchView: SearchView
+    private lateinit var searchContainer: android.widget.LinearLayout
+    private lateinit var searchEditText: EditText
     private lateinit var recyclerView: RecyclerView
     private lateinit var emptyState: LinearLayout
     private lateinit var fabAddNote: FloatingActionButton
@@ -89,7 +91,8 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
             btnViewGrid = findViewById(R.id.btn_view_grid) ?: throw IllegalStateException("btn_view_grid not found")
             btnViewList = findViewById(R.id.btn_view_list) ?: throw IllegalStateException("btn_view_list not found")
             btnPopupMenu = findViewById(R.id.btn_popup_menu) ?: throw IllegalStateException("btn_popup_menu not found")
-            searchView = findViewById(R.id.search_view) ?: throw IllegalStateException("search_view not found")
+            searchContainer = findViewById(R.id.search_container) ?: throw IllegalStateException("search_container not found")
+            searchEditText = findViewById(R.id.search_edit_text) ?: throw IllegalStateException("search_edit_text not found")
             recyclerView = findViewById(R.id.recycler_view_notes) ?: throw IllegalStateException("recycler_view_notes not found")
             emptyState = findViewById(R.id.empty_state) ?: throw IllegalStateException("empty_state not found")
             fabAddNote = findViewById(R.id.fab_add_note) ?: throw IllegalStateException("fab_add_note not found")
@@ -138,16 +141,51 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     }
 
     private fun setupSearchView() {
-        searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
-            override fun onQueryTextSubmit(query: String?): Boolean {
-                return false
+        // Clear focus initially to prevent auto-focus
+        searchEditText.clearFocus()
+
+        // Make the entire search container clickable
+        searchContainer.setOnClickListener {
+            searchEditText.requestFocus()
+            // Show keyboard with delay to ensure proper layout
+            searchEditText.postDelayed({
+                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+                imm.showSoftInput(searchEditText, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+            }, 100)
+        }
+
+        // Handle text changes in EditText
+        searchEditText.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                noteViewModel.searchNotes(s?.toString() ?: "")
             }
 
-            override fun onQueryTextChange(newText: String?): Boolean {
-                noteViewModel.searchNotes(newText ?: "")
-                return true
-            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
         })
+
+        // Handle search action on keyboard
+        searchEditText.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH) {
+                // Clear focus and hide keyboard
+                searchEditText.clearFocus()
+                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+                imm.hideSoftInputFromWindow(searchEditText.windowToken, 0)
+                true
+            } else {
+                false
+            }
+        }
+
+        // Handle focus changes
+        searchEditText.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) {
+                // Hide keyboard when losing focus
+                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+                imm.hideSoftInputFromWindow(searchEditText.windowToken, 0)
+            }
+        }
     }
 
     private fun setupViewModel() {
@@ -235,30 +273,32 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
             btnFilterAll, btnFilterWork, btnFilterPersonal, btnFilterOther
         )
 
-        // Reset all buttons to inactive
+        // Reset all buttons to inactive using overridden theme colors
         filterButtons.forEach { button ->
-            button.setBackgroundResource(R.drawable.filter_tab_inactive)
-            button.setTextColor(ContextCompat.getColor(this, R.color.filter_tab_inactive_text))
+            // Set inactive background (background_color = #EEEEEE)
+            button.setBackgroundResource(R.drawable.bg_filter_inactive)
+            button.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
         }
 
         // Set active button if provided
         activeButton?.let {
-            it.setBackgroundResource(R.drawable.filter_tab_active)
-            it.setTextColor(ContextCompat.getColor(this, android.R.color.white))
+            // Set active background (primary_color = #616161)
+            it.setBackgroundResource(R.drawable.bg_filter_active)
+            it.setTextColor(ContextCompat.getColor(this, R.color.white))
         }
     }
 
     private fun filterNotesByCategory(category: String) {
         if (category == "All") {
             // Show all notes
-            noteViewModel.searchNotes(searchView.query.toString())
+            noteViewModel.searchNotes(searchEditText.text.toString())
         } else {
             // Filter by specific category
             noteViewModel.getNotesByCategory(category).observe(this) { notes ->
-                val filteredNotes = if (searchView.query.toString().isNotEmpty()) {
+                val filteredNotes = if (searchEditText.text.toString().isNotEmpty()) {
                     notes.filter { note ->
-                        note.title.contains(searchView.query.toString(), ignoreCase = true) ||
-                        note.content.contains(searchView.query.toString(), ignoreCase = true)
+                        note.title.contains(searchEditText.text.toString(), ignoreCase = true) ||
+                        note.content.contains(searchEditText.text.toString(), ignoreCase = true)
                     }
                 } else {
                     notes
@@ -270,10 +310,10 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
 
     private fun filterFavoriteNotes() {
         noteViewModel.getFavoriteNotes().observe(this) { notes ->
-            val filteredNotes = if (searchView.query.toString().isNotEmpty()) {
+            val filteredNotes = if (searchEditText.text.toString().isNotEmpty()) {
                 notes.filter { note ->
-                    note.title.contains(searchView.query.toString(), ignoreCase = true) ||
-                    note.content.contains(searchView.query.toString(), ignoreCase = true)
+                    note.title.contains(searchEditText.text.toString(), ignoreCase = true) ||
+                    note.content.contains(searchEditText.text.toString(), ignoreCase = true)
                 }
             } else {
                 notes
@@ -290,14 +330,30 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == ADD_NOTE_REQUEST_CODE && resultCode == RESULT_OK) {
             // Refresh the search to show new note
-            noteViewModel.searchNotes(searchView.query.toString())
+            noteViewModel.searchNotes(searchEditText.text.toString())
         }
     }
 
     override fun onResume() {
         super.onResume()
         // Refresh data when returning to MainActivity
-        noteViewModel.searchNotes(searchView.query.toString())
+        noteViewModel.searchNotes(searchEditText.text.toString())
+    }
+
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent?): Boolean {
+        if (ev?.action == android.view.MotionEvent.ACTION_DOWN) {
+            val v = currentFocus
+            if (v is EditText) {
+                val outRect = android.graphics.Rect()
+                v.getGlobalVisibleRect(outRect)
+                if (!outRect.contains(ev.rawX.toInt(), ev.rawY.toInt())) {
+                    v.clearFocus()
+                    val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+                    imm.hideSoftInputFromWindow(v.windowToken, 0)
+                }
+            }
+        }
+        return super.dispatchTouchEvent(ev)
     }
 
     private fun updateEmptyState(isEmpty: Boolean) {

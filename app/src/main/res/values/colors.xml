@@ -31,8 +31,7 @@
     <color name="teal">#009688</color>
     <color name="brown">#795548</color>
 
-    <!-- Filter Tab Colors -->
-    <color name="filter_tab_inactive_text">#666666</color>
+
 
     <!-- Navigation Drawer Colors -->
     <color name="nav_drawer_background">#2196F3</color>
@@ -45,9 +44,14 @@
     <color name="priority_urgent">#F44336</color>
 
     <!-- Archive Colors -->
-    <color name="primary_color">#2196F3</color>
-    <color name="background_color">#FAFAFA</color>
+    <color name="primary_color">#616161</color>
+    <color name="background_color">#EEEEEE</color>
     <color name="text_primary">#212121</color>
     <color name="text_secondary">#757575</color>
     <color name="divider_color">#E0E0E0</color>
+
+    <!-- Filter tabs now use overridden theme colors:
+         - primary_color (#616161) for active state
+         - background_color (#EEEEEE) for inactive state
+         - white and text_secondary remain unchanged -->
 </resources>

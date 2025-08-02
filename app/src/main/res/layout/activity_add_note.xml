@@ -150,10 +150,10 @@
                     android:id="@+id/btn_bookmark"
                     android:layout_width="32dp"
                     android:layout_height="32dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:background="@drawable/bookmark_background"
                     android:src="@drawable/ic_bookmark"
                     android:contentDescription="Select Category"
-                    app:tint="#2196F3" />
+                    app:tint="#1D3300" />
 
             </LinearLayout>
 

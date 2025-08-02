@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Active state - White text on gray background -->
+    <item android:state_activated="true" android:color="@color/white" />
+
+    <!-- Inactive state - Gray text on light gray background -->
+    <item android:color="@color/text_secondary" />
+</selector>
