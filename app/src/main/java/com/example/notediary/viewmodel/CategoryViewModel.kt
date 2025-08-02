@@ -1,0 +1,69 @@
+package com.example.notediary.viewmodel
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.viewModelScope
+import com.example.notediary.data.Category
+import com.example.notediary.data.NoteDatabase
+import com.example.notediary.repository.CategoryRepository
+import kotlinx.coroutines.launch
+
+class CategoryViewModel(application: Application) : AndroidViewModel(application) {
+    
+    private val repository: CategoryRepository
+    val allCategories: LiveData<List<Category>>
+    
+    init {
+        val categoryDao = NoteDatabase.getDatabase(application).categoryDao()
+        repository = CategoryRepository(categoryDao)
+        allCategories = repository.getAllCategories()
+    }
+    
+    fun insertCategory(name: String, color: String = "#4CAF50") {
+        viewModelScope.launch {
+            val category = Category(
+                name = name,
+                color = color,
+                isDefault = false
+            )
+            repository.insertCategory(category)
+            // Update note counts after insertion
+            repository.updateAllCategoryNoteCounts()
+        }
+    }
+    
+    fun updateCategory(category: Category) {
+        viewModelScope.launch {
+            repository.updateCategory(category)
+        }
+    }
+    
+    fun deleteCategory(category: Category) {
+        viewModelScope.launch {
+            repository.deleteCategory(category)
+            // Update note counts after deletion
+            repository.updateAllCategoryNoteCounts()
+        }
+    }
+    
+    fun renameCategory(oldName: String, newName: String) {
+        viewModelScope.launch {
+            val category = repository.getCategoryByName(oldName)
+            category?.let {
+                val updatedCategory = it.copy(name = newName)
+                repository.updateCategory(updatedCategory)
+
+                // Update all notes with the old category name to use the new name
+                val noteDao = NoteDatabase.getDatabase(getApplication()).noteDao()
+                noteDao.updateNotesCategory(oldName, newName)
+            }
+        }
+    }
+    
+    fun updateAllCategoryNoteCounts() {
+        viewModelScope.launch {
+            repository.updateAllCategoryNoteCounts()
+        }
+    }
+}

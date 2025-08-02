@@ -38,4 +38,7 @@ interface NoteDao {
 
     @Query("SELECT * FROM notes WHERE id = :noteId")
     fun getNoteByIdLiveData(noteId: Long): LiveData<Note?>
+
+    @Query("UPDATE notes SET category = :newCategoryName WHERE category = :oldCategoryName")
+    suspend fun updateNotesCategory(oldCategoryName: String, newCategoryName: String)
 }

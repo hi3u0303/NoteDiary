@@ -50,6 +50,12 @@
             android:exported="false"
             android:parentActivityName=".AddNoteActivity" />
 
+        <!-- Categories Activity -->
+        <activity
+            android:name=".CategoriesActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity" />
+
         <!-- FileProvider for camera images -->
         <provider
             android:name="androidx.core.content.FileProvider"

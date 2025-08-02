@@ -398,7 +398,9 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
                 filterFavoriteNotes()
             }
             R.id.nav_categorite -> {
-                Toast.makeText(this, "Categorite selected", Toast.LENGTH_SHORT).show()
+                // Navigate to Categories Activity
+                val intent = Intent(this, CategoriesActivity::class.java)
+                startActivity(intent)
             }
             R.id.nav_tags -> {
                 Toast.makeText(this, "Tags selected", Toast.LENGTH_SHORT).show()

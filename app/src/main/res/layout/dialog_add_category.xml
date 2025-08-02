@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <!-- Title -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Add new category"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:textColor="#333333"
+        android:gravity="center"
+        android:layout_marginBottom="16dp" />
+
+    <!-- Subtitle -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Enter category's name"
+        android:textSize="14sp"
+        android:textColor="#666666"
+        android:layout_marginBottom="16dp" />
+
+    <!-- Input Field -->
+    <EditText
+        android:id="@+id/et_category_name"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:hint="Typing here"
+        android:textSize="16sp"
+        android:background="@drawable/edit_text_background"
+        android:padding="12dp"
+        android:layout_marginBottom="16dp" />
+
+    <!-- Suggested Categories -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Suggested:"
+        android:textSize="14sp"
+        android:textColor="#666666"
+        android:layout_marginBottom="8dp" />
+
+    <!-- First row of suggestions -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginBottom="8dp">
+
+        <TextView
+            android:id="@+id/chip_all"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:text="All"
+            android:textSize="12sp"
+            android:textColor="#4285F4"
+            android:background="@drawable/suggestion_chip_background"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:layout_marginEnd="8dp"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <TextView
+            android:id="@+id/chip_school"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:text="School"
+            android:textSize="12sp"
+            android:textColor="#666666"
+            android:background="@drawable/suggestion_chip_background"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:layout_marginEnd="8dp"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <TextView
+            android:id="@+id/chip_home"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:text="Home"
+            android:textSize="12sp"
+            android:textColor="#666666"
+            android:background="@drawable/suggestion_chip_background"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:layout_marginEnd="8dp"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <TextView
+            android:id="@+id/chip_test"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:text="Test"
+            android:textSize="12sp"
+            android:textColor="#666666"
+            android:background="@drawable/suggestion_chip_background"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:clickable="true"
+            android:focusable="true" />
+
+    </LinearLayout>
+
+    <!-- Second row of suggestions -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginBottom="24dp">
+
+        <TextView
+            android:id="@+id/chip_personal"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:text="Personal"
+            android:textSize="12sp"
+            android:textColor="#666666"
+            android:background="@drawable/suggestion_chip_background"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:layout_marginEnd="8dp"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <TextView
+            android:id="@+id/chip_home2"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:text="Home"
+            android:textSize="12sp"
+            android:textColor="#666666"
+            android:background="@drawable/suggestion_chip_background"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:layout_marginEnd="8dp"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <TextView
+            android:id="@+id/chip_school2"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:text="School"
+            android:textSize="12sp"
+            android:textColor="#666666"
+            android:background="@drawable/suggestion_chip_background"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:layout_marginEnd="8dp"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <TextView
+            android:id="@+id/chip_class"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:text="class"
+            android:textSize="12sp"
+            android:textColor="#666666"
+            android:background="@drawable/suggestion_chip_background"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:clickable="true"
+            android:focusable="true" />
+
+    </LinearLayout>
+
+    <!-- Buttons -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="end">
+
+        <Button
+            android:id="@+id/btn_cancel"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:text="Cancel"
+            android:textColor="#666666"
+            android:background="@drawable/dialog_button_background"
+            android:layout_marginEnd="12dp"
+            android:paddingHorizontal="24dp" />
+
+        <Button
+            android:id="@+id/btn_confirm"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:text="Confirm"
+            android:textColor="@android:color/white"
+            android:background="@drawable/confirm_button_background"
+            android:paddingHorizontal="24dp" />
+
+    </LinearLayout>
+
+</LinearLayout>

@@ -21,6 +21,15 @@
     <!-- Category Colors -->
     <color name="purple_100">#F3E5F5</color>
     <color name="purple_300">#BA68C8</color>
+    <color name="green">#4CAF50</color>
+    <color name="blue">#2196F3</color>
+    <color name="orange">#FF9800</color>
+    <color name="pink">#E91E63</color>
+    <color name="purple">#9C27B0</color>
+    <color name="red">#F44336</color>
+    <color name="indigo">#3F51B5</color>
+    <color name="teal">#009688</color>
+    <color name="brown">#795548</color>
 
     <!-- Filter Tab Colors -->
     <color name="filter_tab_inactive_text">#666666</color>

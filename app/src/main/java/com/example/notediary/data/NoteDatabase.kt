@@ -12,14 +12,15 @@ import kotlinx.coroutines.launch
 import java.util.Date
 
 @Database(
-    entities = [Note::class],
-    version = 4,
+    entities = [Note::class, Category::class],
+    version = 5,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
 abstract class NoteDatabase : RoomDatabase() {
-    
+
     abstract fun noteDao(): NoteDao
+    abstract fun categoryDao(): CategoryDao
     
     companion object {
         @Volatile
@@ -54,7 +55,29 @@ abstract class NoteDatabase : RoomDatabase() {
         suspend fun populateDatabase(noteDao: NoteDao) {
             // Add sample data
             val currentDate = Date()
-            
+
+            // Add default categories
+            val database = INSTANCE
+            database?.let { db ->
+                val categoryDao = db.categoryDao()
+
+                val defaultCategories = listOf(
+                    Category(name = "Personal", color = "#4CAF50", isDefault = true),
+                    Category(name = "Work", color = "#2196F3", isDefault = true),
+                    Category(name = "Study", color = "#FF9800", isDefault = true),
+                    Category(name = "Sport", color = "#E91E63", isDefault = true),
+                    Category(name = "Class", color = "#9C27B0", isDefault = true),
+                    Category(name = "Test", color = "#F44336", isDefault = true),
+                    Category(name = "School", color = "#3F51B5", isDefault = true),
+                    Category(name = "Music", color = "#009688", isDefault = true),
+                    Category(name = "Game", color = "#795548", isDefault = true)
+                )
+
+                defaultCategories.forEach { category ->
+                    categoryDao.insertCategory(category)
+                }
+            }
+
             val sampleNotes = listOf(
                 Note(
                     title = "Welcome to NoteDiary",
