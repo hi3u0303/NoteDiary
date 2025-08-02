@@ -23,6 +23,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.notediary.adapter.NoteAdapter
 import com.example.notediary.data.Note
+import com.example.notediary.ui.ArchiveActivity
+import com.example.notediary.ui.RecycleBinActivity
 import com.example.notediary.viewmodel.NoteViewModel
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.navigation.NavigationView
@@ -370,8 +372,8 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     }
 
     private fun onDeleteClick(note: Note) {
-        noteViewModel.deleteNote(note)
-        Toast.makeText(this, "Note deleted", Toast.LENGTH_SHORT).show()
+        noteViewModel.moveToRecycleBin(note.id)
+        Toast.makeText(this, "Note moved to recycle bin", Toast.LENGTH_SHORT).show()
     }
 
     override fun onNavigationItemSelected(item: MenuItem): Boolean {
@@ -388,10 +390,14 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
                 Toast.makeText(this, "Reminder selected", Toast.LENGTH_SHORT).show()
             }
             R.id.nav_archive -> {
-                Toast.makeText(this, "Archive selected", Toast.LENGTH_SHORT).show()
+                // Navigate to Archive Activity
+                val intent = Intent(this, ArchiveActivity::class.java)
+                startActivity(intent)
             }
             R.id.nav_recycle_bin -> {
-                Toast.makeText(this, "Recycle Bin selected", Toast.LENGTH_SHORT).show()
+                // Navigate to Recycle Bin Activity
+                val intent = Intent(this, RecycleBinActivity::class.java)
+                startActivity(intent)
             }
             R.id.nav_favorite -> {
                 // Show favorite notes

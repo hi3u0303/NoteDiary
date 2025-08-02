@@ -4,10 +4,13 @@ import androidx.lifecycle.LiveData
 import com.example.notediary.data.Note
 import com.example.notediary.data.NoteDao
 
+
 class NoteRepository(private val noteDao: NoteDao) {
     
     fun getAllNotes(): LiveData<List<Note>> = noteDao.getAllNotes()
-    
+
+    fun getArchivedNotes(): LiveData<List<Note>> = noteDao.getArchivedNotes()
+
     fun searchNotes(searchQuery: String): LiveData<List<Note>> {
         return noteDao.searchNotes("%$searchQuery%")
     }
@@ -30,4 +33,23 @@ class NoteRepository(private val noteDao: NoteDao) {
     suspend fun getNoteById(noteId: Long): Note? = noteDao.getNoteById(noteId)
 
     fun getNoteByIdLiveData(noteId: Long): LiveData<Note?> = noteDao.getNoteByIdLiveData(noteId)
+
+    suspend fun updateNoteArchiveStatus(noteId: Long, isArchived: Boolean) =
+        noteDao.updateNoteArchiveStatus(noteId, isArchived)
+
+    fun getDeletedNotes(): LiveData<List<Note>> {
+        return noteDao.getDeletedNotes()
+    }
+
+    suspend fun moveToRecycleBin(noteId: Long) {
+        noteDao.updateNoteDeleteStatus(noteId, true, System.currentTimeMillis())
+    }
+
+    suspend fun restoreFromRecycleBin(noteId: Long) {
+        noteDao.restoreNote(noteId)
+    }
+
+    suspend fun permanentlyDeleteNote(noteId: Long) {
+        noteDao.permanentlyDeleteNoteById(noteId)
+    }
 }

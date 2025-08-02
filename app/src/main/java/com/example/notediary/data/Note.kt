@@ -14,6 +14,9 @@ data class Note(
     val updatedAt: Date,
     val category: String = "General",
     val isFavorite: Boolean = false,
+    val isArchived: Boolean = false,
+    val isDeleted: Boolean = false,
+    val deletedAt: Long? = null,
     val priority: Priority = Priority.MEDIUM,
     val audioPath: String? = null, // Path to audio recording file
     val reminderDateTime: Date? = null, // Date and time for reminder

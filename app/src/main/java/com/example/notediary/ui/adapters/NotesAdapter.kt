@@ -1,0 +1,322 @@
+package com.example.notediary.ui.adapters
+
+import android.graphics.BitmapFactory
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.CheckBox
+import android.widget.ImageButton
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
+import androidx.recyclerview.widget.RecyclerView
+import com.example.notediary.R
+import com.example.notediary.data.Note
+import com.example.notediary.data.Priority
+import com.example.notediary.data.ThemeManager
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Locale
+
+class NotesAdapter(
+    private val listener: OnNoteClickListener,
+    private val isArchiveMode: Boolean = false,
+    private val isRecycleBinMode: Boolean = false
+) : ListAdapter<Note, NotesAdapter.NoteViewHolder>(NoteDiffCallback()) {
+
+    interface OnNoteClickListener {
+        fun onNoteClick(note: Note)
+        fun onNoteLongClick(note: Note)
+    }
+
+    companion object {
+        const val VIEW_TYPE_LIST = 0
+        const val VIEW_TYPE_GRID = 1
+    }
+
+    private var viewType = VIEW_TYPE_LIST
+    private var isSelectionMode = false
+    private val selectedNotes = mutableSetOf<Note>()
+
+    fun setViewType(type: Int) {
+        viewType = type
+        notifyDataSetChanged()
+    }
+
+    fun setSelectionMode(enabled: Boolean) {
+        isSelectionMode = enabled
+        if (!enabled) {
+            selectedNotes.clear()
+        }
+        notifyDataSetChanged()
+    }
+
+    fun selectNote(note: Note) {
+        selectedNotes.add(note)
+        notifyItemChanged(currentList.indexOf(note))
+    }
+
+    fun deselectNote(note: Note) {
+        selectedNotes.remove(note)
+        notifyItemChanged(currentList.indexOf(note))
+    }
+
+    fun clearSelection() {
+        selectedNotes.clear()
+        notifyDataSetChanged()
+    }
+
+    fun isNoteSelected(note: Note): Boolean {
+        return selectedNotes.contains(note)
+    }
+
+    override fun getItemViewType(position: Int): Int {
+        return viewType
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): NoteViewHolder {
+        val layoutId = when (viewType) {
+            VIEW_TYPE_GRID -> R.layout.item_note_grid
+            else -> R.layout.item_note_list
+        }
+        
+        val view = LayoutInflater.from(parent.context).inflate(layoutId, parent, false)
+        return NoteViewHolder(view)
+    }
+
+    override fun onBindViewHolder(holder: NoteViewHolder, position: Int) {
+        holder.bind(getItem(position))
+    }
+
+    inner class NoteViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        private val titleTextView: TextView = itemView.findViewById(R.id.tv_note_title)
+        private val contentTextView: TextView = itemView.findViewById(R.id.tv_note_content)
+        private val dateTextView: TextView = itemView.findViewById(R.id.tv_note_date)
+        private val categoryTextView: TextView = itemView.findViewById(R.id.tv_note_category)
+        private val priorityTextView: TextView? = itemView.findViewById(R.id.tv_note_priority)
+        private val tagTextView: TextView? = itemView.findViewById(R.id.tv_note_tag)
+        private val audioIndicator: ImageView = itemView.findViewById(R.id.iv_audio_indicator)
+        private val reminderIndicator: ImageView? = itemView.findViewById(R.id.iv_reminder_indicator)
+        private val favoriteButton: ImageButton = itemView.findViewById(R.id.btn_favorite)
+        private val deleteButton: ImageButton? = itemView.findViewById(R.id.btn_delete)
+        private val noteImageView: ImageView? = itemView.findViewById(R.id.iv_note_image)
+        private val selectionCheckBox: CheckBox? = itemView.findViewById(R.id.cb_selection)
+
+        fun bind(note: Note) {
+            titleTextView.text = note.title
+
+            // Set content based on note type
+            val noteType = determineNoteType(note)
+            contentTextView.text = when (noteType) {
+                "picture" -> "📷 Picture attached"
+                "drawing" -> "🎨 Drawing attached"
+                "record" -> "🎤 Audio recording"
+                "checklist" -> {
+                    val lines = note.content.split("\n")
+                    val itemCount = lines.size
+                    val checkedCount = lines.count { it.startsWith("☑") }
+                    "$checkedCount/$itemCount items completed"
+                }
+                "icon" -> note.content // Show the emoji
+                else -> note.content // Regular text
+            }
+
+            // Set date
+            val dateFormat = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
+            dateTextView.text = dateFormat.format(note.updatedAt)
+
+            // Set category
+            categoryTextView.text = note.category
+
+            // Set priority (only for list view)
+            priorityTextView?.apply {
+                text = note.priority.displayName
+                setTextColor(
+                    when (note.priority) {
+                        Priority.LOW -> ContextCompat.getColor(context, R.color.priority_low)
+                        Priority.MEDIUM -> ContextCompat.getColor(context, R.color.priority_medium)
+                        Priority.HIGH -> ContextCompat.getColor(context, R.color.priority_high)
+                        Priority.URGENT -> ContextCompat.getColor(context, R.color.priority_urgent)
+                    }
+                )
+            }
+
+            // Set tag (only for list view)
+            tagTextView?.text = "#Tag..."
+
+            // Set indicators based on note type and content
+            setNoteTypeIndicators(note)
+
+            // Set reminder indicator (only for grid view)
+            reminderIndicator?.visibility = if (note.reminderDateTime != null) View.VISIBLE else View.GONE
+
+            // Set favorite icon
+            favoriteButton.setImageResource(
+                if (note.isFavorite) R.drawable.ic_favorite_filled
+                else R.drawable.ic_favorite_border
+            )
+
+            // Apply theme background
+            applyThemeBackground(note)
+
+            // Set note image based on note type
+            setNoteImage(note)
+
+            // Handle selection mode
+            if (isSelectionMode) {
+                selectionCheckBox?.visibility = View.VISIBLE
+                selectionCheckBox?.isChecked = isNoteSelected(note)
+                selectionCheckBox?.setOnCheckedChangeListener { _, isChecked ->
+                    if (isChecked && !isNoteSelected(note)) {
+                        listener.onNoteClick(note) // This will trigger selection
+                    } else if (!isChecked && isNoteSelected(note)) {
+                        listener.onNoteClick(note) // This will trigger deselection
+                    }
+                }
+                favoriteButton.visibility = View.GONE
+                deleteButton?.visibility = View.GONE
+            } else {
+                selectionCheckBox?.visibility = View.GONE
+                selectionCheckBox?.setOnCheckedChangeListener(null)
+                favoriteButton.visibility = if (isArchiveMode || isRecycleBinMode) View.GONE else View.VISIBLE
+                deleteButton?.visibility = if (isArchiveMode || isRecycleBinMode) View.GONE else View.VISIBLE
+            }
+
+            // Set click listeners
+            itemView.setOnClickListener {
+                listener.onNoteClick(note)
+            }
+
+            itemView.setOnLongClickListener {
+                listener.onNoteLongClick(note)
+                true
+            }
+        }
+
+        private fun setNoteTypeIndicators(note: Note) {
+            val noteType = determineNoteType(note)
+
+            // Set audio indicator based on note type
+            when (noteType) {
+                "record" -> {
+                    audioIndicator.visibility = View.VISIBLE
+                    audioIndicator.setImageResource(R.drawable.ic_mic)
+                }
+                "drawing" -> {
+                    audioIndicator.visibility = View.VISIBLE
+                    audioIndicator.setImageResource(R.drawable.ic_draw)
+                }
+                "picture" -> {
+                    audioIndicator.visibility = View.VISIBLE
+                    audioIndicator.setImageResource(R.drawable.ic_camera)
+                }
+                "checklist" -> {
+                    audioIndicator.visibility = View.VISIBLE
+                    audioIndicator.setImageResource(R.drawable.ic_checklist)
+                }
+                "icon" -> {
+                    audioIndicator.visibility = View.VISIBLE
+                    audioIndicator.setImageResource(R.drawable.ic_emoji)
+                }
+                else -> {
+                    audioIndicator.visibility = View.VISIBLE
+                    audioIndicator.setImageResource(R.drawable.ic_text)
+                }
+            }
+        }
+
+        private fun setNoteImage(note: Note) {
+            noteImageView?.let { imageView ->
+                val noteType = determineNoteType(note)
+                
+                when (noteType) {
+                    "picture" -> {
+                        // Try to load actual image if available
+                        val imagePath = extractImagePath(note.content)
+                        if (imagePath != null && File(imagePath).exists()) {
+                            try {
+                                val bitmap = BitmapFactory.decodeFile(imagePath)
+                                imageView.setImageBitmap(bitmap)
+                                imageView.visibility = View.VISIBLE
+                                return
+                            } catch (e: Exception) {
+                                // Fall through to default handling
+                            }
+                        }
+                        // Show placeholder for picture notes
+                        imageView.setImageResource(R.drawable.ic_camera)
+                        imageView.visibility = View.VISIBLE
+                    }
+                    "drawing" -> {
+                        imageView.setImageResource(R.drawable.ic_draw)
+                        imageView.visibility = View.VISIBLE
+                    }
+                    "icon" -> {
+                        imageView.visibility = View.GONE // Icon is shown in content
+                    }
+                    else -> {
+                        imageView.visibility = View.GONE
+                    }
+                }
+            }
+        }
+
+        private fun extractImagePath(content: String): String? {
+            // Extract image path from content if it contains file path
+            return if (content.contains("/") && (content.contains(".jpg") || content.contains(".png"))) {
+                content.trim()
+            } else null
+        }
+
+        private fun determineNoteType(note: Note): String {
+            return when {
+                note.content == "📷 Picture" -> "picture"
+                note.content == "🎨 Drawing" -> "drawing"
+                note.content == "🎤 Audio Recording" -> "record"
+                note.content.startsWith("☑") || note.content.startsWith("☐") -> "checklist"
+                note.content.length <= 2 && note.content.matches(Regex("[\uD83C-\uDBFF\uDC00-\uDFFF]+")) -> "icon"
+                else -> "text"
+            }
+        }
+
+        private fun applyThemeBackground(note: Note) {
+            // Find the content layout inside the CardView
+            val contentLayout = itemView.findViewById<View>(R.id.note_content_layout)
+            
+            if (note.themeId > 0) {
+                // Get background resource from ThemeManager based on view type
+                val backgroundRes = if (viewType == VIEW_TYPE_GRID) {
+                    ThemeManager.getCardBackgroundResource(note.themeId)
+                } else {
+                    ThemeManager.getListBackgroundResource(note.themeId)
+                }
+
+                if (backgroundRes != 0) {
+                    try {
+                        // Create drawable from resource and set as background
+                        val drawable = ContextCompat.getDrawable(itemView.context, backgroundRes)
+                        contentLayout?.background = drawable
+                    } catch (e: Exception) {
+                        // Fallback to white background if theme resource not found
+                        contentLayout?.setBackgroundColor(ContextCompat.getColor(itemView.context, R.color.white))
+                    }
+                }
+            } else {
+                // Default white background
+                contentLayout?.setBackgroundColor(ContextCompat.getColor(itemView.context, R.color.white))
+            }
+        }
+    }
+
+    class NoteDiffCallback : DiffUtil.ItemCallback<Note>() {
+        override fun areItemsTheSame(oldItem: Note, newItem: Note): Boolean {
+            return oldItem.id == newItem.id
+        }
+
+        override fun areContentsTheSame(oldItem: Note, newItem: Note): Boolean {
+            return oldItem == newItem
+        }
+    }
+}

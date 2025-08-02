@@ -611,8 +611,14 @@ class AddNoteActivity : AppCompatActivity() {
     }
 
     private fun addToArchive() {
-        Toast.makeText(this, "Add to archive feature", Toast.LENGTH_SHORT).show()
-        // TODO: Implement archive functionality
+        if (isEditMode && editingNote != null) {
+            // Archive the current note
+            noteViewModel.updateNoteArchiveStatus(editingNote!!.id, true)
+            Toast.makeText(this, "Note archived", Toast.LENGTH_SHORT).show()
+            finish()
+        } else {
+            Toast.makeText(this, "Save note first to archive", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun openSearch() {
@@ -633,8 +639,8 @@ class AddNoteActivity : AppCompatActivity() {
 
     private fun removeNote() {
         if (isEditMode && editingNote != null) {
-            noteViewModel.deleteNote(editingNote!!)
-            Toast.makeText(this, "Note removed", Toast.LENGTH_SHORT).show()
+            noteViewModel.moveToRecycleBin(editingNote!!.id)
+            Toast.makeText(this, "Note moved to recycle bin", Toast.LENGTH_SHORT).show()
             finish()
         } else {
             Toast.makeText(this, "Nothing to remove", Toast.LENGTH_SHORT).show()

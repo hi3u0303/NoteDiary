@@ -6,16 +6,22 @@ import androidx.room.*
 @Dao
 interface NoteDao {
     
-    @Query("SELECT * FROM notes ORDER BY updatedAt DESC")
+    @Query("SELECT * FROM notes WHERE isArchived = 0 AND isDeleted = 0 ORDER BY updatedAt DESC")
     fun getAllNotes(): LiveData<List<Note>>
-    
-    @Query("SELECT * FROM notes WHERE title LIKE :searchQuery OR content LIKE :searchQuery ORDER BY updatedAt DESC")
+
+    @Query("SELECT * FROM notes WHERE isArchived = 1 AND isDeleted = 0 ORDER BY updatedAt DESC")
+    fun getArchivedNotes(): LiveData<List<Note>>
+
+    @Query("SELECT * FROM notes WHERE isDeleted = 1 ORDER BY deletedAt DESC")
+    fun getDeletedNotes(): LiveData<List<Note>>
+
+    @Query("SELECT * FROM notes WHERE (title LIKE :searchQuery OR content LIKE :searchQuery) AND isArchived = 0 AND isDeleted = 0 ORDER BY updatedAt DESC")
     fun searchNotes(searchQuery: String): LiveData<List<Note>>
-    
-    @Query("SELECT * FROM notes WHERE category = :category ORDER BY updatedAt DESC")
+
+    @Query("SELECT * FROM notes WHERE category = :category AND isArchived = 0 AND isDeleted = 0 ORDER BY updatedAt DESC")
     fun getNotesByCategory(category: String): LiveData<List<Note>>
-    
-    @Query("SELECT * FROM notes WHERE isFavorite = 1 ORDER BY updatedAt DESC")
+
+    @Query("SELECT * FROM notes WHERE isFavorite = 1 AND isArchived = 0 AND isDeleted = 0 ORDER BY updatedAt DESC")
     fun getFavoriteNotes(): LiveData<List<Note>>
     
     @Query("SELECT DISTINCT category FROM notes ORDER BY category ASC")
@@ -41,4 +47,16 @@ interface NoteDao {
 
     @Query("UPDATE notes SET category = :newCategoryName WHERE category = :oldCategoryName")
     suspend fun updateNotesCategory(oldCategoryName: String, newCategoryName: String)
+
+    @Query("UPDATE notes SET isArchived = :isArchived WHERE id = :noteId")
+    suspend fun updateNoteArchiveStatus(noteId: Long, isArchived: Boolean)
+
+    @Query("UPDATE notes SET isDeleted = :isDeleted, deletedAt = :deletedAt WHERE id = :noteId")
+    suspend fun updateNoteDeleteStatus(noteId: Long, isDeleted: Boolean, deletedAt: Long?)
+
+    @Query("UPDATE notes SET isDeleted = 0, deletedAt = null WHERE id = :noteId")
+    suspend fun restoreNote(noteId: Long)
+
+    @Query("DELETE FROM notes WHERE id = :noteId")
+    suspend fun permanentlyDeleteNoteById(noteId: Long)
 }

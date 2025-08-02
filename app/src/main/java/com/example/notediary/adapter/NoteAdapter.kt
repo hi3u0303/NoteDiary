@@ -19,6 +19,11 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
 
+interface OnNoteClickListener {
+    fun onNoteClick(note: Note)
+    fun onNoteLongClick(note: Note)
+}
+
 class NoteAdapter(
     private val onNoteClick: (Note) -> Unit,
     private val onFavoriteClick: (Note) -> Unit,

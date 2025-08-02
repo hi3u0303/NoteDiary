@@ -6,6 +6,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.switchMap
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.map
 import com.example.notediary.data.Note
 import com.example.notediary.data.NoteDatabase
 import com.example.notediary.data.Priority
@@ -19,14 +20,19 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
     private val _searchQuery = MutableLiveData<String>()
     
     val allNotes: LiveData<List<Note>>
+    val archivedNotes: LiveData<List<Note>>
     val searchResults: LiveData<List<Note>>
     val categories: LiveData<List<String>>
+
+    private val _sortType = MutableLiveData<String>()
+    val sortType: LiveData<String> = _sortType
     
     init {
         val noteDao = NoteDatabase.getDatabase(application).noteDao()
         repository = NoteRepository(noteDao)
         
         allNotes = repository.getAllNotes()
+        archivedNotes = repository.getArchivedNotes()
         categories = repository.getAllCategories()
         
         searchResults = _searchQuery.switchMap { query ->
@@ -110,5 +116,37 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
 
     fun getNoteById(id: Long): LiveData<Note?> {
         return repository.getNoteByIdLiveData(id)
+    }
+
+    fun updateNoteArchiveStatus(noteId: Long, isArchived: Boolean) {
+        viewModelScope.launch {
+            repository.updateNoteArchiveStatus(noteId, isArchived)
+        }
+    }
+
+    fun setSortType(sortType: String) {
+        _sortType.value = sortType
+    }
+
+    fun getDeletedNotes(): LiveData<List<Note>> {
+        return repository.getDeletedNotes()
+    }
+
+    fun moveToRecycleBin(noteId: Long) {
+        viewModelScope.launch {
+            repository.moveToRecycleBin(noteId)
+        }
+    }
+
+    fun restoreFromRecycleBin(noteId: Long) {
+        viewModelScope.launch {
+            repository.restoreFromRecycleBin(noteId)
+        }
+    }
+
+    fun permanentlyDeleteNote(noteId: Long) {
+        viewModelScope.launch {
+            repository.permanentlyDeleteNote(noteId)
+        }
     }
 }

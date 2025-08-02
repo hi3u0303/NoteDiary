@@ -56,6 +56,17 @@
             android:exported="false"
             android:parentActivityName=".MainActivity" />
 
+        <!-- Archive Activity -->
+        <activity
+            android:name=".ui.ArchiveActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".ui.RecycleBinActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity" />
+
         <!-- FileProvider for camera images -->
         <provider
             android:name="androidx.core.content.FileProvider"
