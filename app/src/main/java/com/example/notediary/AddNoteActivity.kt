@@ -456,38 +456,46 @@ class AddNoteActivity : AppCompatActivity() {
     }
 
     private fun showCategorySelectionDialog() {
-        val dialogView = layoutInflater.inflate(R.layout.dialog_category_selection, null)
-        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
-            .setView(dialogView)
-            .create()
+        val popupView = layoutInflater.inflate(R.layout.dialog_category_selection, null)
+        val popupWindow = android.widget.PopupWindow(
+            popupView,
+            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+            true
+        )
 
-        // Set dialog window properties
-        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        // Set popup properties
+        popupWindow.elevation = 8f
+        popupWindow.setBackgroundDrawable(null)
 
         // Set click listeners for each category
-        dialogView.findViewById<LinearLayout>(R.id.category_work).setOnClickListener {
-            dialog.dismiss()
+        popupView.findViewById<LinearLayout>(R.id.category_work).setOnClickListener {
+            popupWindow.dismiss()
             setCategoryTag("Work", R.drawable.category_work_background)
         }
 
-        dialogView.findViewById<LinearLayout>(R.id.category_personal).setOnClickListener {
-            dialog.dismiss()
+        popupView.findViewById<LinearLayout>(R.id.category_personal).setOnClickListener {
+            popupWindow.dismiss()
             setCategoryTag("Personal", R.drawable.category_personal_background)
         }
 
-        dialogView.findViewById<LinearLayout>(R.id.category_other).setOnClickListener {
-            dialog.dismiss()
+        popupView.findViewById<LinearLayout>(R.id.category_other).setOnClickListener {
+            popupWindow.dismiss()
             setCategoryTag("Other", R.drawable.category_other_background)
         }
 
-
-
-        dialogView.findViewById<LinearLayout>(R.id.category_add_new).setOnClickListener {
-            dialog.dismiss()
+        popupView.findViewById<LinearLayout>(R.id.category_add_new).setOnClickListener {
+            popupWindow.dismiss()
             showAddNewCategoryDialog()
         }
 
-        dialog.show()
+        // Show popup to the right of category tag
+        val location = IntArray(2)
+        categoryTag.getLocationOnScreen(location)
+        val x = location[0] + categoryTag.width + 16 // 16dp offset to the right
+        val y = location[1] + categoryTag.height / 2 - 80 // Center vertically with offset
+
+        popupWindow.showAtLocation(categoryTag, android.view.Gravity.NO_GRAVITY, x, y)
     }
 
     private fun setCategoryTag(categoryName: String, backgroundResource: Int) {

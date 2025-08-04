@@ -1,46 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
+    android:layout_width="160dp"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="@drawable/dialog_background"
-    android:padding="16dp">
-
-    <!-- Title -->
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Select Category"
-        android:textSize="18sp"
-        android:textStyle="bold"
-        android:textColor="#000000"
-        android:gravity="center"
-        android:layout_marginBottom="16dp" />
+    android:background="@drawable/popup_background"
+    android:padding="8dp"
+    android:elevation="8dp">
 
     <!-- Work -->
     <LinearLayout
         android:id="@+id/category_work"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="40dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:background="?attr/selectableItemBackground"
-        android:paddingHorizontal="16dp">
+        android:paddingHorizontal="12dp">
 
         <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
             android:src="@drawable/ic_work"
-            android:tint="#666666"
-            android:layout_marginEnd="16dp" />
+            android:layout_marginEnd="8dp"
+            app:tint="#666666" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Work"
-            android:textSize="16sp"
-            android:textColor="#000000" />
+            android:textSize="14sp"
+            android:textColor="#333333" />
 
     </LinearLayout>
 
@@ -48,78 +38,77 @@
     <LinearLayout
         android:id="@+id/category_personal"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="40dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:background="?attr/selectableItemBackground"
-        android:paddingHorizontal="16dp">
+        android:paddingHorizontal="12dp">
 
         <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
             android:src="@drawable/ic_personal"
-            android:tint="#666666"
-            android:layout_marginEnd="16dp" />
+            android:layout_marginEnd="8dp"
+            app:tint="#666666" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Personal"
-            android:textSize="16sp"
-            android:textColor="#000000" />
+            android:textSize="14sp"
+            android:textColor="#333333" />
 
     </LinearLayout>
 
-    <!-- Other -->
+    <!-- Others -->
     <LinearLayout
         android:id="@+id/category_other"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="40dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:background="?attr/selectableItemBackground"
-        android:paddingHorizontal="16dp">
+        android:paddingHorizontal="12dp">
 
         <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
             android:src="@drawable/ic_other"
-            android:tint="#666666"
-            android:layout_marginEnd="16dp" />
+            android:layout_marginEnd="8dp"
+            app:tint="#666666" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Other"
-            android:textSize="16sp"
-            android:textColor="#000000" />
+            android:text="Others"
+            android:textSize="14sp"
+            android:textColor="#333333" />
 
     </LinearLayout>
 
-
-    <!-- Add New Category -->
+    <!-- Add new -->
     <LinearLayout
         android:id="@+id/category_add_new"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="40dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:background="?attr/selectableItemBackground"
-        android:paddingHorizontal="16dp"
-        android:layout_marginTop="8dp">
+        android:paddingHorizontal="12dp"
+        android:layout_marginTop="4dp">
 
         <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
             android:src="@drawable/ic_addnew"
-            android:layout_marginEnd="16dp"
+            android:layout_marginEnd="8dp"
             app:tint="#2196F3" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Add new"
-            android:textSize="16sp"
+            android:textSize="14sp"
             android:textColor="#2196F3" />
 
     </LinearLayout>
