@@ -323,18 +323,11 @@
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
     <!-- Navigation drawer -->
-    <com.google.android.material.navigation.NavigationView
+    <include
         android:id="@+id/nav_view"
+        layout="@layout/custom_nav_drawer"
         android:layout_width="wrap_content"
         android:layout_height="match_parent"
-        android:layout_gravity="start"
-        android:fitsSystemWindows="true"
-
-        android:background="@color/nav_drawer_background"
-        app:headerLayout="@layout/nav_header_main"
-        app:menu="@menu/activity_main_drawer"
-        app:itemTextColor="@color/nav_item_text_color"
-        app:itemIconTint="@color/nav_item_text_color"
-        app:itemBackground="@drawable/nav_item_background" />
+        android:layout_gravity="start" />
 
 </androidx.drawerlayout.widget.DrawerLayout>

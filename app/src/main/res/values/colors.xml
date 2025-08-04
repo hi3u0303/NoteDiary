@@ -34,8 +34,9 @@
 
 
     <!-- Navigation Drawer Colors -->
-    <color name="nav_drawer_background">#2196F3</color>
+    <color name="nav_drawer_background">#1565C0</color>
     <color name="nav_drawer_text">#FFFFFF</color>
+    <color name="nav_item_selected">#4CAF50</color>
 
     <!-- Priority Colors -->
     <color name="priority_low">#4CAF50</color>

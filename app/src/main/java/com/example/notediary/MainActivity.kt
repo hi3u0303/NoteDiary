@@ -32,10 +32,10 @@ import com.example.notediary.viewmodel.NoteViewModel
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.navigation.NavigationView
 
-class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelectedListener {
+class MainActivity : AppCompatActivity() {
 
     private lateinit var drawerLayout: DrawerLayout
-    private lateinit var navigationView: NavigationView
+    private lateinit var customNavDrawer: LinearLayout
     private lateinit var toolbar: Toolbar
     private lateinit var btnViewGrid: ImageButton
     private lateinit var btnViewList: ImageButton
@@ -76,8 +76,8 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         // Set default filter to "All"
         setActiveFilter(btnFilterAll)
 
-        // Set "All notes" as checked in navigation drawer
-        navigationView.setCheckedItem(R.id.nav_all_notes)
+        // Set "All notes" as selected in navigation drawer
+        // This will be handled in setupCustomNavigation()
 
         // Add test data if database is empty
         addTestDataIfNeeded()
@@ -87,7 +87,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         try {
             toolbar = findViewById(R.id.toolbar) ?: throw IllegalStateException("toolbar not found")
             drawerLayout = findViewById(R.id.drawer_layout) ?: throw IllegalStateException("drawer_layout not found")
-            navigationView = findViewById(R.id.nav_view) ?: throw IllegalStateException("nav_view not found")
+            customNavDrawer = findViewById(R.id.nav_view) ?: throw IllegalStateException("nav_view not found")
             btnViewGrid = findViewById(R.id.btn_view_grid) ?: throw IllegalStateException("btn_view_grid not found")
             btnViewList = findViewById(R.id.btn_view_list) ?: throw IllegalStateException("btn_view_list not found")
             btnPopupMenu = findViewById(R.id.btn_popup_menu) ?: throw IllegalStateException("btn_popup_menu not found")
@@ -109,7 +109,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         }
 
         setSupportActionBar(toolbar)
-        navigationView.setNavigationItemSelectedListener(this)
+        setupCustomNavigation()
     }
 
     private fun setupDrawer() {
@@ -120,6 +120,43 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         )
         drawerLayout.addDrawerListener(toggle)
         toggle.syncState()
+    }
+
+    private fun setupCustomNavigation() {
+        // Setup click listeners for navigation items
+        customNavDrawer.findViewById<LinearLayout>(R.id.nav_all_notes).setOnClickListener {
+            onNavigationItemSelected("nav_all_notes")
+        }
+        customNavDrawer.findViewById<LinearLayout>(R.id.nav_calendar).setOnClickListener {
+            onNavigationItemSelected("nav_calendar")
+        }
+        customNavDrawer.findViewById<LinearLayout>(R.id.nav_reminder).setOnClickListener {
+            onNavigationItemSelected("nav_reminder")
+        }
+        customNavDrawer.findViewById<LinearLayout>(R.id.nav_archive).setOnClickListener {
+            onNavigationItemSelected("nav_archive")
+        }
+        customNavDrawer.findViewById<LinearLayout>(R.id.nav_recycle_bin).setOnClickListener {
+            onNavigationItemSelected("nav_recycle_bin")
+        }
+        customNavDrawer.findViewById<LinearLayout>(R.id.nav_favorite).setOnClickListener {
+            onNavigationItemSelected("nav_favorite")
+        }
+        customNavDrawer.findViewById<LinearLayout>(R.id.nav_categorite).setOnClickListener {
+            onNavigationItemSelected("nav_categorite")
+        }
+        customNavDrawer.findViewById<LinearLayout>(R.id.nav_tags).setOnClickListener {
+            onNavigationItemSelected("nav_tags")
+        }
+        customNavDrawer.findViewById<LinearLayout>(R.id.nav_widgets).setOnClickListener {
+            onNavigationItemSelected("nav_widgets")
+        }
+        customNavDrawer.findViewById<LinearLayout>(R.id.nav_backup).setOnClickListener {
+            onNavigationItemSelected("nav_backup")
+        }
+        customNavDrawer.findViewById<LinearLayout>(R.id.nav_settings).setOnClickListener {
+            onNavigationItemSelected("nav_settings")
+        }
     }
 
     private fun setupToolbarButtons() {
@@ -460,58 +497,57 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         Toast.makeText(this, "Note moved to recycle bin", Toast.LENGTH_SHORT).show()
     }
 
-    override fun onNavigationItemSelected(item: MenuItem): Boolean {
-        when (item.itemId) {
-            R.id.nav_all_notes -> {
+    private fun onNavigationItemSelected(itemId: String) {
+        when (itemId) {
+            "nav_all_notes" -> {
                 // Show all notes (default view)
                 setActiveFilter(btnFilterAll)
                 filterNotesByCategory("All")
             }
-            R.id.nav_calendar -> {
+            "nav_calendar" -> {
                 // Navigate to Calendar Activity
                 val intent = Intent(this, CalendarActivity::class.java)
                 startActivity(intent)
             }
-            R.id.nav_reminder -> {
+            "nav_reminder" -> {
                 // Navigate to Reminder Activity
                 val intent = Intent(this, ReminderActivity::class.java)
                 startActivity(intent)
             }
-            R.id.nav_archive -> {
+            "nav_archive" -> {
                 // Navigate to Archive Activity
                 val intent = Intent(this, ArchiveActivity::class.java)
                 startActivity(intent)
             }
-            R.id.nav_recycle_bin -> {
+            "nav_recycle_bin" -> {
                 // Navigate to Recycle Bin Activity
                 val intent = Intent(this, RecycleBinActivity::class.java)
                 startActivity(intent)
             }
-            R.id.nav_favorite -> {
+            "nav_favorite" -> {
                 // Show favorite notes
                 filterFavoriteNotes()
             }
-            R.id.nav_categorite -> {
+            "nav_categorite" -> {
                 // Navigate to Categories Activity
                 val intent = Intent(this, CategoriesActivity::class.java)
                 startActivity(intent)
             }
-            R.id.nav_tags -> {
+            "nav_tags" -> {
                 Toast.makeText(this, "Tags selected", Toast.LENGTH_SHORT).show()
             }
-            R.id.nav_widgets -> {
+            "nav_widgets" -> {
                 Toast.makeText(this, "Widgets selected", Toast.LENGTH_SHORT).show()
             }
-            R.id.nav_backup -> {
+            "nav_backup" -> {
                 Toast.makeText(this, "Back up & Restore selected", Toast.LENGTH_SHORT).show()
             }
-            R.id.nav_settings -> {
+            "nav_settings" -> {
                 Toast.makeText(this, "Setting selected", Toast.LENGTH_SHORT).show()
             }
         }
 
         drawerLayout.closeDrawer(GravityCompat.START)
-        return true
     }
 
     private fun setupBackPressedCallback() {
