@@ -50,6 +50,7 @@ class AddNoteActivity : AppCompatActivity() {
     private lateinit var btnMore: ImageButton
     private lateinit var tvDateTime: TextView
     private lateinit var categoryTag: LinearLayout
+    private lateinit var ivCategoryIcon: ImageView
     private lateinit var tvCategory: TextView
     private lateinit var btnRemoveCategory: ImageButton
     private lateinit var btnBookmark: ImageButton
@@ -99,6 +100,7 @@ class AddNoteActivity : AppCompatActivity() {
         setupClickListeners()
         setupViewModel()
         checkEditMode()
+        handlePresetCategory()
     }
 
     private fun setupViews() {
@@ -110,6 +112,7 @@ class AddNoteActivity : AppCompatActivity() {
             btnMore = findViewById(R.id.btn_more) ?: throw IllegalStateException("btn_more not found")
             tvDateTime = findViewById(R.id.tv_datetime) ?: throw IllegalStateException("tv_datetime not found")
             categoryTag = findViewById(R.id.category_tag) ?: throw IllegalStateException("category_tag not found")
+            ivCategoryIcon = findViewById(R.id.iv_category_icon) ?: throw IllegalStateException("iv_category_icon not found")
             tvCategory = findViewById(R.id.tv_category) ?: throw IllegalStateException("tv_category not found")
             btnRemoveCategory = findViewById(R.id.btn_remove_category) ?: throw IllegalStateException("btn_remove_category not found")
             btnBookmark = findViewById(R.id.btn_bookmark) ?: throw IllegalStateException("btn_bookmark not found")
@@ -490,6 +493,23 @@ class AddNoteActivity : AppCompatActivity() {
     private fun setCategoryTag(categoryName: String, backgroundResource: Int) {
         tvCategory.text = categoryName
         categoryTag.setBackgroundResource(backgroundResource)
+
+        // Set appropriate icon based on category
+        val iconResource = when (categoryName) {
+            "Work" -> R.drawable.ic_work
+            "Personal" -> R.drawable.ic_personal
+//            "Finance" -> R.drawable.ic_finance
+//            "Health" -> R.drawable.ic_health
+//            "Fitness" -> R.drawable.ic_fitness
+//            "Learn" -> R.drawable.ic_learn
+//            "Project" -> R.drawable.ic_project
+//            "Shopping" -> R.drawable.ic_shopping
+//            "Reminder" -> R.drawable.ic_reminder
+            "Other" -> R.drawable.ic_other
+            else -> R.drawable.ic_other // Default icon for custom categories
+        }
+
+        ivCategoryIcon.setImageResource(iconResource)
         categoryTag.visibility = View.VISIBLE
     }
 
@@ -1049,10 +1069,21 @@ class AddNoteActivity : AppCompatActivity() {
         // Set basic data
         etTitle.setText(note.title)
 
-        // Set category
-        tvCategory.text = note.category
-        categoryTag.visibility = View.VISIBLE
-        setCategoryBackground(note.category)
+        // Set category with icon
+        val backgroundResource = when (note.category) {
+            "Work" -> R.drawable.category_work_background
+            "Personal" -> R.drawable.category_personal_background
+            "Finance" -> R.drawable.category_finance_background
+            "Health" -> R.drawable.category_health_background
+            "Fitness" -> R.drawable.category_fitness_background
+            "Learn" -> R.drawable.category_learn_background
+            "Project" -> R.drawable.category_project_background
+            "Shopping" -> R.drawable.category_shopping_background
+            "Reminder" -> R.drawable.category_reminder_background
+            "Other" -> R.drawable.category_other_background
+            else -> R.drawable.category_other_background
+        }
+        setCategoryTag(note.category, backgroundResource)
 
         // Set favorite status
         btnBookmark.tag = note.isFavorite
@@ -1235,6 +1266,31 @@ class AddNoteActivity : AppCompatActivity() {
                     Toast.makeText(this, "Storage permission denied", Toast.LENGTH_SHORT).show()
                 }
             }
+        }
+    }
+
+    private fun handlePresetCategory() {
+        val presetCategory = intent.getStringExtra("PRESET_CATEGORY")
+        if (!presetCategory.isNullOrEmpty()) {
+            // Set the category automatically
+            val backgroundResource = when (presetCategory) {
+                "Work" -> R.drawable.category_work_background
+                "Personal" -> R.drawable.category_personal_background
+                "Finance" -> R.drawable.category_finance_background
+                "Health" -> R.drawable.category_health_background
+                "Fitness" -> R.drawable.category_fitness_background
+                "Learn" -> R.drawable.category_learn_background
+                "Project" -> R.drawable.category_project_background
+                "Shopping" -> R.drawable.category_shopping_background
+                "Reminder" -> R.drawable.category_reminder_background
+                "Other" -> R.drawable.category_other_background
+                else -> R.drawable.category_other_background
+            }
+
+            setCategoryTag(presetCategory, backgroundResource)
+
+            // Show toast to inform user
+            Toast.makeText(this, "Category set to: $presetCategory", Toast.LENGTH_SHORT).show()
         }
     }
 

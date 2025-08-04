@@ -262,8 +262,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
 
 
         btnBookmark.setOnClickListener {
-            setActiveFilter(null) // No filter button for favorites
-            filterFavoriteNotes()
+            showQuickAddCategoryDialog()
         }
     }
 
@@ -364,6 +363,28 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
             recyclerView.visibility = View.VISIBLE
             emptyState.visibility = View.GONE
         }
+    }
+
+    private fun showQuickAddCategoryDialog() {
+        val categories = arrayOf("Work", "Personal", "Finance", "Health", "Fitness", "Learn", "Project", "Shopping", "Reminder", "Other")
+
+        val builder = androidx.appcompat.app.AlertDialog.Builder(this)
+        builder.setTitle("Quick Add Note")
+        builder.setMessage("Select a category for your new note:")
+
+        builder.setItems(categories) { _, which ->
+            val selectedCategory = categories[which]
+            addNoteWithCategory(selectedCategory)
+        }
+
+        builder.setNegativeButton("Cancel", null)
+        builder.show()
+    }
+
+    private fun addNoteWithCategory(category: String) {
+        val intent = Intent(this, com.example.notediary.AddNoteActivity::class.java)
+        intent.putExtra("PRESET_CATEGORY", category)
+        startActivityForResult(intent, ADD_NOTE_REQUEST_CODE)
     }
 
     private fun updateRecyclerViewLayout() {

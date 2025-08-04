@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="280dp"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -32,13 +33,13 @@
                 android:src="@drawable/ic_pin"
                 android:background="@drawable/circle_green_background"
                 android:padding="12dp"
-                android:tint="@android:color/white" />
+                app:tint="@android:color/white" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Pin"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="#333333"
                 android:layout_marginTop="4dp" />
 
@@ -61,13 +62,13 @@
                 android:src="@drawable/ic_alarm"
                 android:background="@drawable/circle_green_background"
                 android:padding="12dp"
-                android:tint="@android:color/white" />
+                app:tint="@android:color/white" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Reminders"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="#333333"
                 android:layout_marginTop="4dp" />
 
@@ -90,13 +91,13 @@
                 android:src="@drawable/ic_lock"
                 android:background="@drawable/circle_green_background"
                 android:padding="12dp"
-                android:tint="@android:color/white" />
+                app:tint="@android:color/white" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Lock"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="#333333"
                 android:layout_marginTop="4dp" />
 
@@ -120,8 +121,8 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:src="@drawable/ic_label"
-            android:tint="#666666"
-            android:layout_marginEnd="16dp" />
+            android:layout_marginEnd="16dp"
+            app:tint="#666666" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -146,8 +147,8 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:src="@drawable/ic_widgets"
-            android:tint="#666666"
-            android:layout_marginEnd="16dp" />
+            android:layout_marginEnd="16dp"
+            app:tint="#666666" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -172,8 +173,8 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:src="@drawable/ic_info"
-            android:tint="#666666"
-            android:layout_marginEnd="16dp" />
+            android:layout_marginEnd="16dp"
+            app:tint="#666666" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -198,8 +199,8 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:src="@drawable/ic_pdf"
-            android:tint="#666666"
-            android:layout_marginEnd="16dp" />
+            android:layout_marginEnd="16dp"
+            app:tint="#666666" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -224,8 +225,8 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:src="@drawable/ic_favorite"
-            android:tint="#666666"
-            android:layout_marginEnd="16dp" />
+            android:layout_marginEnd="16dp"
+            app:tint="#666666" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -250,8 +251,8 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:src="@drawable/ic_archive"
-            android:tint="#666666"
-            android:layout_marginEnd="16dp" />
+            android:layout_marginEnd="16dp"
+            app:tint="#666666" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -276,8 +277,8 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:src="@drawable/ic_search"
-            android:tint="#666666"
-            android:layout_marginEnd="16dp" />
+            android:layout_marginEnd="16dp"
+            app:tint="#666666" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -302,8 +303,8 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:src="@drawable/ic_delete"
-            android:tint="#F44336"
-            android:layout_marginEnd="16dp" />
+            android:layout_marginEnd="16dp"
+            app:tint="#F44336" />
 
         <TextView
             android:layout_width="wrap_content"

@@ -12,7 +12,7 @@
     <androidx.coordinatorlayout.widget.CoordinatorLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@mipmap/main_background">
+        android:background="@drawable/main_background">
 
         <!-- Main content area -->
         <LinearLayout
@@ -142,7 +142,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginEnd="12dp"
                             android:contentDescription="Search icon"
-                            android:src="@drawable/search_icon"
+                            android:src="@drawable/ic_search"
                             android:tint="#757575" />
 
                         <EditText
@@ -190,7 +190,7 @@
                                 android:orientation="horizontal"
                                 android:background="@drawable/horizontal_scroll_background">
 
-                                <Button
+                                <androidx.appcompat.widget.AppCompatButton
                                     android:id="@+id/btn_filter_all"
                                     android:layout_width="wrap_content"
                                     android:layout_height="32dp"
@@ -203,7 +203,7 @@
                                     android:textColor="@color/white"
                                     android:textSize="10sp" />
 
-                                <Button
+                                <androidx.appcompat.widget.AppCompatButton
                                     android:id="@+id/btn_filter_work"
                                     android:layout_width="wrap_content"
                                     android:layout_height="32dp"
@@ -216,7 +216,7 @@
                                     android:textColor="@color/text_secondary"
                                     android:textSize="10sp" />
 
-                                <Button
+                                <androidx.appcompat.widget.AppCompatButton
                                     android:id="@+id/btn_filter_personal"
                                     android:layout_width="wrap_content"
                                     android:layout_height="32dp"
@@ -229,7 +229,7 @@
                                     android:textColor="#757575"
                                     android:textSize="10sp" />
 
-                                <Button
+                                <androidx.appcompat.widget.AppCompatButton
                                     android:id="@+id/btn_filter_other"
                                     android:layout_width="wrap_content"
                                     android:layout_height="32dp"
@@ -259,7 +259,7 @@
                             android:contentDescription="Add Category"
                             android:padding="8dp"
                             android:scaleType="centerInside"
-                            android:src="@drawable/ic_add" />
+                            android:src="@drawable/ic_bookmark" />
 
                     </LinearLayout>
 
