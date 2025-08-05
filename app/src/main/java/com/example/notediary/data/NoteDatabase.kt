@@ -13,8 +13,8 @@ import kotlinx.coroutines.launch
 import java.util.Date
 
 @Database(
-    entities = [Note::class, Category::class],
-    version = 9,
+    entities = [Note::class, Category::class, Tag::class, NoteTag::class],
+    version = 10,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -22,6 +22,7 @@ abstract class NoteDatabase : RoomDatabase() {
 
     abstract fun noteDao(): NoteDao
     abstract fun categoryDao(): CategoryDao
+    abstract fun tagDao(): TagDao
     
     companion object {
         @Volatile
@@ -52,6 +53,35 @@ abstract class NoteDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // Create tags table
+                database.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `tags` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `color` TEXT NOT NULL DEFAULT '#2196F3',
+                        `createdAt` INTEGER NOT NULL
+                    )
+                """)
+
+                // Create note_tags junction table
+                database.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `note_tags` (
+                        `noteId` INTEGER NOT NULL,
+                        `tagId` INTEGER NOT NULL,
+                        PRIMARY KEY(`noteId`, `tagId`),
+                        FOREIGN KEY(`noteId`) REFERENCES `notes`(`id`) ON DELETE CASCADE,
+                        FOREIGN KEY(`tagId`) REFERENCES `tags`(`id`) ON DELETE CASCADE
+                    )
+                """)
+
+                // Create indices for better performance
+                database.execSQL("CREATE INDEX IF NOT EXISTS `index_note_tags_noteId` ON `note_tags` (`noteId`)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS `index_note_tags_tagId` ON `note_tags` (`tagId`)")
+            }
+        }
+
         fun getDatabase(context: Context): NoteDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -60,7 +90,7 @@ abstract class NoteDatabase : RoomDatabase() {
                     "note_database"
                 )
                 .addCallback(NoteDatabaseCallback())
-                .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+                .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
                 .fallbackToDestructiveMigration()
                 .build()
                 INSTANCE = instance
@@ -102,6 +132,23 @@ abstract class NoteDatabase : RoomDatabase() {
 
                 defaultCategories.forEach { category ->
                     categoryDao.insertCategory(category)
+                }
+
+                // Add default tags
+                val tagDao = db.tagDao()
+                val defaultTags = listOf(
+                    Tag(name = "Important", color = "#F44336"),
+                    Tag(name = "Urgent", color = "#FF5722"),
+                    Tag(name = "Ideas", color = "#9C27B0"),
+                    Tag(name = "Todo", color = "#2196F3"),
+                    Tag(name = "Meeting", color = "#4CAF50"),
+                    Tag(name = "Project", color = "#FF9800"),
+                    Tag(name = "Personal", color = "#E91E63"),
+                    Tag(name = "Work", color = "#607D8B")
+                )
+
+                defaultTags.forEach { tag ->
+                    tagDao.insertTag(tag)
                 }
             }
 

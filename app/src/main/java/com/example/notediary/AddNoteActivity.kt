@@ -27,6 +27,8 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.notediary.adapter.NoteComponentAdapter
@@ -37,6 +39,7 @@ import com.example.notediary.data.Priority
 import com.example.notediary.utils.ComponentsSerializer
 import com.example.notediary.viewmodel.NoteViewModel
 import com.example.notediary.viewmodel.CategoryViewModel
+import com.example.notediary.viewmodel.TagViewModel
 import com.example.notediary.ui.dialogs.RecordingBottomSheetDialogFragment
 import java.io.File
 import java.io.FileOutputStream
@@ -62,6 +65,11 @@ class AddNoteActivity : AppCompatActivity() {
     private lateinit var fabActions: com.google.android.material.floatingactionbutton.FloatingActionButton
     private lateinit var rvComponents: RecyclerView
     private lateinit var componentAdapter: NoteComponentAdapter
+
+    // Tags UI
+    private lateinit var tagsContainer: com.google.android.flexbox.FlexboxLayout
+    private lateinit var btnAddTag: ImageButton
+    private val selectedTags: MutableList<com.example.notediary.data.Tag> = mutableListOf()
 
     private val noteComponents: MutableList<NoteComponent> = mutableListOf()
     private var mediaRecorder: MediaRecorder? = null
@@ -94,6 +102,7 @@ class AddNoteActivity : AppCompatActivity() {
 
     private lateinit var noteViewModel: NoteViewModel
     private lateinit var categoryViewModel: CategoryViewModel
+    private lateinit var tagViewModel: TagViewModel
     
 
 
@@ -125,6 +134,10 @@ class AddNoteActivity : AppCompatActivity() {
             ivNoteImagePreview = findViewById(R.id.iv_note_image_preview) ?: throw IllegalStateException("iv_note_image_preview not found")
             fabActions = findViewById(R.id.fab_actions) ?: throw IllegalStateException("fab_actions not found")
             rvComponents = findViewById(R.id.rv_components) ?: throw IllegalStateException("rv_components not found")
+
+            // Tags UI
+            tagsContainer = findViewById(R.id.tags_container) ?: throw IllegalStateException("tags_container not found")
+            btnAddTag = findViewById(R.id.btn_add_tag) ?: throw IllegalStateException("btn_add_tag not found")
         } catch (e: Exception) {
             Log.e("AddNoteActivity", "Error in setupViews: ${e.message}")
             throw e
@@ -1122,11 +1135,15 @@ class AddNoteActivity : AppCompatActivity() {
             showCategorySelectionDialog()
         }
         fabActions.setOnClickListener { showAddNoteOptionsDialog() }
+
+        // Tags click listeners
+        btnAddTag.setOnClickListener { showTagSelectionDialog() }
     }
 
     private fun setupViewModel() {
         noteViewModel = ViewModelProvider(this)[NoteViewModel::class.java]
         categoryViewModel = ViewModelProvider(this)[CategoryViewModel::class.java]
+        tagViewModel = ViewModelProvider(this)[TagViewModel::class.java]
 
         // Observe categories to ensure they are loaded
         categoryViewModel.allCategories.observe(this) { categories ->
@@ -1270,6 +1287,13 @@ class AddNoteActivity : AppCompatActivity() {
         // Apply theme from note
         currentThemeId = note.themeId
         applyThemeToActivity(note.themeId)
+
+        // Load tags for this note
+        tagViewModel.getTagsForNote(note.id).observe(this) { tags ->
+            selectedTags.clear()
+            selectedTags.addAll(tags)
+            updateTagsDisplay()
+        }
     }
 
 
@@ -1381,22 +1405,37 @@ class AddNoteActivity : AppCompatActivity() {
                 themeId = currentThemeId
             )
             noteViewModel.updateNote(updatedNote)
+
+            // Update tags for the note
+            val tagIds = selectedTags.map { it.id }
+            tagViewModel.setTagsForNote(updatedNote.id, tagIds)
+
             Toast.makeText(this, "Note updated successfully!", Toast.LENGTH_SHORT).show()
         } else {
             // Create new note
-            noteViewModel.insertNote(
-                title = title,
-                content = content,
-                category = category,
-                isFavorite = isFavorite,
-                priority = Priority.MEDIUM,
-                audioPath = filePath,
-                reminderDateTime = reminderDateTime,
-                componentsData = componentsJson,
-                themeId = currentThemeId,
-                customCreationDate = customCreationDate
-            )
-            Toast.makeText(this, "Note saved successfully!", Toast.LENGTH_SHORT).show()
+            lifecycleScope.launch {
+                val noteId = noteViewModel.insertNoteAndGetId(
+                    title = title,
+                    content = content,
+                    category = category,
+                    isFavorite = isFavorite,
+                    priority = Priority.MEDIUM,
+                    audioPath = filePath,
+                    reminderDateTime = reminderDateTime,
+                    componentsData = componentsJson,
+                    themeId = currentThemeId,
+                    customCreationDate = customCreationDate
+                )
+
+                // Save tags for the new note
+                val tagIds = selectedTags.map { it.id }
+                tagViewModel.setTagsForNote(noteId, tagIds)
+
+                Toast.makeText(this@AddNoteActivity, "Note saved successfully!", Toast.LENGTH_SHORT).show()
+                setResult(RESULT_OK)
+                finish()
+            }
+            return // Early return to avoid duplicate finish() call
         }
 
         setResult(RESULT_OK)
@@ -1457,6 +1496,138 @@ class AddNoteActivity : AppCompatActivity() {
         stopRecordingTimer()
         mediaRecorder?.release()
         mediaPlayer?.release()
+    }
+
+    // Tags related methods
+    private fun showTagSelectionDialog() {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_tag_selection, null)
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setView(dialogView)
+            .create()
+
+        val etTagSearch = dialogView.findViewById<EditText>(R.id.et_tag_search)
+        val btnAddNewTag = dialogView.findViewById<Button>(R.id.btn_add_new_tag)
+        val rvAvailableTags = dialogView.findViewById<RecyclerView>(R.id.rv_available_tags)
+        val selectedTagsContainer = dialogView.findViewById<com.google.android.flexbox.FlexboxLayout>(R.id.selected_tags_container)
+        val btnCancel = dialogView.findViewById<Button>(R.id.btn_cancel)
+        val btnConfirm = dialogView.findViewById<Button>(R.id.btn_confirm)
+
+        // Setup RecyclerView for available tags
+        val selectedTagIds = selectedTags.map { it.id }.toMutableSet()
+        val tagAdapter = com.example.notediary.adapter.TagSelectionAdapter(
+            emptyList(),
+            selectedTagIds
+        ) { tag, isSelected ->
+            updateSelectedTagsInDialog(selectedTagsContainer, tag, isSelected)
+        }
+
+        rvAvailableTags.layoutManager = LinearLayoutManager(this)
+        rvAvailableTags.adapter = tagAdapter
+
+        // Observe all tags
+        tagViewModel.allTags.observe(this) { tags ->
+            tagAdapter.updateTags(tags)
+        }
+
+        // Initialize selected tags display
+        updateSelectedTagsDisplay(selectedTagsContainer)
+
+        // Add new tag button
+        btnAddNewTag.setOnClickListener {
+            val tagName = etTagSearch.text.toString().trim()
+            if (tagName.isNotEmpty()) {
+                tagViewModel.insertTag(tagName)
+                etTagSearch.text.clear()
+            }
+        }
+
+        // Cancel button
+        btnCancel.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        // Confirm button
+        btnConfirm.setOnClickListener {
+            // Update selected tags from dialog
+            selectedTags.clear()
+            selectedTagIds.forEach { tagId ->
+                tagViewModel.allTags.value?.find { it.id == tagId }?.let { tag ->
+                    selectedTags.add(tag)
+                }
+            }
+            updateTagsDisplay()
+            dialog.dismiss()
+        }
+
+        dialog.show()
+    }
+
+    private fun updateSelectedTagsInDialog(
+        container: com.google.android.flexbox.FlexboxLayout,
+        tag: com.example.notediary.data.Tag,
+        isSelected: Boolean
+    ) {
+        if (isSelected) {
+            addTagToContainer(container, tag, true)
+        } else {
+            removeTagFromContainer(container, tag)
+        }
+    }
+
+    private fun updateSelectedTagsDisplay(container: com.google.android.flexbox.FlexboxLayout) {
+        container.removeAllViews()
+        selectedTags.forEach { tag ->
+            addTagToContainer(container, tag, true)
+        }
+    }
+
+    private fun addTagToContainer(
+        container: com.google.android.flexbox.FlexboxLayout,
+        tag: com.example.notediary.data.Tag,
+        showRemoveButton: Boolean = false
+    ) {
+        val tagView = layoutInflater.inflate(R.layout.item_tag, container, false)
+        val tvTagName = tagView.findViewById<TextView>(R.id.tv_tag_name)
+        val btnRemoveTag = tagView.findViewById<ImageButton>(R.id.btn_remove_tag)
+        val tagContainer = tagView.findViewById<LinearLayout>(R.id.tag_container)
+
+        tvTagName.text = tag.name
+
+        // Set tag color
+        try {
+            val color = android.graphics.Color.parseColor(tag.color)
+            tagContainer.setBackgroundColor(color)
+        } catch (e: IllegalArgumentException) {
+            // Fallback to default color
+            tagContainer.setBackgroundColor(android.graphics.Color.parseColor("#2196F3"))
+        }
+
+        if (showRemoveButton) {
+            btnRemoveTag.visibility = View.VISIBLE
+            btnRemoveTag.setOnClickListener {
+                removeTagFromContainer(container, tag)
+            }
+        }
+
+        tagView.tag = tag.id
+        container.addView(tagView)
+    }
+
+    private fun removeTagFromContainer(container: com.google.android.flexbox.FlexboxLayout, tag: com.example.notediary.data.Tag) {
+        for (i in 0 until container.childCount) {
+            val child = container.getChildAt(i)
+            if (child.tag == tag.id) {
+                container.removeView(child)
+                break
+            }
+        }
+    }
+
+    private fun updateTagsDisplay() {
+        tagsContainer.removeAllViews()
+        selectedTags.forEach { tag ->
+            addTagToContainer(tagsContainer, tag, true)
+        }
     }
 
 

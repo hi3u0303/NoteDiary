@@ -103,8 +103,8 @@ class NoteAdapter(
             setCategoryIcon(note.category)
             setCategoryBackground(note.category)
 
-            val dateFormat = SimpleDateFormat("MM/dd/yyyy", Locale.getDefault())
-            dateTextView.text = dateFormat.format(note.updatedAt)
+            val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
+            dateTextView.text = timeFormat.format(note.createdAt)
 
 
 

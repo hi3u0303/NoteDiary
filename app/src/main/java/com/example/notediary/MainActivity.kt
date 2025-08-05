@@ -22,9 +22,9 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.lifecycle.ViewModelProvider
-import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import com.example.notediary.adapter.NoteAdapter
 import com.example.notediary.data.Note
 import com.example.notediary.ui.ArchiveActivity
@@ -278,9 +278,12 @@ class MainActivity : AppCompatActivity() {
         btnViewList.setBackgroundResource(R.drawable.view_switch_inactive)
         btnViewList.setImageResource(R.drawable.ic_view_list)
 
-        // Switch RecyclerView to grid layout
-        recyclerView.layoutManager = GridLayoutManager(this, 2)
+        // Switch RecyclerView to staggered grid layout
+        recyclerView.layoutManager = StaggeredGridLayoutManager(2, StaggeredGridLayoutManager.VERTICAL)
         noteAdapter.setViewType(NoteAdapter.VIEW_TYPE_GRID)
+
+        // Update isGridView state
+        isGridView = true
     }
 
     private fun switchToListView() {
@@ -293,6 +296,9 @@ class MainActivity : AppCompatActivity() {
         // Switch RecyclerView to linear layout
         recyclerView.layoutManager = LinearLayoutManager(this)
         noteAdapter.setViewType(NoteAdapter.VIEW_TYPE_LIST)
+
+        // Update isGridView state
+        isGridView = false
     }
 
     private fun setupFilterButtons() {
@@ -547,7 +553,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateRecyclerViewLayout() {
         recyclerView.layoutManager = if (isGridView) {
-            GridLayoutManager(this, 2)
+            StaggeredGridLayoutManager(2, StaggeredGridLayoutManager.VERTICAL)
         } else {
             LinearLayoutManager(this)
         }

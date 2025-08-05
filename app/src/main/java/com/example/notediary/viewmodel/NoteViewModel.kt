@@ -84,7 +84,36 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
             repository.insertNote(note)
         }
     }
-    
+
+    suspend fun insertNoteAndGetId(
+        title: String,
+        content: String,
+        category: String = "General",
+        isFavorite: Boolean = false,
+        priority: Priority = Priority.MEDIUM,
+        audioPath: String? = null,
+        reminderDateTime: Date? = null,
+        componentsData: String? = null,
+        themeId: Int = 0,
+        customCreationDate: Date? = null
+    ): Long {
+        val currentDate = customCreationDate ?: Date()
+        val note = Note(
+            title = title,
+            content = content,
+            createdAt = currentDate,
+            updatedAt = currentDate,
+            category = category,
+            isFavorite = isFavorite,
+            priority = priority,
+            audioPath = audioPath,
+            reminderDateTime = reminderDateTime,
+            componentsData = componentsData,
+            themeId = themeId
+        )
+        return repository.insertNote(note)
+    }
+
     fun updateNote(note: Note) {
         viewModelScope.launch {
             val updatedNote = note.copy(updatedAt = Date())
