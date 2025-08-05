@@ -80,7 +80,10 @@ class ChecklistComponentViewHolder(itemView: View) : RecyclerView.ViewHolder(ite
             hint = "Enter item"
             setText(item.text)
             background = null
-            setPadding(16, 8, 16, 8)
+            setPadding(8, 8, 8, 8)
+            textSize = 14f
+            setTextColor(itemView.context.getColor(android.R.color.black))
+            setHintTextColor(itemView.context.getColor(android.R.color.darker_gray))
             
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}

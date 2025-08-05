@@ -13,8 +13,10 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.notediary.R
 import com.example.notediary.data.Note
+import com.example.notediary.data.NoteComponent
 import com.example.notediary.data.Priority
 import com.example.notediary.data.ThemeManager
+import com.example.notediary.utils.ComponentsSerializer
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -27,7 +29,7 @@ interface OnNoteClickListener {
 class NoteAdapter(
     private val onNoteClick: (Note) -> Unit,
     private val onFavoriteClick: (Note) -> Unit,
-    private val onDeleteClick: (Note) -> Unit
+    private val onNoteLongClick: (Note) -> Unit
 ) : ListAdapter<Note, NoteAdapter.NoteViewHolder>(NoteDiffCallback()) {
 
     companion object {
@@ -65,49 +67,46 @@ class NoteAdapter(
         private val contentTextView: TextView = itemView.findViewById(R.id.tv_note_content)
         private val dateTextView: TextView = itemView.findViewById(R.id.tv_note_date)
         private val categoryTextView: TextView = itemView.findViewById(R.id.tv_note_category)
-        private val priorityTextView: TextView? = itemView.findViewById(R.id.tv_note_priority)
+
         private val tagTextView: TextView? = itemView.findViewById(R.id.tv_note_tag)
         private val audioIndicator: ImageView = itemView.findViewById(R.id.iv_audio_indicator)
+        private val drawingIndicator: ImageView? = itemView.findViewById(R.id.iv_drawing_indicator)
+        private val checklistIndicator: ImageView? = itemView.findViewById(R.id.iv_checklist_indicator)
+        private val iconDisplay: TextView? = itemView.findViewById(R.id.tv_icon_display)
         private val reminderIndicator: ImageView? = itemView.findViewById(R.id.iv_reminder_indicator)
+        private val pinIndicator: ImageView? = itemView.findViewById(R.id.iv_pin_indicator)
         private val favoriteButton: ImageButton = itemView.findViewById(R.id.btn_favorite)
-        private val deleteButton: ImageButton? = itemView.findViewById(R.id.btn_delete)
         private val noteImageView: ImageView? = itemView.findViewById(R.id.iv_note_image)
+        private val categoryIconView: ImageView? = itemView.findViewById(R.id.iv_category_icon)
 
         fun bind(note: Note) {
             titleTextView.text = note.title
 
-            // Set content based on note type
+            // Set content based on note type and view type
             val noteType = determineNoteType(note)
-            contentTextView.text = when (noteType) {
-                "picture" -> "📷 Picture attached"
-                "drawing" -> "🎨 Drawing attached"
-                "record" -> "🎤 Audio recording"
-                "checklist" -> {
-                    val lines = note.content.split("\n")
-                    val itemCount = lines.size
-                    val checkedCount = lines.count { it.startsWith("☑") }
-                    "$checkedCount/$itemCount items completed"
-                }
-                "icon" -> note.content // Show the emoji
-                else -> note.content // Regular text
+
+            // Always show content text for all note types
+            contentTextView.visibility = View.VISIBLE
+
+            // Get the actual text content to display
+            val displayText = getDisplayTextForNote(note, noteType)
+            contentTextView.text = displayText
+
+            // Set max lines based on view type
+            if (itemViewType == VIEW_TYPE_GRID) {
+                contentTextView.maxLines = 2
+            } else {
+                contentTextView.maxLines = 3
             }
 
             categoryTextView.text = note.category
+            setCategoryIcon(note.category)
+            setCategoryBackground(note.category)
 
             val dateFormat = SimpleDateFormat("MM/dd/yyyy", Locale.getDefault())
             dateTextView.text = dateFormat.format(note.updatedAt)
 
-            // Set priority (only for grid view)
-            priorityTextView?.let {
-                it.text = note.priority.displayName.uppercase()
-                val priorityColor = when (note.priority) {
-                    Priority.LOW -> ContextCompat.getColor(itemView.context, android.R.color.holo_green_dark)
-                    Priority.MEDIUM -> ContextCompat.getColor(itemView.context, android.R.color.holo_orange_dark)
-                    Priority.HIGH -> ContextCompat.getColor(itemView.context, android.R.color.holo_red_dark)
-                    Priority.URGENT -> ContextCompat.getColor(itemView.context, android.R.color.holo_red_light)
-                }
-                it.setBackgroundColor(priorityColor)
-            }
+
 
             // Set tag (only for list view)
             tagTextView?.text = "#Tag..."
@@ -124,126 +123,336 @@ class NoteAdapter(
                 else R.drawable.ic_favorite_border
             )
 
+            // Set pin indicator
+            pinIndicator?.let { indicator ->
+                indicator.visibility = if (note.isPinned) View.VISIBLE else View.GONE
+                indicator.isSelected = note.isPinned
+            }
+
             // Apply theme background
             applyThemeBackground(note)
+
+            // Apply pinned note styling
+            if (note.isPinned) {
+                // Add subtle highlight for pinned notes
+                itemView.alpha = 1.0f
+                itemView.elevation = 4f
+            } else {
+                itemView.alpha = 1.0f
+                itemView.elevation = 2f
+            }
 
             // Set note image based on note type
             setNoteImage(note)
 
             // Set click listeners
             itemView.setOnClickListener { onNoteClick(note) }
+            itemView.setOnLongClickListener {
+                onNoteLongClick(note)
+                true
+            }
             favoriteButton.setOnClickListener { onFavoriteClick(note) }
-            deleteButton?.setOnClickListener { onDeleteClick(note) }
         }
 
         private fun setNoteTypeIndicators(note: Note) {
-            // Determine note type based on content and audioPath
+            // Hide all indicators first
+            audioIndicator.visibility = View.GONE
+            drawingIndicator?.visibility = View.GONE
+            checklistIndicator?.visibility = View.GONE
+            iconDisplay?.visibility = View.GONE
+
+            // Check for all component types in the note and show corresponding indicators
+            note.componentsData?.let { componentsJson ->
+                try {
+                    val components = ComponentsSerializer.jsonToComponents(componentsJson)
+
+                    // Check for each component type and show corresponding indicator
+                    components.forEach { component ->
+                        when (component) {
+                            is NoteComponent.RecordComponent -> {
+                                audioIndicator.visibility = View.VISIBLE
+                            }
+                            is NoteComponent.DrawingComponent -> {
+                                drawingIndicator?.visibility = View.VISIBLE
+                            }
+                            is NoteComponent.ChecklistComponent -> {
+                                checklistIndicator?.visibility = View.VISIBLE
+                            }
+                            is NoteComponent.IconComponent -> {
+                                iconDisplay?.let { display ->
+                                    display.visibility = View.VISIBLE
+                                    display.text = component.emoji.takeIf { it.isNotBlank() } ?: "😊"
+                                }
+                            }
+                            else -> {
+                                // PictureComponent is handled by setNoteImage method
+                                // TextComponent and ThemeComponent don't need indicators
+                            }
+                        }
+                    }
+                } catch (e: Exception) {
+                    // Fallback to old logic if components parsing fails
+                    setNoteTypeIndicatorsFallback(note)
+                }
+            } ?: run {
+                // Fallback to old logic if no components data
+                setNoteTypeIndicatorsFallback(note)
+            }
+        }
+
+        private fun setNoteTypeIndicatorsFallback(note: Note) {
+            // Fallback logic for backward compatibility
             val noteType = determineNoteType(note)
 
-            // Set audio indicator based on note type
             when (noteType) {
                 "record" -> {
                     audioIndicator.visibility = View.VISIBLE
-                    audioIndicator.setImageResource(R.drawable.ic_mic)
                 }
                 "drawing" -> {
-                    audioIndicator.visibility = View.VISIBLE
-                    audioIndicator.setImageResource(R.drawable.ic_draw)
-                }
-                "picture" -> {
-                    audioIndicator.visibility = View.VISIBLE
-                    audioIndicator.setImageResource(R.drawable.ic_camera)
+                    drawingIndicator?.visibility = View.VISIBLE
                 }
                 "checklist" -> {
-                    audioIndicator.visibility = View.VISIBLE
-                    audioIndicator.setImageResource(R.drawable.ic_checklist)
+                    checklistIndicator?.visibility = View.VISIBLE
                 }
                 "icon" -> {
-                    audioIndicator.visibility = View.VISIBLE
-                    audioIndicator.setImageResource(R.drawable.ic_emoji)
+                    iconDisplay?.let { display ->
+                        display.visibility = View.VISIBLE
+                        val iconText = getIconFromNote(note)
+                        display.text = iconText
+                    }
                 }
-                else -> {
-                    audioIndicator.visibility = View.VISIBLE
-                    audioIndicator.setImageResource(R.drawable.ic_text)
+                // Picture and text don't need special indicators in fallback
+            }
+        }
+
+        private fun getEarliestVisualComponent(note: Note): Pair<String, Any?>? {
+            // Try to get components and find the earliest visual component
+            note.componentsData?.let { componentsJson ->
+                try {
+                    val components = ComponentsSerializer.jsonToComponents(componentsJson)
+
+                    // Filter visual components (picture, drawing, icon) and sort by timestamp
+                    val visualComponents = components.mapNotNull { component ->
+                        when (component) {
+                            is NoteComponent.PictureComponent -> {
+                                component.imagePath?.let { path ->
+                                    Triple("picture", path, component.timestamp)
+                                }
+                            }
+                            is NoteComponent.DrawingComponent -> {
+                                component.drawingPath?.let { path ->
+                                    Triple("drawing", path, component.timestamp)
+                                }
+                            }
+                            is NoteComponent.IconComponent -> {
+                                if (component.emoji.isNotBlank()) {
+                                    Triple("icon", component.emoji, component.timestamp)
+                                } else null
+                            }
+                            else -> null
+                        }
+                    }.sortedBy { it.third } // Sort by timestamp (earliest first)
+
+                    // Return the earliest visual component
+                    return visualComponents.firstOrNull()?.let { (type, data, _) ->
+                        Pair(type, data)
+                    }
+                } catch (e: Exception) {
+                    // Fall through to fallback logic
                 }
+            }
+
+            // Fallback logic for backward compatibility
+            return getVisualComponentFallback(note)
+        }
+
+        private fun getVisualComponentFallback(note: Note): Pair<String, Any?>? {
+            val noteType = determineNoteType(note)
+            return when (noteType) {
+                "picture" -> {
+                    val imagePath = getImagePathFromNote(note)
+                    if (imagePath != null) Pair("picture", imagePath) else null
+                }
+                "drawing" -> {
+                    val drawingPath = getDrawingPathFromNote(note)
+                    if (drawingPath != null) Pair("drawing", drawingPath) else null
+                }
+                "icon" -> {
+                    val iconText = getIconFromNote(note)
+                    Pair("icon", iconText)
+                }
+                else -> null
+            }
+        }
+
+        private fun getIconFromNote(note: Note): String {
+            // Try to get icon from components first
+            note.componentsData?.let { componentsJson ->
+                try {
+                    val components = ComponentsSerializer.jsonToComponents(componentsJson)
+                    val iconComponent = components.find { it is NoteComponent.IconComponent } as? NoteComponent.IconComponent
+                    iconComponent?.let { component ->
+                        // Return the emoji from the component
+                        return component.emoji.takeIf { it.isNotBlank() } ?: "😊"
+                    }
+                } catch (e: Exception) {
+                    // Fall through to content-based detection
+                }
+            }
+
+            // Fallback to content if it looks like an emoji
+            return if (note.content.length <= 2 && note.content.matches(Regex("[\uD83C-\uDBFF\uDC00-\uDFFF]+"))) {
+                note.content
+            } else {
+                "😊" // Default emoji if can't determine
             }
         }
 
         private fun setNoteImage(note: Note) {
             noteImageView?.let { imageView ->
-                val noteType = determineNoteType(note)
+                // Try to get the earliest visual component (picture, drawing, or icon)
+                val earliestVisualComponent = getEarliestVisualComponent(note)
 
-                when (noteType) {
+                when (earliestVisualComponent?.first) {
                     "picture" -> {
-                        // Load actual image from file path
-                        note.audioPath?.let { imagePath ->
-                            if (File(imagePath).exists()) {
-                                try {
-                                    val bitmap = BitmapFactory.decodeFile(imagePath)
-                                    imageView.setImageBitmap(bitmap)
-                                    imageView.scaleType = ImageView.ScaleType.CENTER_CROP
-                                    imageView.visibility = View.VISIBLE
-                                } catch (e: Exception) {
-                                    imageView.setImageResource(R.drawable.ic_image_placeholder)
-                                    imageView.visibility = View.VISIBLE
-                                }
-                            } else {
-                                imageView.setImageResource(R.drawable.ic_image_placeholder)
+                        val imagePath = earliestVisualComponent.second as? String
+                        if (imagePath != null && File(imagePath).exists()) {
+                            try {
+                                val bitmap = BitmapFactory.decodeFile(imagePath)
+                                imageView.setImageBitmap(bitmap)
+                                imageView.scaleType = ImageView.ScaleType.CENTER_CROP
                                 imageView.visibility = View.VISIBLE
+
+                                // Add rounded corners
+                                imageView.clipToOutline = true
+                                imageView.background = ContextCompat.getDrawable(imageView.context, R.drawable.rounded_image_background)
+                            } catch (e: Exception) {
+                                imageView.visibility = View.GONE
                             }
-                        } ?: run {
-                            imageView.setImageResource(R.drawable.ic_image_placeholder)
-                            imageView.visibility = View.VISIBLE
+                        } else {
+                            imageView.visibility = View.GONE
                         }
                     }
                     "drawing" -> {
-                        // Load actual drawing from file path
-                        note.audioPath?.let { drawingPath ->
-                            if (File(drawingPath).exists()) {
-                                try {
-                                    val bitmap = BitmapFactory.decodeFile(drawingPath)
-                                    imageView.setImageBitmap(bitmap)
-                                    imageView.scaleType = ImageView.ScaleType.CENTER_CROP
-                                    imageView.visibility = View.VISIBLE
-                                } catch (e: Exception) {
-                                    imageView.setImageResource(R.drawable.ic_draw)
-                                    imageView.visibility = View.VISIBLE
-                                }
-                            } else {
-                                imageView.setImageResource(R.drawable.ic_draw)
+                        val drawingPath = earliestVisualComponent.second as? String
+                        if (drawingPath != null && File(drawingPath).exists()) {
+                            try {
+                                val bitmap = BitmapFactory.decodeFile(drawingPath)
+                                imageView.setImageBitmap(bitmap)
+                                imageView.scaleType = ImageView.ScaleType.CENTER_CROP
                                 imageView.visibility = View.VISIBLE
+
+                                // Add rounded corners
+                                imageView.clipToOutline = true
+                                imageView.background = ContextCompat.getDrawable(imageView.context, R.drawable.rounded_image_background)
+                            } catch (e: Exception) {
+                                imageView.visibility = View.GONE
                             }
-                        } ?: run {
-                            imageView.setImageResource(R.drawable.ic_draw)
-                            imageView.visibility = View.VISIBLE
+                        } else {
+                            imageView.visibility = View.GONE
                         }
                     }
                     "icon" -> {
-                        // Show the emoji icon as image
-                        if (note.content.length <= 2) { // Likely an emoji
-                            imageView.visibility = View.GONE // Hide image view for emoji notes
-                        } else {
-                            imageView.setImageResource(R.drawable.ic_emoji)
-                            imageView.visibility = View.VISIBLE
-                        }
-                    }
-                    "record" -> {
-                        imageView.setImageResource(R.drawable.ic_mic)
-                        imageView.visibility = View.VISIBLE
-                    }
-                    "checklist" -> {
-                        imageView.setImageResource(R.drawable.ic_checklist)
-                        imageView.visibility = View.VISIBLE
+                        // For icon, we could show a large version of the emoji
+                        // But for now, hide image view as emoji is shown in iconDisplay
+                        imageView.visibility = View.GONE
                     }
                     else -> {
-                        // Text note - hide image view
+                        // No visual component or other types
                         imageView.visibility = View.GONE
                     }
                 }
             }
         }
 
+        private fun setCategoryIcon(category: String) {
+            categoryIconView?.let { iconView ->
+                val iconRes = when (category.lowercase()) {
+                    "work" -> R.drawable.ic_work
+                    "personal" -> R.drawable.ic_personal
+                    "finance" -> R.drawable.ic_finance
+                    "health" -> R.drawable.ic_health
+                    "fitness" -> R.drawable.ic_fitness
+                    "learn" -> R.drawable.ic_learn
+                    "project" -> R.drawable.ic_project
+                    "shopping" -> R.drawable.ic_shopping
+                    "reminder" -> R.drawable.ic_reminder
+                    else -> R.drawable.ic_other
+                }
+                iconView.setImageResource(iconRes)
+            }
+        }
+
+        private fun setCategoryBackground(category: String) {
+            // Find the category container (LinearLayout containing icon and text)
+            val categoryContainer = categoryIconView?.parent as? android.view.ViewGroup
+            categoryContainer?.let { container ->
+                val backgroundRes = when (category.lowercase()) {
+                    "work" -> R.drawable.category_work_background
+                    "personal" -> R.drawable.category_personal_background
+                    "finance" -> R.drawable.category_finance_background
+                    "health" -> R.drawable.category_health_background
+                    "fitness" -> R.drawable.category_fitness_background
+                    "learn" -> R.drawable.category_learn_background
+                    "project" -> R.drawable.category_project_background
+                    "shopping" -> R.drawable.category_shopping_background
+                    "reminder" -> R.drawable.category_reminder_background
+                    else -> R.drawable.category_other_background
+                }
+                container.setBackgroundResource(backgroundRes)
+            }
+        }
+
+        private fun getDisplayTextForNote(note: Note, noteType: String): String {
+            // First try to get text content from components (new system)
+            note.componentsData?.let { componentsJson ->
+                try {
+                    val components = ComponentsSerializer.jsonToComponents(componentsJson)
+                    val textComponent = components.find { it is NoteComponent.TextComponent } as? NoteComponent.TextComponent
+                    textComponent?.content?.takeIf { it.isNotBlank() }?.let { return it }
+
+                    // If no text component but has checklist, show checklist content
+                    val checklistComponent = components.find { it is NoteComponent.ChecklistComponent } as? NoteComponent.ChecklistComponent
+                    checklistComponent?.let { return note.content }
+
+                } catch (e: Exception) {
+                    // Fall through to fallback logic
+                }
+            }
+
+            // Fallback logic
+            return when (noteType) {
+                "checklist" -> {
+                    // For checklist, show the actual checklist content
+                    note.content
+                }
+                else -> {
+                    // For all other notes, show content or default text
+                    note.content.takeIf { it.isNotBlank() }
+                        ?: "Lorem ipsum dolor sit amet consectetur. Sollicitudin enim risus ut vestibulum morbi tellus sit ac. Fames auctor quisque et aliquam maecenas sed at v..."
+                }
+            }
+        }
+
         private fun determineNoteType(note: Note): String {
+            // First check if note has components data (new system)
+            note.componentsData?.let { componentsJson ->
+                try {
+                    val components = ComponentsSerializer.jsonToComponents(componentsJson)
+                    // Check for specific component types
+                    when {
+                        components.any { it is NoteComponent.PictureComponent } -> return "picture"
+                        components.any { it is NoteComponent.DrawingComponent } -> return "drawing"
+                        components.any { it is NoteComponent.RecordComponent } -> return "record"
+                        components.any { it is NoteComponent.ChecklistComponent } -> return "checklist"
+                        components.any { it is NoteComponent.IconComponent } -> return "icon"
+                    }
+                } catch (e: Exception) {
+                    // Fall through to content-based detection if components parsing fails
+                }
+            }
+
+            // Fallback to content-based detection (backward compatibility)
             return when {
                 note.content == "📷 Picture" -> "picture"
                 note.content == "🎨 Drawing" -> "drawing"
@@ -291,5 +500,40 @@ class NoteAdapter(
         override fun areContentsTheSame(oldItem: Note, newItem: Note): Boolean {
             return oldItem == newItem
         }
+    }
+
+    // Helper methods to get file paths from note components
+    private fun getImagePathFromNote(note: Note): String? {
+        // First try to get from components data (new system)
+        note.componentsData?.let { componentsJson ->
+            try {
+                val components = ComponentsSerializer.jsonToComponents(componentsJson)
+                val pictureComponent = components.find { it is NoteComponent.PictureComponent }
+                    as? NoteComponent.PictureComponent
+                pictureComponent?.imagePath?.let { return it }
+            } catch (e: Exception) {
+                // Fall through to audioPath if components parsing fails
+            }
+        }
+
+        // Fallback to audioPath for backward compatibility
+        return note.audioPath
+    }
+
+    private fun getDrawingPathFromNote(note: Note): String? {
+        // First try to get from components data (new system)
+        note.componentsData?.let { componentsJson ->
+            try {
+                val components = ComponentsSerializer.jsonToComponents(componentsJson)
+                val drawingComponent = components.find { it is NoteComponent.DrawingComponent }
+                    as? NoteComponent.DrawingComponent
+                drawingComponent?.drawingPath?.let { return it }
+            } catch (e: Exception) {
+                // Fall through to audioPath if components parsing fails
+            }
+        }
+
+        // Fallback to audioPath for backward compatibility (for old drawing notes)
+        return if (note.content == "🎨 Drawing") note.audioPath else null
     }
 }

@@ -70,9 +70,9 @@ class ArchiveTest {
         val currentDate = Date()
         
         val notes = listOf(
-            Note(1, "Note 1", "Content 1", currentDate, currentDate, "Test", false, false, Priority.LOW),
-            Note(2, "Note 2", "Content 2", currentDate, currentDate, "Test", true, false, Priority.MEDIUM),
-            Note(3, "Note 3", "Content 3", currentDate, currentDate, "Test", false, true, Priority.HIGH)
+            Note(1, "Note 1", "Content 1", currentDate, currentDate, "Test", false, false, false, false, null, Priority.LOW),
+            Note(2, "Note 2", "Content 2", currentDate, currentDate, "Test", true, false, false, false, null, Priority.MEDIUM),
+            Note(3, "Note 3", "Content 3", currentDate, currentDate, "Test", false, true, true, false, null, Priority.HIGH)
         )
         
         // Filter archived notes

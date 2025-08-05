@@ -94,6 +94,7 @@
         android:textSize="14sp"
         android:background="@drawable/apply_theme_button_background"
         android:textColor="@android:color/white"
+        android:shadowRadius="20"
         android:enabled="false" />
 
 </LinearLayout>

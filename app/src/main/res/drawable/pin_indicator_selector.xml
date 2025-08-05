@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    
+    <!-- Selected/Pinned state -->
+    <item android:state_selected="true">
+        <vector
+            android:width="16dp"
+            android:height="16dp"
+            android:viewportWidth="24"
+            android:viewportHeight="24">
+            
+            <!-- Glow effect -->
+            <path
+                android:fillColor="#33FF9800"
+                android:pathData="M17,13V5h1V3H6v2h1v8l-2,2v2h5.2v6h1.6v-6H20v-2L17,13z" />
+            
+            <!-- Pin body -->
+            <path
+                android:fillColor="#FF9800"
+                android:pathData="M16,12V4h1V2H7v2h1v8l-2,2v2h5.2v6h1.6v-6H18v-2L16,12z" />
+            
+            <!-- Pin head highlight -->
+            <path
+                android:fillColor="#FFB74D"
+                android:pathData="M16,4h1V2H7v2h1v1h8V4z" />
+            
+            <!-- Pin point -->
+            <path
+                android:fillColor="#F57C00"
+                android:pathData="M11.4,16h1.2v6h-1.2V16z" />
+            
+            <!-- Shine effect -->
+            <path
+                android:fillColor="#FFFFFF"
+                android:fillAlpha="0.4"
+                android:pathData="M8,3h2v1H8V3z" />
+                
+        </vector>
+    </item>
+    
+    <!-- Default state -->
+    <item>
+        <vector
+            android:width="16dp"
+            android:height="16dp"
+            android:viewportWidth="24"
+            android:viewportHeight="24">
+            
+            <!-- Pin body -->
+            <path
+                android:fillColor="#FF9800"
+                android:pathData="M16,12V4h1V2H7v2h1v8l-2,2v2h5.2v6h1.6v-6H18v-2L16,12z" />
+            
+            <!-- Pin head -->
+            <path
+                android:fillColor="#FFB74D"
+                android:pathData="M16,4h1V2H7v2h1v1h8V4z" />
+            
+            <!-- Pin point -->
+            <path
+                android:fillColor="#F57C00"
+                android:pathData="M11.4,16h1.2v6h-1.2V16z" />
+                
+        </vector>
+    </item>
+    
+</selector>

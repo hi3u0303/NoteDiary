@@ -3,6 +3,8 @@ package com.example.notediary
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.MenuItem
 import android.view.View
 import android.widget.Button
@@ -12,6 +14,7 @@ import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.ActionBarDrawerToggle
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import android.widget.EditText
 import androidx.appcompat.widget.Toolbar
@@ -29,8 +32,9 @@ import com.example.notediary.ui.CalendarActivity
 import com.example.notediary.ui.RecycleBinActivity
 import com.example.notediary.ui.ReminderActivity
 import com.example.notediary.viewmodel.NoteViewModel
+import com.example.notediary.viewmodel.CategoryViewModel
 import com.google.android.material.floatingactionbutton.FloatingActionButton
-import com.google.android.material.navigation.NavigationView
+import android.view.inputmethod.InputMethodManager
 
 class MainActivity : AppCompatActivity() {
 
@@ -52,8 +56,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnFilterPersonal: Button
     private lateinit var btnFilterOther: Button
     private lateinit var btnBookmark: ImageButton
+    private lateinit var categoryButtonsContainer: LinearLayout
+
+    // Keep track of dynamic category buttons
+    private val dynamicCategoryButtons = mutableMapOf<String, Button>()
 
     private lateinit var noteViewModel: NoteViewModel
+    private lateinit var categoryViewModel: CategoryViewModel
     private lateinit var noteAdapter: NoteAdapter
 
     private var isGridView = true // true = grid view, false = list view
@@ -103,6 +112,11 @@ class MainActivity : AppCompatActivity() {
             btnFilterPersonal = findViewById(R.id.btn_filter_personal) ?: throw IllegalStateException("btn_filter_personal not found")
             btnFilterOther = findViewById(R.id.btn_filter_other) ?: throw IllegalStateException("btn_filter_other not found")
             btnBookmark = findViewById(R.id.btn_bookmark) ?: throw IllegalStateException("btn_bookmark not found")
+
+            // Category buttons container - find the LinearLayout inside HorizontalScrollView
+            val horizontalScrollView = findViewById<android.widget.HorizontalScrollView>(R.id.horizontal_scroll_view)
+            categoryButtonsContainer = horizontalScrollView?.findViewById(R.id.category_buttons_container)
+                ?: throw IllegalStateException("category_buttons_container not found")
         } catch (e: Exception) {
             android.util.Log.e("MainActivity", "Error in setupViews: ${e.message}")
             throw e
@@ -170,7 +184,7 @@ class MainActivity : AppCompatActivity() {
         noteAdapter = NoteAdapter(
             onNoteClick = { note -> onNoteClick(note) },
             onFavoriteClick = { note -> onFavoriteClick(note) },
-            onDeleteClick = { note -> onDeleteClick(note) }
+            onNoteLongClick = { note -> onNoteLongClick(note) }
         )
 
         recyclerView.adapter = noteAdapter
@@ -227,10 +241,16 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupViewModel() {
         noteViewModel = ViewModelProvider(this)[NoteViewModel::class.java]
+        categoryViewModel = ViewModelProvider(this)[CategoryViewModel::class.java]
 
         noteViewModel.searchResults.observe(this) { notes ->
             noteAdapter.submitList(notes)
             updateEmptyState(notes.isEmpty())
+        }
+
+        // Observe categories to keep the list updated and add new buttons
+        categoryViewModel.allCategories.observe(this) { categories ->
+            updateCategoryButtons(categories)
         }
     }
 
@@ -304,21 +324,25 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setActiveFilter(activeButton: Button?) {
-        // List of all filter buttons
-        val filterButtons = listOf(
+        // List of all static filter buttons
+        val staticFilterButtons = listOf(
             btnFilterAll, btnFilterWork, btnFilterPersonal, btnFilterOther
         )
 
-        // Reset all buttons to inactive using overridden theme colors
-        filterButtons.forEach { button ->
-            // Set inactive background (background_color = #EEEEEE)
+        // Reset all static buttons to inactive
+        staticFilterButtons.forEach { button ->
+            button.setBackgroundResource(R.drawable.bg_filter_inactive)
+            button.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+        }
+
+        // Reset all dynamic buttons to inactive
+        dynamicCategoryButtons.values.forEach { button ->
             button.setBackgroundResource(R.drawable.bg_filter_inactive)
             button.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
         }
 
         // Set active button if provided
         activeButton?.let {
-            // Set active background (primary_color = #616161)
             it.setBackgroundResource(R.drawable.bg_filter_active)
             it.setTextColor(ContextCompat.getColor(this, R.color.white))
         }
@@ -403,25 +427,122 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showQuickAddCategoryDialog() {
-        val categories = arrayOf("Work", "Personal", "Finance", "Health", "Fitness", "Learn", "Project", "Shopping", "Reminder", "Other")
+        val editText = EditText(this).apply {
+            hint = "Enter new category name"
+            setPadding(32, 32, 32, 32)
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
+            setHintTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
+        }
 
-        val builder = androidx.appcompat.app.AlertDialog.Builder(this)
-        builder.setTitle("Quick Add Note")
-        builder.setMessage("Select a category for your new note:")
+        val builder = AlertDialog.Builder(this)
+        builder.setTitle("Quick Add Category")
+        builder.setMessage("Create a new category:")
+        builder.setView(editText)
 
-        builder.setItems(categories) { _, which ->
-            val selectedCategory = categories[which]
-            addNoteWithCategory(selectedCategory)
+        builder.setPositiveButton("Add") { _, _ ->
+            val categoryName = editText.text.toString().trim()
+            if (categoryName.isNotEmpty()) {
+                addNewCategory(categoryName)
+            } else {
+                Toast.makeText(this, "Please enter a category name", Toast.LENGTH_SHORT).show()
+            }
         }
 
         builder.setNegativeButton("Cancel", null)
-        builder.show()
+
+        val dialog = builder.show()
+
+        // Show keyboard automatically
+        editText.requestFocus()
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.showSoftInput(editText, InputMethodManager.SHOW_IMPLICIT)
     }
 
-    private fun addNoteWithCategory(category: String) {
-        val intent = Intent(this, com.example.notediary.AddNoteActivity::class.java)
-        intent.putExtra("PRESET_CATEGORY", category)
-        startActivityForResult(intent, ADD_NOTE_REQUEST_CODE)
+    private fun addNewCategory(categoryName: String) {
+        // Check if category already exists by getting current value
+        val currentCategories = categoryViewModel.allCategories.value
+        val existingCategory = currentCategories?.find { it.name.equals(categoryName, ignoreCase = true) }
+
+        if (existingCategory != null) {
+            Toast.makeText(this, "Category '$categoryName' already exists", Toast.LENGTH_SHORT).show()
+        } else {
+            // Add new category
+            categoryViewModel.insertCategory(categoryName)
+            Toast.makeText(this, "Category '$categoryName' added successfully", Toast.LENGTH_SHORT).show()
+
+            // Switch to the new category filter after a short delay to ensure the button is created
+            Handler(Looper.getMainLooper()).postDelayed({
+                dynamicCategoryButtons[categoryName]?.let { button ->
+                    setActiveFilter(button)
+                    filterNotesByCategory(categoryName)
+                }
+            }, 100) // Small delay to ensure the button is created
+        }
+    }
+
+    private fun updateCategoryButtons(categories: List<com.example.notediary.data.Category>) {
+        // Get list of default categories that should always be present
+        val defaultCategories = listOf("Work", "Personal", "Other")
+
+        // Find new categories that don't have buttons yet
+        val newCategories = categories.filter { category ->
+            !defaultCategories.contains(category.name) &&
+            !dynamicCategoryButtons.containsKey(category.name)
+        }
+
+        // Add buttons for new categories
+        newCategories.forEach { category ->
+            createCategoryButton(category.name)
+        }
+
+        // Remove buttons for categories that no longer exist
+        val existingCategoryNames = categories.map { it.name }
+        val buttonsToRemove = dynamicCategoryButtons.keys.filter { categoryName ->
+            !existingCategoryNames.contains(categoryName)
+        }
+
+        buttonsToRemove.forEach { categoryName ->
+            dynamicCategoryButtons[categoryName]?.let { button ->
+                categoryButtonsContainer.removeView(button)
+                dynamicCategoryButtons.remove(categoryName)
+            }
+        }
+    }
+
+    private fun createCategoryButton(categoryName: String) {
+        val button = androidx.appcompat.widget.AppCompatButton(this).apply {
+            id = View.generateViewId()
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                resources.getDimensionPixelSize(R.dimen.category_button_height) // 32dp
+            ).apply {
+                marginEnd = resources.getDimensionPixelSize(R.dimen.category_button_margin) // 8dp
+            }
+
+            text = categoryName
+            textSize = 10f
+            minWidth = 0
+            setPadding(
+                resources.getDimensionPixelSize(R.dimen.category_button_padding_horizontal), // 16dp
+                0,
+                resources.getDimensionPixelSize(R.dimen.category_button_padding_horizontal), // 16dp
+                0
+            )
+
+            // Set inactive style initially
+            setBackgroundResource(R.drawable.bg_filter_inactive)
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
+
+            // Set click listener
+            setOnClickListener {
+                setActiveFilter(this)
+                filterNotesByCategory(categoryName)
+            }
+        }
+
+        // Add to container and track it
+        categoryButtonsContainer.addView(button)
+        dynamicCategoryButtons[categoryName] = button
     }
 
     private fun updateRecyclerViewLayout() {
@@ -492,10 +613,63 @@ class MainActivity : AppCompatActivity() {
         ).show()
     }
 
-    private fun onDeleteClick(note: Note) {
-        noteViewModel.moveToRecycleBin(note.id)
-        Toast.makeText(this, "Note moved to recycle bin", Toast.LENGTH_SHORT).show()
+    private fun onNoteLongClick(note: Note) {
+        showNoteContextMenu(note)
     }
+
+    private fun showNoteContextMenu(note: Note) {
+        // Use AlertDialog with custom layout for better UX
+        val options = arrayOf(
+            "Edit",
+            if (note.isPinned) "Unpin" else "Pin",
+            if (note.isFavorite) "Remove from favorites" else "Add to favorites",
+            "Archive",
+            "Delete"
+        )
+
+        val builder = AlertDialog.Builder(this)
+        builder.setTitle(note.title)
+        builder.setItems(options) { _, which ->
+            when (which) {
+                0 -> { // Edit
+                    onNoteClick(note)
+                }
+                1 -> { // Pin/Unpin
+                    noteViewModel.togglePin(note)
+                    Toast.makeText(
+                        this,
+                        if (note.isPinned) "Note unpinned" else "Note pinned",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                2 -> { // Favorite/Unfavorite
+                    onFavoriteClick(note)
+                }
+                3 -> { // Archive
+                    noteViewModel.updateNoteArchiveStatus(note.id, true)
+                    Toast.makeText(this, "Note archived", Toast.LENGTH_SHORT).show()
+                }
+                4 -> { // Delete
+                    showDeleteConfirmationDialog(note)
+                }
+            }
+        }
+        builder.show()
+    }
+
+    private fun showDeleteConfirmationDialog(note: Note) {
+        AlertDialog.Builder(this)
+            .setTitle("Delete Note")
+            .setMessage("Are you sure you want to delete \"${note.title}\"?")
+            .setPositiveButton("Delete") { _, _ ->
+                noteViewModel.deleteNote(note)
+                Toast.makeText(this, "Note deleted", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+
 
     private fun onNavigationItemSelected(itemId: String) {
         when (itemId) {

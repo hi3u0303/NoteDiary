@@ -5,7 +5,12 @@
         android:id="@+id/menu_edit"
         android:icon="@drawable/ic_edit"
         android:title="Edit" />
-    
+
+    <item
+        android:id="@+id/menu_pin"
+        android:icon="@drawable/ic_pin_accent"
+        android:title="Pin" />
+
     <item
         android:id="@+id/menu_favorite"
         android:icon="@drawable/ic_favorite_border"

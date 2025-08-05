@@ -175,6 +175,7 @@
 
                         <!-- Scrollable Filter Tabs -->
                         <HorizontalScrollView
+                            android:id="@+id/horizontal_scroll_view"
                             android:layout_width="275dp"
                             android:layout_height="wrap_content"
                             android:layout_marginEnd="8dp"
@@ -185,6 +186,7 @@
                             android:scrollbars="none">
 
                             <LinearLayout
+                                android:id="@+id/category_buttons_container"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:orientation="horizontal"

@@ -37,10 +37,10 @@ class IconComponentViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView
         if (component.emoji.isNotEmpty()) {
             tvIcon.text = component.emoji
             tvIcon.visibility = View.VISIBLE
-            btnSelectIcon.text = "😊 Change Icon"
+            btnSelectIcon.text = "Change Icon"
         } else {
             tvIcon.visibility = View.GONE
-            btnSelectIcon.text = "😊 Select Icon"
+            btnSelectIcon.text = "Select Icon"
         }
     }
 }

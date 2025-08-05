@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -35,6 +36,8 @@ import com.example.notediary.data.NoteComponent
 import com.example.notediary.data.Priority
 import com.example.notediary.utils.ComponentsSerializer
 import com.example.notediary.viewmodel.NoteViewModel
+import com.example.notediary.viewmodel.CategoryViewModel
+import com.example.notediary.ui.dialogs.RecordingBottomSheetDialogFragment
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -52,6 +55,7 @@ class AddNoteActivity : AppCompatActivity() {
     private lateinit var categoryTag: LinearLayout
     private lateinit var ivCategoryIcon: ImageView
     private lateinit var tvCategory: TextView
+    private lateinit var ivNoteImagePreview: ImageView
     private lateinit var btnRemoveCategory: ImageButton
     private lateinit var btnBookmark: ImageButton
     private lateinit var etTitle: EditText
@@ -89,6 +93,7 @@ class AddNoteActivity : AppCompatActivity() {
     }
 
     private lateinit var noteViewModel: NoteViewModel
+    private lateinit var categoryViewModel: CategoryViewModel
     
 
 
@@ -117,6 +122,7 @@ class AddNoteActivity : AppCompatActivity() {
             btnRemoveCategory = findViewById(R.id.btn_remove_category) ?: throw IllegalStateException("btn_remove_category not found")
             btnBookmark = findViewById(R.id.btn_bookmark) ?: throw IllegalStateException("btn_bookmark not found")
             etTitle = findViewById(R.id.et_title) ?: throw IllegalStateException("et_title not found")
+            ivNoteImagePreview = findViewById(R.id.iv_note_image_preview) ?: throw IllegalStateException("iv_note_image_preview not found")
             fabActions = findViewById(R.id.fab_actions) ?: throw IllegalStateException("fab_actions not found")
             rvComponents = findViewById(R.id.rv_components) ?: throw IllegalStateException("rv_components not found")
         } catch (e: Exception) {
@@ -208,9 +214,19 @@ class AddNoteActivity : AppCompatActivity() {
     }
 
     private fun addRecordComponent() {
-        val recordComponent = NoteComponent.RecordComponent()
-        noteComponents.add(recordComponent)
-        componentAdapter.submitList(noteComponents.toList())
+        val recordingDialog = RecordingBottomSheetDialogFragment.newInstance(
+            object : RecordingBottomSheetDialogFragment.RecordingCallback {
+                override fun onRecordingCompleted(recordComponent: NoteComponent.RecordComponent) {
+                    noteComponents.add(recordComponent)
+                    componentAdapter.submitList(noteComponents.toList())
+                }
+
+                override fun onRecordingCancelled() {
+                    // Do nothing, user cancelled recording
+                }
+            }
+        )
+        recordingDialog.show(supportFragmentManager, "RecordingDialog")
     }
 
     private fun addDrawingComponent() {
@@ -243,14 +259,10 @@ class AddNoteActivity : AppCompatActivity() {
         componentAdapter.submitList(noteComponents.toList())
     }
 
+    // Recording is now handled by RecordingBottomSheetDialogFragment
     private fun handleRecordAction(recordComponent: NoteComponent.RecordComponent, action: String) {
-        when (action) {
-            "start" -> startRecording(recordComponent)
-            "stop" -> stopRecording(recordComponent)
-            "new" -> startNewRecording(recordComponent)
-            "play" -> playRecording(recordComponent)
-            "pause" -> pausePlayback()
-        }
+        // This method is kept for compatibility with existing RecordComponent items
+        // but new recordings should use the BottomSheetDialogFragment
     }
 
     private fun handleDrawingAction(drawingComponent: NoteComponent.DrawingComponent) {
@@ -486,7 +498,7 @@ class AddNoteActivity : AppCompatActivity() {
 
         popupView.findViewById<LinearLayout>(R.id.category_add_new).setOnClickListener {
             popupWindow.dismiss()
-            showAddNewCategoryDialog()
+            showCategoryListDialog()
         }
 
         // Show popup to the right of category tag
@@ -525,20 +537,127 @@ class AddNoteActivity : AppCompatActivity() {
         val editText = EditText(this).apply {
             hint = "Enter category name"
             setPadding(32, 32, 32, 32)
+            setTextColor(ContextCompat.getColor(this@AddNoteActivity, R.color.text_primary))
+            setHintTextColor(ContextCompat.getColor(this@AddNoteActivity, R.color.text_secondary))
         }
 
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Add New Category")
-            .setView(editText)
-            .setPositiveButton("Add") { _, _ ->
-                val categoryName = editText.text.toString().trim()
-                if (categoryName.isNotEmpty()) {
-                    // Use default background for custom categories
-                    setCategoryTag(categoryName, R.drawable.category_other_background)
-                }
+        val builder = androidx.appcompat.app.AlertDialog.Builder(this)
+        builder.setTitle("Add New Category")
+        builder.setView(editText)
+        builder.setPositiveButton("Add") { _, _ ->
+            val categoryName = editText.text.toString().trim()
+            if (categoryName.isNotEmpty()) {
+                addNewCategoryInAddNote(categoryName)
+            } else {
+                Toast.makeText(this, "Please enter a category name", Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+        }
+        builder.setNegativeButton("Cancel", null)
+
+        val dialog = builder.show()
+
+        // Show keyboard automatically
+        editText.requestFocus()
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+        imm.showSoftInput(editText, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+    }
+
+    private fun showCategoryListDialog() {
+        // Create a one-time observer for categories
+        val observer = object : androidx.lifecycle.Observer<List<com.example.notediary.data.Category>> {
+            override fun onChanged(categories: List<com.example.notediary.data.Category>) {
+                // Remove this observer immediately to prevent multiple calls
+                categoryViewModel.allCategories.removeObserver(this)
+
+                if (categories.isEmpty()) {
+                    // If no categories, show add new dialog directly
+                    showAddNewCategoryDialog()
+                    return
+                }
+
+                // Create custom dialog with category list
+                showCategorySelectionDialog(categories)
+            }
+        }
+
+        // Observe categories with the one-time observer
+        categoryViewModel.allCategories.observe(this, observer)
+    }
+
+    private fun showCategorySelectionDialog(categories: List<com.example.notediary.data.Category>) {
+        // Sort categories: default categories first, then custom categories alphabetically
+        val defaultCategories = listOf("Work", "Personal", "Other")
+        val sortedCategories = mutableListOf<String>()
+
+        // Add default categories first (if they exist)
+        defaultCategories.forEach { defaultCat ->
+            categories.find { it.name == defaultCat }?.let {
+                sortedCategories.add(it.name)
+            }
+        }
+
+        // Add remaining categories alphabetically
+        val remainingCategories = categories
+            .filter { !defaultCategories.contains(it.name) }
+            .sortedBy { it.name }
+            .map { it.name }
+
+        sortedCategories.addAll(remainingCategories)
+
+        // Add "Add New Category" option at the end
+        sortedCategories.add("+ Add New Category")
+
+        val builder = androidx.appcompat.app.AlertDialog.Builder(this)
+        builder.setTitle("Select Category")
+        builder.setItems(sortedCategories.toTypedArray()) { _, which ->
+            if (which == sortedCategories.size - 1) {
+                // Last item is "Add New Category"
+                showAddNewCategoryDialog()
+            } else {
+                // Selected existing category
+                val selectedCategory = sortedCategories[which]
+                setCategoryWithBackground(selectedCategory)
+            }
+        }
+        builder.setNegativeButton("Cancel", null)
+        builder.show()
+    }
+
+    private fun setCategoryWithBackground(categoryName: String) {
+        // Set appropriate background based on category
+        val backgroundResource = when (categoryName) {
+            "Work" -> R.drawable.category_work_background
+            "Personal" -> R.drawable.category_personal_background
+            "Finance" -> R.drawable.category_finance_background
+            "Health" -> R.drawable.category_health_background
+            "Fitness" -> R.drawable.category_fitness_background
+            "Learn" -> R.drawable.category_learn_background
+            "Project" -> R.drawable.category_project_background
+            "Shopping" -> R.drawable.category_shopping_background
+            "Reminder" -> R.drawable.category_reminder_background
+            "Other" -> R.drawable.category_other_background
+            else -> R.drawable.category_other_background // Default for custom categories
+        }
+        setCategoryTag(categoryName, backgroundResource)
+    }
+
+    private fun addNewCategoryInAddNote(categoryName: String) {
+        // Check if category already exists
+        val currentCategories = categoryViewModel.allCategories.value
+        val existingCategory = currentCategories?.find { it.name.equals(categoryName, ignoreCase = true) }
+
+        if (existingCategory != null) {
+            Toast.makeText(this, "Category '$categoryName' already exists", Toast.LENGTH_SHORT).show()
+            // Still set the category tag even if it exists
+            setCategoryWithBackground(categoryName)
+        } else {
+            // Add new category to database
+            categoryViewModel.insertCategory(categoryName)
+            Toast.makeText(this, "Category '$categoryName' added successfully", Toast.LENGTH_SHORT).show()
+
+            // Set the category tag for this note
+            setCategoryWithBackground(categoryName)
+        }
     }
 
     private fun showNoteOptionsPopup() {
@@ -790,6 +909,7 @@ class AddNoteActivity : AppCompatActivity() {
                 if (resultCode == Activity.RESULT_OK && currentPictureComponent != null) {
                     currentPictureComponent!!.imagePath = currentPhotoPath
                     componentAdapter.notifyDataSetChanged()
+                    updateImagePreview(currentPhotoPath)
                 }
             }
             REQUEST_IMAGE_GALLERY -> {
@@ -800,6 +920,7 @@ class AddNoteActivity : AppCompatActivity() {
                         if (imagePath != null) {
                             currentPictureComponent!!.imagePath = imagePath
                             componentAdapter.notifyDataSetChanged()
+                            updateImagePreview(imagePath)
                         }
                     }
                 }
@@ -807,7 +928,19 @@ class AddNoteActivity : AppCompatActivity() {
         }
     }
 
-
+    private fun updateImagePreview(imagePath: String?) {
+        if (imagePath != null && File(imagePath).exists()) {
+            try {
+                val bitmap = BitmapFactory.decodeFile(imagePath)
+                ivNoteImagePreview.setImageBitmap(bitmap)
+                ivNoteImagePreview.visibility = View.VISIBLE
+            } catch (e: Exception) {
+                ivNoteImagePreview.visibility = View.GONE
+            }
+        } else {
+            ivNoteImagePreview.visibility = View.GONE
+        }
+    }
 
     private fun showIconSelectionDialog() {
         val dialogView = layoutInflater.inflate(R.layout.dialog_icon_selection, null)
@@ -993,6 +1126,12 @@ class AddNoteActivity : AppCompatActivity() {
 
     private fun setupViewModel() {
         noteViewModel = ViewModelProvider(this)[NoteViewModel::class.java]
+        categoryViewModel = ViewModelProvider(this)[CategoryViewModel::class.java]
+
+        // Observe categories to ensure they are loaded
+        categoryViewModel.allCategories.observe(this) { categories ->
+            // Categories are loaded and available for use
+        }
     }
 
     private fun setupRecyclerView() {
@@ -1117,6 +1256,17 @@ class AddNoteActivity : AppCompatActivity() {
 
         componentAdapter.submitList(noteComponents.toList())
 
+        // Check if note has picture and show preview
+        val pictureComponent = noteComponents.find { it is NoteComponent.PictureComponent } as? NoteComponent.PictureComponent
+        if (pictureComponent != null && !pictureComponent.imagePath.isNullOrEmpty()) {
+            updateImagePreview(pictureComponent.imagePath)
+        } else {
+            // Check if note has audioPath (for backward compatibility with old picture notes)
+            if (note.content == "📷 Picture" && !note.audioPath.isNullOrEmpty()) {
+                updateImagePreview(note.audioPath)
+            }
+        }
+
         // Apply theme from note
         currentThemeId = note.themeId
         applyThemeToActivity(note.themeId)
@@ -1173,17 +1323,17 @@ class AddNoteActivity : AppCompatActivity() {
                     }
                     is NoteComponent.RecordComponent -> {
                         if (component.audioPath != null) {
-                            appendLine("🎤 Audio Recording")
+                            appendLine("🎤")
                         }
                     }
                     is NoteComponent.DrawingComponent -> {
                         if (component.drawingPath != null) {
-                            appendLine("🎨 Drawing")
+                            appendLine("🎨")
                         }
                     }
                     is NoteComponent.PictureComponent -> {
                         if (component.imagePath != null) {
-                            appendLine("📷 Picture")
+                            appendLine("📷")
                         }
                     }
                     is NoteComponent.IconComponent -> {

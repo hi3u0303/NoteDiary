@@ -1,0 +1,16 @@
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+
+<!--    &lt;!&ndash; Màu nền &ndash;&gt;-->
+<!--    <solid android:color="#FFFFFF" />-->
+
+    <!-- Bo chỉ 2 góc trên -->
+    <corners
+        android:topLeftRadius="30dp"
+        android:topRightRadius="30dp"
+        android:bottomLeftRadius="0dp"
+        android:bottomRightRadius="0dp" />
+
+
+
+</shape>

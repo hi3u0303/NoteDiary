@@ -10,11 +10,11 @@ import com.example.notediary.R
 import com.example.notediary.data.NoteComponent
 
 class TextComponentViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-    
+
     private val etContent: EditText = itemView.findViewById(R.id.et_content)
     private val btnDelete: ImageButton = itemView.findViewById(R.id.btn_delete)
-    
-    private var textWatcher: TextWatcher? = null
+
+    private var contentTextWatcher: TextWatcher? = null
     
     fun bind(
         component: NoteComponent.TextComponent,
@@ -22,13 +22,13 @@ class TextComponentViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView
         onComponentDeleted: (NoteComponent) -> Unit
     ) {
         // Remove previous text watcher
-        textWatcher?.let { etContent.removeTextChangedListener(it) }
-        
+        contentTextWatcher?.let { etContent.removeTextChangedListener(it) }
+
         // Set content
         etContent.setText(component.content)
-        
-        // Create new text watcher
-        textWatcher = object : TextWatcher {
+
+        // Create new content text watcher
+        contentTextWatcher = object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
@@ -36,11 +36,11 @@ class TextComponentViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView
                 onComponentChanged(component)
             }
         }
-        
+
         // Add text watcher
-        etContent.addTextChangedListener(textWatcher)
-        
-        // Delete button
+        etContent.addTextChangedListener(contentTextWatcher)
+
+        // Delete button (hidden but kept for compatibility)
         btnDelete.setOnClickListener {
             onComponentDeleted(component)
         }

@@ -14,6 +14,7 @@ data class Note(
     val updatedAt: Date,
     val category: String = "General",
     val isFavorite: Boolean = false,
+    val isPinned: Boolean = false,
     val isArchived: Boolean = false,
     val isDeleted: Boolean = false,
     val deletedAt: Long? = null,

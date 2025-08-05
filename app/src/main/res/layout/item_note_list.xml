@@ -49,24 +49,76 @@
                 android:src="@drawable/ic_favorite_border"
                 android:contentDescription="Toggle favorite" />
 
-            <ImageButton
-                android:id="@+id/btn_delete"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_marginStart="8dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:src="@drawable/ic_delete"
-                android:contentDescription="Delete note" />
-
         </LinearLayout>
 
-        <!-- Content with image -->
+        <!-- Main content area with icons and image -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:layout_marginBottom="12dp">
 
+            <!-- Left side: Icons and content section -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginEnd="12dp">
+
+                <!-- Audio/Record icon (largest) -->
+                <ImageView
+                    android:id="@+id/iv_audio_indicator"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:src="@drawable/ic_mic"
+                    android:contentDescription="Has audio recording"
+                    android:background="@drawable/circle_background_blue"
+                    android:padding="6dp"
+                    android:layout_marginEnd="8dp"
+                    android:visibility="gone"
+                    app:tint="@android:color/white" />
+
+                <!-- Drawing icon (medium) -->
+                <ImageView
+                    android:id="@+id/iv_drawing_indicator"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:src="@drawable/ic_draw"
+                    android:contentDescription="Has drawing"
+                    android:background="@drawable/circle_background_purple"
+                    android:padding="5dp"
+                    android:layout_marginEnd="8dp"
+                    android:visibility="gone"
+                    app:tint="@android:color/white" />
+
+                <!-- Checklist icon -->
+                <ImageView
+                    android:id="@+id/iv_checklist_indicator"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@drawable/ic_checklist"
+                    android:contentDescription="Has checklist"
+                    android:background="@drawable/circle_background_green"
+                    android:padding="4dp"
+                    android:layout_marginEnd="8dp"
+                    android:visibility="gone"
+                    app:tint="@android:color/white" />
+
+                <!-- Icon/Emoji display (shows actual emoji/icon) -->
+                <TextView
+                    android:id="@+id/tv_icon_display"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:gravity="center"
+                    android:textSize="16sp"
+                    android:layout_marginEnd="8dp"
+                    android:visibility="gone"
+                    android:background="@drawable/circle_background_orange" />
+
+            </LinearLayout>
+
+            <!-- Center: Note content text -->
             <TextView
                 android:id="@+id/tv_note_content"
                 android:layout_width="0dp"
@@ -79,52 +131,34 @@
                 android:maxLines="3"
                 android:ellipsize="end" />
 
+            <!-- Right side: Picture/Image (largest) -->
             <ImageView
                 android:id="@+id/iv_note_image"
-                android:layout_width="80dp"
-                android:layout_height="80dp"
+                android:layout_width="70dp"
+                android:layout_height="70dp"
                 android:scaleType="centerCrop"
                 android:background="#E0E0E0"
-                android:contentDescription="Note image" />
+                android:contentDescription="Note image"
+                android:visibility="gone"
+                app:cornerRadius="8dp" />
 
         </LinearLayout>
 
-        <!-- Footer with audio, tag, date and category -->
+        <!-- Footer with tag, date and category -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical">
 
-            <!-- Audio icon -->
-            <ImageView
-                android:id="@+id/iv_audio_indicator"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:src="@drawable/ic_mic"
-                android:tint="#4285F4"
-                android:contentDescription="Has audio recording" />
-
             <!-- Tag -->
             <TextView
                 android:id="@+id/tv_note_tag"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
                 android:text="#Tag..."
                 android:textSize="12sp"
                 android:textColor="#4285F4"
-                android:textStyle="bold" />
-
-            <!-- Priority -->
-            <TextView
-                android:id="@+id/tv_note_priority"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:text="Medium"
-                android:textSize="12sp"
-                android:textColor="#FF9800"
                 android:textStyle="bold" />
 
             <!-- Spacer -->
@@ -143,19 +177,43 @@
                 android:textColor="#999999"
                 android:layout_marginEnd="8dp" />
 
-            <!-- Category -->
-            <TextView
-                android:id="@+id/tv_note_category"
+            <!-- Category with icon -->
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Work"
-                android:textSize="12sp"
-                android:textColor="#FFFFFF"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
                 android:background="@drawable/work_category_background"
                 android:paddingHorizontal="12dp"
-                android:paddingVertical="4dp" />
+                android:paddingVertical="4dp">
+
+                <ImageView
+                    android:id="@+id/iv_category_icon"
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:src="@drawable/ic_work"
+                    android:tint="@android:color/white"
+                    android:layout_marginEnd="4dp" />
+
+                <TextView
+                    android:id="@+id/tv_note_category"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Work"
+                    android:textSize="12sp"
+                    android:textColor="#FFFFFF"
+                    android:textStyle="bold" />
+
+            </LinearLayout>
 
         </LinearLayout>
+
+        <!-- Hidden pin indicator for compatibility -->
+        <ImageView
+            android:id="@+id/iv_pin_indicator"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
 
     </LinearLayout>
 

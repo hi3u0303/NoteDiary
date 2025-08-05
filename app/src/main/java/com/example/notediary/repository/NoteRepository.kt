@@ -37,6 +37,9 @@ class NoteRepository(private val noteDao: NoteDao) {
     suspend fun updateNoteArchiveStatus(noteId: Long, isArchived: Boolean) =
         noteDao.updateNoteArchiveStatus(noteId, isArchived)
 
+    suspend fun updateNotePinStatus(noteId: Long, isPinned: Boolean) =
+        noteDao.updateNotePinStatus(noteId, isPinned)
+
     fun getDeletedNotes(): LiveData<List<Note>> {
         return noteDao.getDeletedNotes()
     }

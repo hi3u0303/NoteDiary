@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="16dp"
+            android:height="16dp"
+            android:viewportWidth="24"
+            android:viewportHeight="24">
+
+            <group android:name="pin_group">
+                <!-- Pin body -->
+                <path
+                    android:name="pin_body"
+                    android:fillColor="#FF9800"
+                    android:pathData="M16,12V4h1V2H7v2h1v8l-2,2v2h5.2v6h1.6v-6H18v-2L16,12z" />
+
+                <!-- Pin head -->
+                <path
+                    android:name="pin_head"
+                    android:fillColor="#FFB74D"
+                    android:pathData="M16,4h1V2H7v2h1v1h8V4z" />
+
+                <!-- Pin point -->
+                <path
+                    android:name="pin_point"
+                    android:fillColor="#F57C00"
+                    android:pathData="M11.4,16h1.2v6h-1.2V16z" />
+            </group>
+
+        </vector>
+    </aapt:attr>
+
+    <target android:name="pin_group">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="200"
+                    android:propertyName="scaleX"
+                    android:valueFrom="0.8"
+                    android:valueTo="1.0"
+                    android:interpolator="@android:interpolator/overshoot" />
+                <objectAnimator
+                    android:duration="200"
+                    android:propertyName="scaleY"
+                    android:valueFrom="0.8"
+                    android:valueTo="1.0"
+                    android:interpolator="@android:interpolator/overshoot" />
+            </set>
+        </aapt:attr>
+    </target>
+
+</animated-vector>

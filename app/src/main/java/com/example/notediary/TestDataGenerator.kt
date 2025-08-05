@@ -10,7 +10,20 @@ object TestDataGenerator {
         val notes = mutableListOf<Note>()
         val currentTime = System.currentTimeMillis()
 
-        // 1. Simple Text Note with Theme 1
+        // 1. Picture Note
+        notes.add(Note(
+            title = "Coffee & Flowers",
+            content = "📷 Picture",
+            category = "Personal",
+            isFavorite = false,
+            priority = Priority.LOW,
+            createdAt = Date(currentTime - 86400000),
+            updatedAt = Date(currentTime - 86400000),
+            themeId = 0,
+            audioPath = "/storage/emulated/0/Pictures/coffee_flowers.jpg" // Placeholder path
+        ))
+
+        // 2. Work Note with Text
         notes.add(Note(
             title = "Meeting Notes",
             content = "Team meeting discussion points:\n• Project timeline review\n• Budget allocation\n• Resource planning",
@@ -22,7 +35,20 @@ object TestDataGenerator {
             themeId = 1
         ))
 
-        // 2. Simple Text Note with Theme 2
+        // 3. Picture Note - Pool
+        notes.add(Note(
+            title = "Swimming Pool",
+            content = "📷 Picture",
+            category = "Personal",
+            isFavorite = true,
+            priority = Priority.MEDIUM,
+            createdAt = Date(currentTime - 172800000),
+            updatedAt = Date(currentTime - 172800000),
+            themeId = 0,
+            audioPath = "/storage/emulated/0/Pictures/pool.jpg" // Placeholder path
+        ))
+
+        // 4. Shopping List
         notes.add(Note(
             title = "Shopping List",
             content = "• Milk\n• Bread\n• Eggs\n• Apples\n• Chicken",
@@ -34,7 +60,20 @@ object TestDataGenerator {
             themeId = 2
         ))
 
-        // 3. Simple Text Note with Theme 3
+        // 5. Audio Recording Note
+        notes.add(Note(
+            title = "Voice Memo",
+            content = "🎤 Audio Recording",
+            category = "Work",
+            isFavorite = false,
+            priority = Priority.MEDIUM,
+            createdAt = Date(currentTime - 259200000),
+            updatedAt = Date(currentTime - 259200000),
+            themeId = 0,
+            audioPath = "/storage/emulated/0/Recordings/voice_memo.mp3" // Placeholder path
+        ))
+
+        // 6. Project Completed Note
         notes.add(Note(
             title = "Project Completed! 🎉",
             content = "Successfully finished the mobile app project",
@@ -82,11 +121,35 @@ object TestDataGenerator {
             themeId = 6
         ))
 
-        // 7. Book Notes with Theme 7
+        // 7. Finance Note
+        notes.add(Note(
+            title = "Monthly Budget",
+            content = "Budget planning for this month\n\nIncome: $5000\nExpenses:\n• Rent: $1200\n• Food: $400\n• Transport: $200\n• Savings: $1000",
+            category = "Finance",
+            isFavorite = false,
+            priority = Priority.HIGH,
+            createdAt = Date(currentTime - 604800000),
+            updatedAt = Date(currentTime - 604800000),
+            themeId = 4
+        ))
+
+        // 8. Health Note
+        notes.add(Note(
+            title = "Doctor Appointment",
+            content = "Annual checkup scheduled for next week\n\nRemember to bring:\n• Insurance card\n• Previous test results\n• List of medications",
+            category = "Health",
+            isFavorite = true,
+            priority = Priority.HIGH,
+            createdAt = Date(currentTime - 604800000),
+            updatedAt = Date(currentTime - 604800000),
+            themeId = 5
+        ))
+
+        // 9. Learning Note
         notes.add(Note(
             title = "Book Notes - Atomic Habits 📚",
             content = "Important insights and quotes\n\nKey takeaways:\n• 1% better every day\n• Focus on systems, not goals\n• Environment shapes behavior",
-            category = "Learning",
+            category = "Learn",
             isFavorite = true,
             priority = Priority.MEDIUM,
             createdAt = Date(currentTime - 604800000),

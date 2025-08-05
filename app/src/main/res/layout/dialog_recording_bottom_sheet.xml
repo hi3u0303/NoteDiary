@@ -1,0 +1,340 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/bottom_sheet_background"
+    android:padding="24dp">
+
+    <!-- Permission Request UI -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:paddingVertical="32dp">
+
+        <!-- Microphone Icon -->
+        <ImageView
+            android:id="@+id/mic_icon"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:src="@drawable/ic_mic_large"
+            android:tint="@color/primary_blue"
+            android:layout_marginBottom="24dp"
+            android:visibility="gone" />
+
+        <!-- Permission Title -->
+        <TextView
+            android:id="@+id/permission_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Allow Note App Color to record audio?"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="#333333"
+            android:gravity="center"
+            android:layout_marginBottom="8dp"
+            android:visibility="gone" />
+
+        <!-- Permission Message -->
+        <TextView
+            android:id="@+id/permission_message"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="This app needs access to your microphone to record audio notes."
+            android:textSize="14sp"
+            android:textColor="#666666"
+            android:gravity="center"
+            android:layout_marginBottom="32dp"
+            android:visibility="gone" />
+
+        <!-- Permission Buttons -->
+        <Button
+            android:id="@+id/btn_while_using_app"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="While Using the App"
+            android:textColor="@color/primary_blue"
+            android:background="@drawable/permission_button_primary"
+            android:layout_marginBottom="12dp"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btn_only_this_time"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="Only This Time"
+            android:textColor="@color/primary_blue"
+            android:background="@drawable/permission_button_secondary"
+            android:layout_marginBottom="12dp"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btn_dont_allow"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="Don't Allow"
+            android:textColor="#666666"
+            android:background="@drawable/permission_button_tertiary"
+            android:visibility="gone" />
+
+    </LinearLayout>
+
+    <!-- Recording UI Container -->
+    <LinearLayout
+        android:id="@+id/recording_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:visibility="gone">
+
+        <!-- Recording Title -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Recording Audio"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="#333333"
+            android:layout_marginBottom="24dp" />
+
+        <!-- Waveform Visualization -->
+        <LinearLayout
+            android:id="@+id/waveform_view"
+            android:layout_width="match_parent"
+            android:layout_height="80dp"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:layout_marginBottom="24dp"
+            android:visibility="gone">
+
+            <!-- Waveform bars - more bars for better visualization -->
+            <View
+                android:layout_width="3dp"
+                android:layout_height="15dp"
+                android:background="@color/primary_blue"
+                android:layout_marginHorizontal="1dp" />
+            <View
+                android:layout_width="3dp"
+                android:layout_height="25dp"
+                android:background="@color/primary_blue"
+                android:layout_marginHorizontal="1dp" />
+            <View
+                android:layout_width="3dp"
+                android:layout_height="10dp"
+                android:background="@color/primary_blue"
+                android:layout_marginHorizontal="1dp" />
+            <View
+                android:layout_width="3dp"
+                android:layout_height="35dp"
+                android:background="@color/primary_blue"
+                android:layout_marginHorizontal="1dp" />
+            <View
+                android:layout_width="3dp"
+                android:layout_height="20dp"
+                android:background="@color/primary_blue"
+                android:layout_marginHorizontal="1dp" />
+            <View
+                android:layout_width="3dp"
+                android:layout_height="45dp"
+                android:background="@color/primary_blue"
+                android:layout_marginHorizontal="1dp" />
+            <View
+                android:layout_width="3dp"
+                android:layout_height="30dp"
+                android:background="@color/primary_blue"
+                android:layout_marginHorizontal="1dp" />
+            <View
+                android:layout_width="3dp"
+                android:layout_height="55dp"
+                android:background="@color/primary_blue"
+                android:layout_marginHorizontal="1dp" />
+            <View
+                android:layout_width="3dp"
+                android:layout_height="15dp"
+                android:background="@color/primary_blue"
+                android:layout_marginHorizontal="1dp" />
+            <View
+                android:layout_width="3dp"
+                android:layout_height="40dp"
+                android:background="@color/primary_blue"
+                android:layout_marginHorizontal="1dp" />
+            <View
+                android:layout_width="3dp"
+                android:layout_height="25dp"
+                android:background="@color/primary_blue"
+                android:layout_marginHorizontal="1dp" />
+            <View
+                android:layout_width="3dp"
+                android:layout_height="50dp"
+                android:background="@color/primary_blue"
+                android:layout_marginHorizontal="1dp" />
+            <View
+                android:layout_width="3dp"
+                android:layout_height="20dp"
+                android:background="@color/primary_blue"
+                android:layout_marginHorizontal="1dp" />
+            <View
+                android:layout_width="3dp"
+                android:layout_height="35dp"
+                android:background="@color/primary_blue"
+                android:layout_marginHorizontal="1dp" />
+            <View
+                android:layout_width="3dp"
+                android:layout_height="15dp"
+                android:background="@color/primary_blue"
+                android:layout_marginHorizontal="1dp" />
+            <View
+                android:layout_width="3dp"
+                android:layout_height="30dp"
+                android:background="@color/primary_blue"
+                android:layout_marginHorizontal="1dp" />
+            <View
+                android:layout_width="3dp"
+                android:layout_height="45dp"
+                android:background="@color/primary_blue"
+                android:layout_marginHorizontal="1dp" />
+            <View
+                android:layout_width="3dp"
+                android:layout_height="25dp"
+                android:background="@color/primary_blue"
+                android:layout_marginHorizontal="1dp" />
+            <View
+                android:layout_width="3dp"
+                android:layout_height="40dp"
+                android:background="@color/primary_blue"
+                android:layout_marginHorizontal="1dp" />
+            <View
+                android:layout_width="3dp"
+                android:layout_height="20dp"
+                android:background="@color/primary_blue"
+                android:layout_marginHorizontal="1dp" />
+
+        </LinearLayout>
+
+        <!-- Timer Display -->
+        <TextView
+            android:id="@+id/timer_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="00:00"
+            android:textSize="32sp"
+            android:textStyle="bold"
+            android:textColor="#333333"
+            android:layout_marginBottom="32dp" />
+
+        <!-- Control Buttons -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:layout_marginBottom="16dp">
+
+            <!-- Cancel/Delete Button -->
+            <ImageButton
+                android:id="@+id/cancel_button"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:background="@drawable/circle_button_background_red"
+                android:src="@drawable/ic_close"
+                android:tint="@android:color/white"
+                android:layout_marginEnd="32dp"
+                android:contentDescription="Cancel recording"
+                android:elevation="2dp" />
+
+            <!-- Record Button with Label -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center">
+
+                <ImageButton
+                    android:id="@+id/record_button"
+                    android:layout_width="80dp"
+                    android:layout_height="80dp"
+                    android:background="@drawable/circle_button_background_blue"
+                    android:src="@drawable/ic_mic"
+                    android:tint="@android:color/white"
+                    android:contentDescription="Record audio"
+                    android:elevation="4dp" />
+
+                <TextView
+                    android:id="@+id/record_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Record"
+                    android:textSize="12sp"
+                    android:textColor="#666666"
+                    android:layout_marginTop="8dp" />
+
+            </LinearLayout>
+
+            <!-- Confirm Button -->
+            <ImageButton
+                android:id="@+id/confirm_button"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:background="@drawable/circle_button_background_green"
+                android:src="@drawable/ic_check"
+                android:tint="@android:color/white"
+                android:layout_marginStart="32dp"
+                android:contentDescription="Confirm recording"
+                android:visibility="gone"
+                android:elevation="2dp" />
+
+        </LinearLayout>
+
+        <!-- Playback Controls (for recorded audio) -->
+        <LinearLayout
+            android:id="@+id/playback_controls"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:layout_marginBottom="16dp"
+            android:visibility="gone">
+
+            <!-- Play Button -->
+            <ImageButton
+                android:id="@+id/play_button"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/circle_button_background_green"
+                android:src="@drawable/ic_play"
+                android:tint="@android:color/white"
+                android:layout_marginEnd="16dp"
+                android:contentDescription="Play recording" />
+
+            <!-- Delete Button -->
+            <ImageButton
+                android:id="@+id/delete_button"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/circle_button_background_red"
+                android:src="@drawable/ic_delete"
+                android:tint="@android:color/white"
+                android:layout_marginStart="16dp"
+                android:contentDescription="Delete recording" />
+
+        </LinearLayout>
+
+        <!-- Status Text -->
+        <TextView
+            android:id="@+id/status_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Tap to start recording"
+            android:textSize="14sp"
+            android:textColor="#666666"
+            android:gravity="center"
+            android:layout_marginBottom="24dp" />
+
+
+
+    </LinearLayout>
+
+</LinearLayout>

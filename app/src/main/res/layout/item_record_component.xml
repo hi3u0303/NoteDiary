@@ -3,55 +3,177 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="@drawable/modern_record_background"
     android:layout_marginVertical="8dp"
-    android:layout_marginHorizontal="16dp"
-    android:padding="20dp">
+    android:layout_marginHorizontal="16dp">
 
-    <!-- Header with title and delete -->
+    <!-- Recorded Audio Display (giống ảnh) -->
     <LinearLayout
+        android:id="@+id/recorded_audio_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:layout_marginBottom="16dp">
+        android:background="@drawable/recorded_audio_background"
+        android:padding="12dp"
+        android:visibility="gone">
 
-        <ImageView
-            android:layout_width="20dp"
-            android:layout_height="20dp"
-            android:src="@drawable/ic_mic"
-            android:tint="#2196F3"
-            android:layout_marginEnd="8dp" />
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Voice Recording"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:textColor="#333333" />
-
+        <!-- Play Button -->
         <ImageButton
-            android:id="@+id/btn_delete"
+            android:id="@+id/btn_play_recorded"
             android:layout_width="32dp"
             android:layout_height="32dp"
-            android:background="@drawable/circle_light_background"
+            android:background="@drawable/circle_button_background_blue"
+            android:src="@drawable/ic_play"
+            android:tint="@android:color/white"
+            android:contentDescription="Play recording"
+            android:layout_marginEnd="12dp" />
+
+        <!-- Waveform Display -->
+        <LinearLayout
+            android:id="@+id/waveform_display"
+            android:layout_width="0dp"
+            android:layout_height="24dp"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginEnd="12dp">
+
+            <!-- Waveform bars - static display -->
+            <View
+                android:layout_width="2dp"
+                android:layout_height="8dp"
+                android:background="#2196F3"
+                android:layout_marginEnd="1dp" />
+            <View
+                android:layout_width="2dp"
+                android:layout_height="16dp"
+                android:background="#2196F3"
+                android:layout_marginEnd="1dp" />
+            <View
+                android:layout_width="2dp"
+                android:layout_height="6dp"
+                android:background="#2196F3"
+                android:layout_marginEnd="1dp" />
+            <View
+                android:layout_width="2dp"
+                android:layout_height="20dp"
+                android:background="#2196F3"
+                android:layout_marginEnd="1dp" />
+            <View
+                android:layout_width="2dp"
+                android:layout_height="12dp"
+                android:background="#2196F3"
+                android:layout_marginEnd="1dp" />
+            <View
+                android:layout_width="2dp"
+                android:layout_height="18dp"
+                android:background="#2196F3"
+                android:layout_marginEnd="1dp" />
+            <View
+                android:layout_width="2dp"
+                android:layout_height="10dp"
+                android:background="#2196F3"
+                android:layout_marginEnd="1dp" />
+            <View
+                android:layout_width="2dp"
+                android:layout_height="22dp"
+                android:background="#2196F3"
+                android:layout_marginEnd="1dp" />
+            <View
+                android:layout_width="2dp"
+                android:layout_height="14dp"
+                android:background="#2196F3"
+                android:layout_marginEnd="1dp" />
+            <View
+                android:layout_width="2dp"
+                android:layout_height="16dp"
+                android:background="#2196F3"
+                android:layout_marginEnd="1dp" />
+            <View
+                android:layout_width="2dp"
+                android:layout_height="8dp"
+                android:background="#2196F3"
+                android:layout_marginEnd="1dp" />
+            <View
+                android:layout_width="2dp"
+                android:layout_height="18dp"
+                android:background="#2196F3"
+                android:layout_marginEnd="1dp" />
+            <View
+                android:layout_width="2dp"
+                android:layout_height="12dp"
+                android:background="#2196F3"
+                android:layout_marginEnd="1dp" />
+            <View
+                android:layout_width="2dp"
+                android:layout_height="20dp"
+                android:background="#2196F3"
+                android:layout_marginEnd="1dp" />
+            <View
+                android:layout_width="2dp"
+                android:layout_height="10dp"
+                android:background="#2196F3"
+                android:layout_marginEnd="1dp" />
+            <View
+                android:layout_width="2dp"
+                android:layout_height="16dp"
+                android:background="#2196F3"
+                android:layout_marginEnd="1dp" />
+            <View
+                android:layout_width="2dp"
+                android:layout_height="14dp"
+                android:background="#2196F3"
+                android:layout_marginEnd="1dp" />
+            <View
+                android:layout_width="2dp"
+                android:layout_height="18dp"
+                android:background="#2196F3"
+                android:layout_marginEnd="1dp" />
+            <View
+                android:layout_width="2dp"
+                android:layout_height="8dp"
+                android:background="#2196F3"
+                android:layout_marginEnd="1dp" />
+            <View
+                android:layout_width="2dp"
+                android:layout_height="12dp"
+                android:background="#2196F3"
+                android:layout_marginEnd="1dp" />
+
+        </LinearLayout>
+
+        <!-- Duration -->
+        <TextView
+            android:id="@+id/tv_duration"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="01:05"
+            android:textSize="12sp"
+            android:textColor="#666666"
+            android:layout_marginEnd="8dp" />
+
+        <!-- Delete Button -->
+        <ImageButton
+            android:id="@+id/btn_delete_recorded"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:background="@android:color/transparent"
             android:src="@drawable/ic_close"
-            android:tint="#666666"
-            android:contentDescription="Delete"
-            android:visibility="gone" />
+            android:tint="#999999"
+            android:contentDescription="Delete recording" />
 
     </LinearLayout>
 
-    <!-- Main Recording Area -->
+    <!-- Recording Interface (cho trường hợp chưa có audio) -->
     <LinearLayout
+        android:id="@+id/recording_interface"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:gravity="center"
         android:background="@drawable/recording_area_background"
-        android:padding="24dp">
+        android:padding="24dp"
+        android:visibility="visible">
 
         <!-- Status and Timer -->
         <TextView

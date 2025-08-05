@@ -126,6 +126,12 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun togglePin(note: Note) {
+        viewModelScope.launch {
+            repository.updateNotePinStatus(note.id, !note.isPinned)
+        }
+    }
+
     fun setSortType(sortType: String) {
         _sortType.value = sortType
     }

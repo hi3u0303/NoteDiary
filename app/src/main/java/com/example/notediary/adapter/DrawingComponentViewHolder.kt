@@ -42,7 +42,7 @@ class DrawingComponentViewHolder(itemView: View) : RecyclerView.ViewHolder(itemV
                     val bitmap = BitmapFactory.decodeFile(path)
                     ivDrawing.setImageBitmap(bitmap)
                     ivDrawing.visibility = View.VISIBLE
-                    btnDraw.text = "✏️ Edit Drawing"
+                    btnDraw.text = "Edit"
                 } catch (e: Exception) {
                     ivDrawing.visibility = View.GONE
                     btnDraw.text = "✏️ Draw"
