@@ -11,4 +11,12 @@
     <dimen name="category_button_height">32dp</dimen>
     <dimen name="category_button_margin">8dp</dimen>
     <dimen name="category_button_padding_horizontal">16dp</dimen>
+
+    <!-- Bookmark button dimensions -->
+    <dimen name="bookmark_button_size">36dp</dimen>
+    <dimen name="bookmark_button_padding">6dp</dimen>
+    <dimen name="bookmark_button_margin_start">4dp</dimen>
+    <dimen name="bookmark_button_margin_top">2dp</dimen>
+    <dimen name="bookmark_button_corner_radius">18dp</dimen>
+
 </resources>

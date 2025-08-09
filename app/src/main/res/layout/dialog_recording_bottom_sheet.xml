@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -20,9 +21,9 @@
             android:layout_width="80dp"
             android:layout_height="80dp"
             android:src="@drawable/ic_mic_large"
-            android:tint="@color/primary_blue"
             android:layout_marginBottom="24dp"
-            android:visibility="gone" />
+            android:visibility="gone"
+            app:tint="@color/primary_blue" />
 
         <!-- Permission Title -->
         <TextView
@@ -240,10 +241,10 @@
                 android:layout_height="56dp"
                 android:background="@drawable/circle_button_background_red"
                 android:src="@drawable/ic_close"
-                android:tint="@android:color/white"
                 android:layout_marginEnd="32dp"
                 android:contentDescription="Cancel recording"
-                android:elevation="2dp" />
+                android:elevation="2dp"
+                app:tint="@android:color/white" />
 
             <!-- Record Button with Label -->
             <LinearLayout
@@ -258,9 +259,9 @@
                     android:layout_height="80dp"
                     android:background="@drawable/circle_button_background_blue"
                     android:src="@drawable/ic_mic"
-                    android:tint="@android:color/white"
                     android:contentDescription="Record audio"
-                    android:elevation="4dp" />
+                    android:elevation="4dp"
+                    app:tint="@android:color/white" />
 
                 <TextView
                     android:id="@+id/record_label"
@@ -280,11 +281,11 @@
                 android:layout_height="56dp"
                 android:background="@drawable/circle_button_background_green"
                 android:src="@drawable/ic_check"
-                android:tint="@android:color/white"
                 android:layout_marginStart="32dp"
                 android:contentDescription="Confirm recording"
                 android:visibility="gone"
-                android:elevation="2dp" />
+                android:elevation="2dp"
+                app:tint="@android:color/white" />
 
         </LinearLayout>
 
@@ -305,9 +306,9 @@
                 android:layout_height="48dp"
                 android:background="@drawable/circle_button_background_green"
                 android:src="@drawable/ic_play"
-                android:tint="@android:color/white"
                 android:layout_marginEnd="16dp"
-                android:contentDescription="Play recording" />
+                android:contentDescription="Play recording"
+                app:tint="@android:color/holo_green_light" />
 
             <!-- Delete Button -->
             <ImageButton
@@ -316,9 +317,9 @@
                 android:layout_height="48dp"
                 android:background="@drawable/circle_button_background_red"
                 android:src="@drawable/ic_delete"
-                android:tint="@android:color/white"
                 android:layout_marginStart="16dp"
-                android:contentDescription="Delete recording" />
+                android:contentDescription="Delete recording"
+                app:tint="@android:color/white" />
 
         </LinearLayout>
 

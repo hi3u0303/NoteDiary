@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/dialog_background"
+    android:padding="32dp"
+    android:gravity="center">
+
+    <!-- Title -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Recording Audio"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:textColor="#333333"
+        android:layout_marginBottom="8dp" />
+
+    <!-- Timer -->
+    <TextView
+        android:id="@+id/tv_recording_timer"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="00:00"
+        android:textSize="16sp"
+        android:textColor="#666666"
+        android:layout_marginBottom="32dp" />
+
+    <!-- Control Buttons Row -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:layout_marginBottom="24dp">
+
+        <!-- Cancel Button -->
+        <ImageButton
+            android:id="@+id/btn_cancel_recording"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/circle_button_background_transparent"
+            android:src="@drawable/ic_close"
+            android:contentDescription="Cancel recording"
+            android:layout_marginEnd="32dp"
+            app:tint="#FF6B6B" />
+
+        <!-- Record Button -->
+        <FrameLayout
+            android:layout_width="80dp"
+            android:layout_height="80dp">
+
+            <ImageButton
+                android:id="@+id/btn_record_toggle"
+                android:layout_width="80dp"
+                android:layout_height="80dp"
+                android:background="@drawable/circle_button_background_blue"
+                android:src="@drawable/ic_mic"
+                android:contentDescription="Record audio"
+                android:elevation="4dp"
+                app:tint="@android:color/holo_green_light" />
+
+        </FrameLayout>
+
+        <!-- Confirm Button -->
+        <ImageButton
+            android:id="@+id/btn_confirm_recording"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/circle_button_background_transparent"
+            android:src="@drawable/ic_check"
+            android:contentDescription="Confirm recording"
+            android:layout_marginStart="32dp"
+            android:visibility="gone"
+            app:tint="#4CAF50" />
+
+    </LinearLayout>
+
+    <!-- Record Label -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Record"
+        android:textSize="14sp"
+        android:textColor="#666666" />
+
+</LinearLayout>

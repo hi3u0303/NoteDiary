@@ -45,76 +45,26 @@
         android:textColor="#666666"
         android:layout_marginBottom="8dp" />
 
-    <!-- First row of suggestions -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginBottom="8dp">
-
-        <TextView
-            android:id="@+id/chip_all"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:text="All"
-            android:textSize="12sp"
-            android:textColor="#4285F4"
-            android:background="@drawable/suggestion_chip_background"
-            android:gravity="center"
-            android:paddingHorizontal="12dp"
-            android:layout_marginEnd="8dp"
-            android:clickable="true"
-            android:focusable="true" />
-
-        <TextView
-            android:id="@+id/chip_school"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:text="School"
-            android:textSize="12sp"
-            android:textColor="#666666"
-            android:background="@drawable/suggestion_chip_background"
-            android:gravity="center"
-            android:paddingHorizontal="12dp"
-            android:layout_marginEnd="8dp"
-            android:clickable="true"
-            android:focusable="true" />
-
-        <TextView
-            android:id="@+id/chip_home"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:text="Home"
-            android:textSize="12sp"
-            android:textColor="#666666"
-            android:background="@drawable/suggestion_chip_background"
-            android:gravity="center"
-            android:paddingHorizontal="12dp"
-            android:layout_marginEnd="8dp"
-            android:clickable="true"
-            android:focusable="true" />
-
-        <TextView
-            android:id="@+id/chip_test"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:text="Test"
-            android:textSize="12sp"
-            android:textColor="#666666"
-            android:background="@drawable/suggestion_chip_background"
-            android:gravity="center"
-            android:paddingHorizontal="12dp"
-            android:clickable="true"
-            android:focusable="true" />
-
-    </LinearLayout>
-
-    <!-- Second row of suggestions -->
+    <!-- Default category suggestions -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:layout_marginBottom="24dp">
+
+        <TextView
+            android:id="@+id/chip_work"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:text="Work"
+            android:textSize="12sp"
+            android:textColor="#666666"
+            android:background="@drawable/suggestion_chip_background"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:layout_marginEnd="8dp"
+            android:clickable="true"
+            android:focusable="true" />
 
         <TextView
             android:id="@+id/chip_personal"
@@ -131,43 +81,16 @@
             android:focusable="true" />
 
         <TextView
-            android:id="@+id/chip_home2"
+            android:id="@+id/chip_others"
             android:layout_width="wrap_content"
             android:layout_height="32dp"
-            android:text="Home"
+            android:text="Others"
             android:textSize="12sp"
             android:textColor="#666666"
             android:background="@drawable/suggestion_chip_background"
             android:gravity="center"
             android:paddingHorizontal="12dp"
             android:layout_marginEnd="8dp"
-            android:clickable="true"
-            android:focusable="true" />
-
-        <TextView
-            android:id="@+id/chip_school2"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:text="School"
-            android:textSize="12sp"
-            android:textColor="#666666"
-            android:background="@drawable/suggestion_chip_background"
-            android:gravity="center"
-            android:paddingHorizontal="12dp"
-            android:layout_marginEnd="8dp"
-            android:clickable="true"
-            android:focusable="true" />
-
-        <TextView
-            android:id="@+id/chip_class"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:text="class"
-            android:textSize="12sp"
-            android:textColor="#666666"
-            android:background="@drawable/suggestion_chip_background"
-            android:gravity="center"
-            android:paddingHorizontal="12dp"
             android:clickable="true"
             android:focusable="true" />
 

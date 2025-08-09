@@ -44,6 +44,10 @@ class TagViewModel(application: Application) : AndroidViewModel(application) {
     fun getTagsForNote(noteId: Long): LiveData<List<Tag>> {
         return repository.getTagsForNote(noteId)
     }
+
+    suspend fun getTagsForNoteSync(noteId: Long): List<Tag> {
+        return repository.getTagsForNoteSync(noteId)
+    }
     
     fun addTagToNote(noteId: Long, tagId: Long) {
         viewModelScope.launch {

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="60dp"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:clickable="true"
+    android:focusable="true"
+    android:layout_margin="2dp">
+
+    <!-- Day number with circular background -->
+    <FrameLayout
+        android:id="@+id/day_container"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="@drawable/calendar_day_background">
+
+        <TextView
+            android:id="@+id/tv_day_number"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:text="1"
+            android:textSize="16sp"
+            android:textStyle="normal"
+            android:textColor="@color/text_primary"
+            android:gravity="center" />
+
+    </FrameLayout>
+
+    <!-- Note indicator dots -->
+    <LinearLayout
+        android:id="@+id/ll_note_indicators"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="horizontal"
+        android:gravity="center">
+
+        <!-- Up to 3 dots for notes -->
+        <View
+            android:id="@+id/dot_1"
+            android:layout_width="4dp"
+            android:layout_height="4dp"
+            android:layout_margin="1dp"
+            android:background="@drawable/circle_background_blue"
+            android:visibility="gone" />
+
+        <View
+            android:id="@+id/dot_2"
+            android:layout_width="4dp"
+            android:layout_height="4dp"
+            android:layout_margin="1dp"
+            android:background="@drawable/circle_background_green"
+            android:visibility="gone" />
+
+        <View
+            android:id="@+id/dot_3"
+            android:layout_width="4dp"
+            android:layout_height="4dp"
+            android:layout_margin="1dp"
+            android:background="@drawable/circle_background_orange"
+            android:visibility="gone" />
+
+        <!-- Reminder indicator icon -->
+        <ImageView
+            android:id="@+id/icon_reminder"
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:layout_margin="1dp"
+            android:src="@drawable/ic_alarm"
+            android:tint="@color/reminder_color"
+            android:visibility="gone"
+            android:contentDescription="Reminder" />
+
+        <!-- More indicator -->
+        <TextView
+            android:id="@+id/tv_more_indicator"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="+2"
+            android:textSize="8sp"
+            android:textColor="@color/text_secondary"
+            android:visibility="gone"
+            android:layout_marginStart="2dp" />
+
+    </LinearLayout>
+
+</LinearLayout>

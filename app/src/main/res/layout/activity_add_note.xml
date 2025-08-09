@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/root_layout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -97,114 +98,131 @@
                 android:textColor="#666666"
                 android:layout_marginBottom="16dp" />
 
-            <!-- Category and Bookmark Row -->
+            <!-- Category and Tags Row -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
+                android:orientation="vertical"
                 android:layout_marginBottom="16dp">
 
-                <!-- Category Tag -->
+                <!-- First Row: Category and Bookmark -->
                 <LinearLayout
-                    android:id="@+id/category_tag"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/work_category_background"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="8dp"
-                    android:paddingVertical="6dp"
-                    android:clickable="true"
-                    android:focusable="true">
+                    android:layout_marginBottom="8dp">
 
-                    <!-- Category Icon -->
-                    <ImageView
-                        android:id="@+id/iv_category_icon"
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:layout_marginEnd="6dp"
-                        android:src="@drawable/ic_work"
-                        android:contentDescription="Category icon"
-                        app:tint="#FFFFFF" />
-
-                    <TextView
-                        android:id="@+id/tv_category"
+                    <!-- Category Tag -->
+                    <LinearLayout
+                        android:id="@+id/category_tag"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Work"
-                        android:textColor="#FFFFFF"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
+                        android:background="@drawable/work_category_background"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="8dp"
+                        android:paddingVertical="6dp"
+                        android:clickable="true"
+                        android:focusable="true">
 
+                        <!-- Category Icon -->
+                        <ImageView
+                            android:id="@+id/iv_category_icon"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_marginEnd="6dp"
+                            android:src="@drawable/ic_work"
+                            android:contentDescription="Category icon"
+                            app:tint="#FFFFFF" />
+
+                        <TextView
+                            android:id="@+id/tv_category"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Work"
+                            android:textColor="#FFFFFF"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <ImageButton
+                            android:id="@+id/btn_remove_category"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginStart="4dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:src="@drawable/ic_close"
+                            android:contentDescription="Remove category"
+                            app:tint="#FFFFFF" />
+
+                    </LinearLayout>
+
+                    <!-- Spacer -->
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+
+                    <!-- Category Selection Button -->
                     <ImageButton
-                        android:id="@+id/btn_remove_category"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:layout_marginStart="4dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:src="@drawable/ic_close"
-                        android:contentDescription="Remove category"
+                        android:id="@+id/btn_bookmark"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bookmark_background"
+                        android:contentDescription="Select Category"
+                        android:src="@drawable/ic_bookmark" />
+
+                </LinearLayout>
+
+                <!-- Second Row: Tags -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <!-- Empty state hint for tags -->
+                    <TextView
+                        android:id="@+id/tv_tags_hint"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Tap here to add tags"
+                        android:textSize="11sp"
+                        android:textColor="#AAAAAA"
+                        android:textStyle="italic"
+                        android:visibility="visible"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="?attr/selectableItemBackground"
+                        android:padding="8dp" />
+
+                    <!-- Tags Container - will replace hint when tags exist -->
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/tags_recycler_view"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:nestedScrollingEnabled="false"
+                        android:visibility="gone" />
+
+                    <!-- Add Tag Button (Compact) -->
+                    <ImageButton
+                        android:id="@+id/btn_add_tag"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/circle_button_background_green"
+                        android:src="@drawable/ic_add"
+                        android:contentDescription="Add Tag"
                         app:tint="#FFFFFF" />
 
                 </LinearLayout>
 
-                <!-- Spacer -->
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
-
-                <!-- Category Selection Button -->
-                <ImageButton
-                    android:id="@+id/btn_bookmark"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:src="@drawable/ic_bookmark"
-                    android:background="@drawable/bookmark_background"
-                    android:contentDescription="Select Category" />
-
             </LinearLayout>
 
-            <!-- Tags Section -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_marginBottom="16dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Tags:"
-                    android:textSize="14sp"
-                    android:textColor="#666666"
-                    android:layout_marginEnd="8dp" />
-
-                <!-- Tags Container -->
-                <com.google.android.flexbox.FlexboxLayout
-                    android:id="@+id/tags_container"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    app:flexWrap="wrap"
-                    app:alignItems="center"
-                    app:justifyContent="flex_start" />
-
-                <!-- Add Tag Button -->
-                <ImageButton
-                    android:id="@+id/btn_add_tag"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginStart="8dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_add"
-                    android:contentDescription="Add tag"
-                    app:tint="#666666" />
-
-            </LinearLayout>
 
             <!-- Title Input -->
             <EditText

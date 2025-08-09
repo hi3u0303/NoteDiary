@@ -116,26 +116,14 @@ class CategoriesActivity : AppCompatActivity() {
 
     private fun setupSuggestionChips(dialogView: View, etCategoryName: EditText) {
         // First row chips
-        val chipAll = dialogView.findViewById<TextView>(R.id.chip_all)
-        val chipSchool = dialogView.findViewById<TextView>(R.id.chip_school)
-        val chipHome = dialogView.findViewById<TextView>(R.id.chip_home)
-        val chipTest = dialogView.findViewById<TextView>(R.id.chip_test)
-
-        // Second row chips
+        val chipWork = dialogView.findViewById<TextView>(R.id.chip_work)
         val chipPersonal = dialogView.findViewById<TextView>(R.id.chip_personal)
-        val chipHome2 = dialogView.findViewById<TextView>(R.id.chip_home2)
-        val chipSchool2 = dialogView.findViewById<TextView>(R.id.chip_school2)
-        val chipClass = dialogView.findViewById<TextView>(R.id.chip_class)
+        val chipOthers = dialogView.findViewById<TextView>(R.id.chip_others)
 
-        // Set click listeners
-        chipAll.setOnClickListener { etCategoryName.setText("All") }
-        chipSchool.setOnClickListener { etCategoryName.setText("School") }
-        chipHome.setOnClickListener { etCategoryName.setText("Home") }
-        chipTest.setOnClickListener { etCategoryName.setText("Test") }
-        chipPersonal.setOnClickListener { etCategoryName.setText("Personal") }
-        chipHome2.setOnClickListener { etCategoryName.setText("Home") }
-        chipSchool2.setOnClickListener { etCategoryName.setText("School") }
-        chipClass.setOnClickListener { etCategoryName.setText("Class") }
+        // Set click listeners for the 3 default categories
+        chipWork?.setOnClickListener { etCategoryName.setText("Work") }
+        chipPersonal?.setOnClickListener { etCategoryName.setText("Personal") }
+        chipOthers?.setOnClickListener { etCategoryName.setText("Others") }
     }
 
     private fun showCategoryContextMenu(category: Category, anchorView: View) {

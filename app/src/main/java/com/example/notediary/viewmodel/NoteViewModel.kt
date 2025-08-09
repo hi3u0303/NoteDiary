@@ -58,6 +58,7 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
         content: String,
         category: String = "General",
         isFavorite: Boolean = false,
+        isPinned: Boolean = false,
         priority: Priority = Priority.MEDIUM,
         audioPath: String? = null,
         reminderDateTime: Date? = null,
@@ -75,6 +76,7 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
                 updatedAt = currentDate,
                 category = category,
                 isFavorite = isFavorite,
+                isPinned = isPinned,
                 priority = priority,
                 audioPath = audioPath,
                 reminderDateTime = reminderDateTime,
@@ -90,6 +92,7 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
         content: String,
         category: String = "General",
         isFavorite: Boolean = false,
+        isPinned: Boolean = false,
         priority: Priority = Priority.MEDIUM,
         audioPath: String? = null,
         reminderDateTime: Date? = null,
@@ -105,6 +108,7 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
             updatedAt = currentDate,
             category = category,
             isFavorite = isFavorite,
+            isPinned = isPinned,
             priority = priority,
             audioPath = audioPath,
             reminderDateTime = reminderDateTime,
@@ -129,11 +133,9 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
     
     fun toggleFavorite(note: Note) {
         viewModelScope.launch {
-            val updatedNote = note.copy(
-                isFavorite = !note.isFavorite,
-                updatedAt = Date()
-            )
-            repository.updateNote(updatedNote)
+            // The note object already has the updated favorite status from adapter
+            // Use the method that doesn't update updatedAt to preserve position
+            repository.updateNoteFavoriteStatusOnly(note.id, note.isFavorite)
         }
     }
     
@@ -187,11 +189,31 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun cleanupOldDeletedNotes() {
+        viewModelScope.launch {
+            val deletedCount = repository.cleanupOldDeletedNotes()
+            if (deletedCount > 0) {
+                // You can emit this to UI if needed
+                android.util.Log.d("NoteViewModel", "Cleaned up $deletedCount old deleted notes")
+            }
+        }
+    }
+
+    suspend fun getOldDeletedNotesCount(): Int {
+        return repository.getOldDeletedNotes().size
+    }
+
     fun getNotesWithReminders(): LiveData<List<Note>> {
         return repository.getNotesWithReminders()
     }
 
     fun getNotesByReminderDate(date: Long): LiveData<List<Note>> {
         return repository.getNotesByReminderDate(date)
+    }
+
+    fun deleteAllNotes() {
+        viewModelScope.launch {
+            repository.deleteAllNotes()
+        }
     }
 }

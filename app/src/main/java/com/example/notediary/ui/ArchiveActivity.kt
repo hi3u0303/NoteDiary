@@ -18,6 +18,9 @@ import com.example.notediary.ui.adapters.NotesAdapter
 import com.example.notediary.ui.dialogs.SortDialogFragment
 import com.example.notediary.viewmodel.NoteViewModel
 import androidx.lifecycle.ViewModelProvider
+import com.google.android.material.snackbar.Snackbar
+import androidx.core.content.ContextCompat
+import android.widget.Toast
 
 class ArchiveActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
 
@@ -169,19 +172,38 @@ class ArchiveActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
     }
     
     private fun deleteSelectedNotes() {
+        val count = selectedNotes.size
         AlertDialog.Builder(this)
-            .setTitle("Delete Notes")
-            .setMessage("Are you sure you want to permanently delete ${selectedNotes.size} note(s)?")
-            .setPositiveButton("Delete") { _, _ ->
+            .setTitle(R.string.move_to_bin_title)
+            .setMessage(getString(R.string.move_notes_to_bin_message, count))
+            .setIcon(R.drawable.ic_delete)
+            .setPositiveButton(R.string.move_to_bin) { _, _ ->
                 selectedNotes.forEach { note ->
-                    noteViewModel.deleteNote(note)
+                    noteViewModel.moveToRecycleBin(note.id)
                 }
+                showUndoSnackbar(count)
                 exitSelectionMode()
             }
             .setNegativeButton("Cancel", null)
             .show()
     }
-    
+
+    private fun showUndoSnackbar(count: Int) {
+        val message = if (count == 1) {
+            getString(R.string.note_moved_to_bin)
+        } else {
+            getString(R.string.notes_moved_to_bin, count)
+        }
+        Snackbar.make(recyclerViewNotes, message, Snackbar.LENGTH_LONG)
+            .setAction(R.string.undo) {
+                // Note: We can't easily undo multiple notes here since we don't have the note objects anymore
+                // But we can show a message to go to recycle bin to restore
+                Toast.makeText(this, R.string.go_to_recycle_bin_to_restore, Toast.LENGTH_LONG).show()
+            }
+            .setActionTextColor(ContextCompat.getColor(this, R.color.primary_blue))
+            .show()
+    }
+
     override fun onNoteClick(note: Note) {
         if (isSelectionMode) {
             toggleNoteSelection(note)

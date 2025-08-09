@@ -35,4 +35,10 @@
         app:showAsAction="always"
         android:visible="false" />
 
+    <item
+        android:id="@+id/action_empty_recycle_bin"
+        android:title="Empty recycle bin"
+        android:icon="@drawable/ic_delete_sweep"
+        app:showAsAction="never" />
+
 </menu>

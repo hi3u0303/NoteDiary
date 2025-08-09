@@ -13,10 +13,12 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.notediary.R
+import com.example.notediary.adapter.SmallTagsAdapter
 import com.example.notediary.data.Note
 import com.example.notediary.data.NoteComponent
 import com.example.notediary.data.Priority
 import com.example.notediary.data.ThemeManager
+import com.example.notediary.ui.FlowLayoutManager
 import com.example.notediary.utils.ComponentsSerializer
 import java.io.File
 import java.text.SimpleDateFormat
@@ -96,16 +98,42 @@ class NotesAdapter(
     }
 
     inner class NoteViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        private val titleTextView: TextView = itemView.findViewById(R.id.tv_note_title)
-        private val contentTextView: TextView = itemView.findViewById(R.id.tv_note_content)
-        private val dateTextView: TextView = itemView.findViewById(R.id.tv_note_date)
-        private val categoryTextView: TextView = itemView.findViewById(R.id.tv_note_category)
-        private val tagTextView: TextView? = itemView.findViewById(R.id.tv_note_tag)
-        private val audioIndicator: ImageView = itemView.findViewById(R.id.iv_audio_indicator)
+        // Handle different layouts with different IDs
+        private val titleTextView: TextView = when {
+            isCalendarMode -> itemView.findViewById(R.id.textViewTitle)
+            else -> itemView.findViewById(R.id.tv_note_title)
+        }
+        private val contentTextView: TextView = when {
+            isCalendarMode -> itemView.findViewById(R.id.textViewContent)
+            else -> itemView.findViewById(R.id.tv_note_content)
+        }
+        private val dateTextView: TextView = when {
+            isCalendarMode -> itemView.findViewById(R.id.textViewDate)
+            else -> itemView.findViewById(R.id.tv_note_date)
+        }
+        private val categoryTextView: TextView = when {
+            isCalendarMode -> itemView.findViewById(R.id.textViewCategory)
+            else -> itemView.findViewById(R.id.tv_note_category)
+        }
+        private val tagsRecyclerView: RecyclerView? = itemView.findViewById(R.id.rv_note_tags)
+        private val audioIndicator: ImageView? = itemView.findViewById(R.id.iv_audio_indicator)
         private val reminderIndicator: ImageView? = itemView.findViewById(R.id.iv_reminder_indicator)
-        private val favoriteButton: ImageButton = itemView.findViewById(R.id.btn_favorite)
+        private val pinIndicator: ImageView? = itemView.findViewById(R.id.iv_pin_indicator)
+        private val favoriteButton: ImageButton? = itemView.findViewById(R.id.btn_favorite)
+        private val favoriteImageView: ImageView? = itemView.findViewById(R.id.imageViewFavorite)
         private val noteImageView: ImageView? = itemView.findViewById(R.id.iv_note_image)
         private val selectionCheckBox: CheckBox? = itemView.findViewById(R.id.cb_selection)
+
+        // Tags adapter
+        private val smallTagsAdapter = SmallTagsAdapter()
+
+        init {
+            // Setup tags RecyclerView
+            tagsRecyclerView?.let { rv ->
+                rv.adapter = smallTagsAdapter
+                rv.layoutManager = FlowLayoutManager()
+            }
+        }
 
         fun bind(note: Note) {
             titleTextView.text = note.title
@@ -139,8 +167,8 @@ class NotesAdapter(
                 val calendarDateFormat = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
                 itemView.findViewById<TextView>(R.id.textViewDate)?.text = calendarDateFormat.format(note.createdAt)
 
-                // Set category chip
-                itemView.findViewById<TextView>(R.id.textViewCategory)?.text = note.category
+                // Set category chip with # prefix
+                itemView.findViewById<TextView>(R.id.textViewCategory)?.text = "#${note.category}"
 
                 // Set favorite icon
                 itemView.findViewById<ImageView>(R.id.imageViewFavorite)?.visibility =
@@ -160,8 +188,8 @@ class NotesAdapter(
 
 
 
-            // Set tag (only for list view)
-            tagTextView?.text = "#Tag..."
+            // Hide tags RecyclerView for now (no tag loading logic in this adapter)
+            tagsRecyclerView?.visibility = View.GONE
 
             // Set indicators based on note type and content
             setNoteTypeIndicators(note)
@@ -170,10 +198,22 @@ class NotesAdapter(
             reminderIndicator?.visibility = if (note.reminderDateTime != null) View.VISIBLE else View.GONE
 
             // Set favorite icon
-            favoriteButton.setImageResource(
-                if (note.isFavorite) R.drawable.ic_favorite_filled
-                else R.drawable.ic_favorite_border
-            )
+            if (isCalendarMode) {
+                // Calendar mode uses ImageView
+                favoriteImageView?.visibility = if (note.isFavorite) View.VISIBLE else View.GONE
+            } else {
+                // Other modes use ImageButton
+                favoriteButton?.setImageResource(
+                    if (note.isFavorite) R.drawable.ic_favorite_filled
+                    else R.drawable.ic_favorite_border
+                )
+            }
+
+            // Set pin indicator
+            pinIndicator?.let { indicator ->
+                indicator.visibility = if (note.isPinned) View.VISIBLE else View.GONE
+                indicator.isSelected = note.isPinned
+            }
 
             // Apply theme background
             applyThemeBackground(note)
@@ -192,11 +232,23 @@ class NotesAdapter(
                         listener.onNoteClick(note) // This will trigger deselection
                     }
                 }
-                favoriteButton.visibility = View.GONE
+                favoriteButton?.visibility = View.GONE
+                favoriteImageView?.visibility = View.GONE
+
+                // Highlight selected items
+                if (isNoteSelected(note)) {
+                    itemView.setBackgroundColor(ContextCompat.getColor(itemView.context, R.color.selection_highlight))
+                } else {
+                    itemView.setBackgroundColor(ContextCompat.getColor(itemView.context, android.R.color.transparent))
+                }
             } else {
                 selectionCheckBox?.visibility = View.GONE
                 selectionCheckBox?.setOnCheckedChangeListener(null)
-                favoriteButton.visibility = if (isArchiveMode || isRecycleBinMode || isCalendarMode) View.GONE else View.VISIBLE
+                favoriteButton?.visibility = if (isArchiveMode || isRecycleBinMode || isCalendarMode) View.GONE else View.VISIBLE
+                // In calendar mode, favorite is handled by ImageView, not button
+
+                // Reset background when not in selection mode
+                itemView.setBackgroundColor(ContextCompat.getColor(itemView.context, android.R.color.transparent))
             }
 
             // Set click listeners
@@ -214,13 +266,15 @@ class NotesAdapter(
             val noteType = determineNoteType(note)
 
             // Only show audio indicator for audio notes (mic icon)
-            when (noteType) {
-                "record" -> {
-                    audioIndicator.visibility = View.VISIBLE
-                    audioIndicator.setImageResource(R.drawable.ic_mic)
-                }
-                else -> {
-                    audioIndicator.visibility = View.GONE
+            audioIndicator?.let { indicator ->
+                when (noteType) {
+                    "record" -> {
+                        indicator.visibility = View.VISIBLE
+                        indicator.setImageResource(R.drawable.ic_mic)
+                    }
+                    else -> {
+                        indicator.visibility = View.GONE
+                    }
                 }
             }
         }

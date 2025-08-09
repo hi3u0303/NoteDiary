@@ -35,6 +35,15 @@ interface TagDao {
         ORDER BY t.name ASC
     """)
     fun getTagsForNote(noteId: Long): LiveData<List<Tag>>
+
+    // Get tags for a specific note (suspend version)
+    @Query("""
+        SELECT t.* FROM tags t
+        INNER JOIN note_tags nt ON t.id = nt.tagId
+        WHERE nt.noteId = :noteId
+        ORDER BY t.name ASC
+    """)
+    suspend fun getTagsForNoteSync(noteId: Long): List<Tag>
     
     // Get notes for a specific tag
     @Query("""

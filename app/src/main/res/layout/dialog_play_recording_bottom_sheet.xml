@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -32,136 +33,163 @@
             android:layout_height="20dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="35dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="15dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="45dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="25dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="55dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="30dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="65dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="20dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="40dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="25dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="50dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="35dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="60dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="15dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="45dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="30dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="55dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="25dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="40dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="20dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="35dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="50dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="30dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="45dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="25dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="40dp"
             android:background="#CCCCCC"
             android:layout_marginHorizontal="1dp" />
+
         <View
             android:layout_width="3dp"
             android:layout_height="15dp"
@@ -267,7 +295,6 @@
                 android:layout_height="80dp"
                 android:background="@drawable/circle_button_background_blue"
                 android:src="@drawable/ic_play"
-                android:tint="@android:color/white"
                 android:contentDescription="Play recording"
                 android:elevation="4dp" />
 
@@ -295,9 +322,9 @@
                 android:layout_height="56dp"
                 android:background="@drawable/circle_button_background_blue"
                 android:src="@drawable/ic_share"
-                android:tint="@android:color/white"
                 android:contentDescription="Share recording"
-                android:elevation="2dp" />
+                android:elevation="2dp"
+                app:tint="@android:color/white" />
 
             <TextView
                 android:layout_width="wrap_content"

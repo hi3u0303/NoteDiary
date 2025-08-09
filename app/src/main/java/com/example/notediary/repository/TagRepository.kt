@@ -36,6 +36,10 @@ class TagRepository(private val tagDao: TagDao) {
     fun getTagsForNote(noteId: Long): LiveData<List<Tag>> {
         return tagDao.getTagsForNote(noteId)
     }
+
+    suspend fun getTagsForNoteSync(noteId: Long): List<Tag> {
+        return tagDao.getTagsForNoteSync(noteId)
+    }
     
     fun getNotesForTag(tagId: Long): LiveData<List<Note>> {
         return tagDao.getNotesForTag(tagId)

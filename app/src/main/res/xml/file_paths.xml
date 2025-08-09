@@ -3,4 +3,5 @@
     <files-path name="images" path="images/" />
     <files-path name="audio" path="audio/" />
     <external-files-path name="external_images" path="images/" />
+    <external-path name="external_downloads" path="Download/NoteDiary_PDFs/" />
 </paths>

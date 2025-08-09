@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -24,9 +25,9 @@
             android:layout_height="32dp"
             android:background="@drawable/circle_button_background_blue"
             android:src="@drawable/ic_play"
-            android:tint="@android:color/white"
             android:contentDescription="Play recording"
-            android:layout_marginEnd="12dp" />
+            android:layout_marginEnd="12dp"
+            app:tint="@android:color/white" />
 
         <!-- Waveform Display -->
         <LinearLayout
@@ -44,96 +45,115 @@
                 android:layout_height="8dp"
                 android:background="#2196F3"
                 android:layout_marginEnd="1dp" />
+
             <View
                 android:layout_width="2dp"
                 android:layout_height="16dp"
                 android:background="#2196F3"
                 android:layout_marginEnd="1dp" />
+
             <View
                 android:layout_width="2dp"
                 android:layout_height="6dp"
                 android:background="#2196F3"
                 android:layout_marginEnd="1dp" />
+
             <View
                 android:layout_width="2dp"
                 android:layout_height="20dp"
                 android:background="#2196F3"
                 android:layout_marginEnd="1dp" />
+
             <View
                 android:layout_width="2dp"
                 android:layout_height="12dp"
                 android:background="#2196F3"
                 android:layout_marginEnd="1dp" />
+
             <View
                 android:layout_width="2dp"
                 android:layout_height="18dp"
                 android:background="#2196F3"
                 android:layout_marginEnd="1dp" />
+
             <View
                 android:layout_width="2dp"
                 android:layout_height="10dp"
                 android:background="#2196F3"
                 android:layout_marginEnd="1dp" />
+
             <View
                 android:layout_width="2dp"
                 android:layout_height="22dp"
                 android:background="#2196F3"
                 android:layout_marginEnd="1dp" />
+
             <View
                 android:layout_width="2dp"
                 android:layout_height="14dp"
                 android:background="#2196F3"
                 android:layout_marginEnd="1dp" />
+
             <View
                 android:layout_width="2dp"
                 android:layout_height="16dp"
                 android:background="#2196F3"
                 android:layout_marginEnd="1dp" />
+
             <View
                 android:layout_width="2dp"
                 android:layout_height="8dp"
                 android:background="#2196F3"
                 android:layout_marginEnd="1dp" />
+
             <View
                 android:layout_width="2dp"
                 android:layout_height="18dp"
                 android:background="#2196F3"
                 android:layout_marginEnd="1dp" />
+
             <View
                 android:layout_width="2dp"
                 android:layout_height="12dp"
                 android:background="#2196F3"
                 android:layout_marginEnd="1dp" />
+
             <View
                 android:layout_width="2dp"
                 android:layout_height="20dp"
                 android:background="#2196F3"
                 android:layout_marginEnd="1dp" />
+
             <View
                 android:layout_width="2dp"
                 android:layout_height="10dp"
                 android:background="#2196F3"
                 android:layout_marginEnd="1dp" />
+
             <View
                 android:layout_width="2dp"
                 android:layout_height="16dp"
                 android:background="#2196F3"
                 android:layout_marginEnd="1dp" />
+
             <View
                 android:layout_width="2dp"
                 android:layout_height="14dp"
                 android:background="#2196F3"
                 android:layout_marginEnd="1dp" />
+
             <View
                 android:layout_width="2dp"
                 android:layout_height="18dp"
                 android:background="#2196F3"
                 android:layout_marginEnd="1dp" />
+
             <View
                 android:layout_width="2dp"
                 android:layout_height="8dp"
                 android:background="#2196F3"
                 android:layout_marginEnd="1dp" />
+
             <View
                 android:layout_width="2dp"
                 android:layout_height="12dp"
@@ -159,8 +179,8 @@
             android:layout_height="24dp"
             android:background="@android:color/transparent"
             android:src="@drawable/ic_close"
-            android:tint="#999999"
-            android:contentDescription="Delete recording" />
+            android:contentDescription="Delete recording"
+            app:tint="#999999" />
 
     </LinearLayout>
 
@@ -206,9 +226,9 @@
                 android:layout_height="100dp"
                 android:background="@drawable/record_button_selector"
                 android:src="@drawable/ic_mic"
-                android:tint="@android:color/white"
                 android:contentDescription="Record"
-                android:elevation="4dp" />
+                android:elevation="4dp"
+                app:tint="@android:color/holo_green_light" />
 
         </FrameLayout>
 

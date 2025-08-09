@@ -17,6 +17,13 @@ import com.example.notediary.data.NoteComponent
 import com.example.notediary.data.Priority
 import com.example.notediary.data.ThemeManager
 import com.example.notediary.utils.ComponentsSerializer
+import com.example.notediary.viewmodel.TagViewModel
+import com.example.notediary.ui.FlowLayoutManager
+import androidx.lifecycle.LifecycleOwner
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -26,10 +33,17 @@ interface OnNoteClickListener {
     fun onNoteLongClick(note: Note)
 }
 
+interface OnTagsLoadListener {
+    suspend fun getTagsForNote(noteId: Long): List<com.example.notediary.data.Tag>
+}
+
 class NoteAdapter(
     private val onNoteClick: (Note) -> Unit,
     private val onFavoriteClick: (Note) -> Unit,
-    private val onNoteLongClick: (Note) -> Unit
+    private val onNoteLongClick: (Note) -> Unit,
+    private val tagViewModel: TagViewModel? = null,
+    private val onTagsLoadListener: OnTagsLoadListener? = null,
+    private val coroutineScope: CoroutineScope
 ) : ListAdapter<Note, NoteAdapter.NoteViewHolder>(NoteDiffCallback()) {
 
     companion object {
@@ -38,6 +52,7 @@ class NoteAdapter(
     }
 
     private var viewType = VIEW_TYPE_LIST
+    private var isUpdatingFavorite = false
 
     fun setViewType(type: Int) {
         viewType = type
@@ -68,7 +83,7 @@ class NoteAdapter(
         private val dateTextView: TextView = itemView.findViewById(R.id.tv_note_date)
         private val categoryTextView: TextView = itemView.findViewById(R.id.tv_note_category)
 
-        private val tagTextView: TextView? = itemView.findViewById(R.id.tv_note_tag)
+        private val tagsRecyclerView: RecyclerView? = itemView.findViewById(R.id.rv_note_tags)
         private val audioIndicator: ImageView = itemView.findViewById(R.id.iv_audio_indicator)
         private val drawingIndicator: ImageView? = itemView.findViewById(R.id.iv_drawing_indicator)
         private val checklistIndicator: ImageView? = itemView.findViewById(R.id.iv_checklist_indicator)
@@ -78,6 +93,17 @@ class NoteAdapter(
         private val favoriteButton: ImageButton = itemView.findViewById(R.id.btn_favorite)
         private val noteImageView: ImageView? = itemView.findViewById(R.id.iv_note_image)
         private val categoryIconView: ImageView? = itemView.findViewById(R.id.iv_category_icon)
+
+        // Tags adapter for both grid and list view
+        private val smallTagsAdapter = SmallTagsAdapter()
+
+        init {
+            // Setup tags RecyclerView for both view types
+            tagsRecyclerView?.let { rv ->
+                rv.adapter = smallTagsAdapter
+                rv.layoutManager = FlowLayoutManager()
+            }
+        }
 
         fun bind(note: Note) {
             titleTextView.text = note.title
@@ -108,8 +134,8 @@ class NoteAdapter(
 
 
 
-            // Set tag (only for list view)
-            tagTextView?.text = "#Tag..."
+            // Load and display tags
+            loadAndDisplayTags(note)
 
             // Set indicators based on note type and content
             setNoteTypeIndicators(note)
@@ -151,7 +177,30 @@ class NoteAdapter(
                 onNoteLongClick(note)
                 true
             }
-            favoriteButton.setOnClickListener { onFavoriteClick(note) }
+            favoriteButton.setOnClickListener {
+                // Set flag to prevent position changes during update
+                isUpdatingFavorite = true
+
+                // Update UI immediately to prevent position changes
+                val newFavoriteStatus = !note.isFavorite
+                android.util.Log.d("NoteAdapter", "Favorite clicked: ${note.title} -> $newFavoriteStatus")
+
+                favoriteButton.setImageResource(
+                    if (newFavoriteStatus) R.drawable.ic_favorite_filled
+                    else R.drawable.ic_favorite_border
+                )
+
+                // Update the note object immediately (for UI consistency)
+                val updatedNote = note.copy(isFavorite = newFavoriteStatus)
+
+                // Call the callback to update database
+                onFavoriteClick(updatedNote)
+
+                // Reset flag after a short delay
+                itemView.postDelayed({
+                    isUpdatingFavorite = false
+                }, 100)
+            }
         }
 
         private fun setNoteTypeIndicators(note: Note) {
@@ -490,6 +539,35 @@ class NoteAdapter(
                 }
             }
         }
+
+        private fun loadAndDisplayTags(note: Note) {
+            onTagsLoadListener?.let { listener ->
+                coroutineScope.launch {
+                    try {
+                        val tags = listener.getTagsForNote(note.id)
+                        withContext(Dispatchers.Main) {
+                            // For both grid and list view, show tags in RecyclerView
+                            tagsRecyclerView?.let { rv ->
+                                if (tags.isNotEmpty()) {
+                                    smallTagsAdapter.updateTags(tags)
+                                    rv.visibility = View.VISIBLE
+                                } else {
+                                    rv.visibility = View.GONE
+                                }
+                            }
+                        }
+                    } catch (e: Exception) {
+                        // Handle error - hide tags
+                        withContext(Dispatchers.Main) {
+                            tagsRecyclerView?.visibility = View.GONE
+                        }
+                    }
+                }
+            } ?: run {
+                // No callback available, hide tags
+                tagsRecyclerView?.visibility = View.GONE
+            }
+        }
     }
 
     class NoteDiffCallback : DiffUtil.ItemCallback<Note>() {
@@ -499,6 +577,21 @@ class NoteAdapter(
 
         override fun areContentsTheSame(oldItem: Note, newItem: Note): Boolean {
             return oldItem == newItem
+        }
+
+        override fun getChangePayload(oldItem: Note, newItem: Note): Any? {
+            // If only favorite status changed, return a payload to avoid full rebind
+            if (oldItem.id == newItem.id &&
+                oldItem.title == newItem.title &&
+                oldItem.content == newItem.content &&
+                oldItem.category == newItem.category &&
+                oldItem.isPinned == newItem.isPinned &&
+                oldItem.isArchived == newItem.isArchived &&
+                oldItem.isDeleted == newItem.isDeleted &&
+                oldItem.isFavorite != newItem.isFavorite) {
+                return "favorite_changed"
+            }
+            return null
         }
     }
 

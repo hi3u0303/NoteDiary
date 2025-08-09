@@ -6,41 +6,46 @@ import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
-import android.widget.CalendarView
 import android.widget.ImageButton
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.notediary.AddNoteActivity
 import com.example.notediary.R
+import com.example.notediary.adapter.CalendarAdapter
+import com.example.notediary.data.CalendarDay
 import com.example.notediary.data.Note
 import com.example.notediary.ui.adapters.NotesAdapter
+import com.example.notediary.utils.CalendarHelper
 import com.example.notediary.viewmodel.NoteViewModel
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import java.text.SimpleDateFormat
 import java.util.*
 
 class CalendarActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
-    
-    private lateinit var toolbar: androidx.appcompat.widget.Toolbar
-    private lateinit var calendarView: CalendarView
+
+    private lateinit var rvCalendar: RecyclerView
     private lateinit var recyclerViewNotes: RecyclerView
     private lateinit var emptyStateLayout: android.widget.LinearLayout
     private lateinit var monthYearText: TextView
     private lateinit var buttonPrevMonth: ImageButton
     private lateinit var buttonNextMonth: ImageButton
+    private lateinit var btnBack: ImageButton
+    private lateinit var btnMenu: ImageButton
     private lateinit var fabAddNote: FloatingActionButton
     private lateinit var noteViewModel: NoteViewModel
     private lateinit var notesAdapter: NotesAdapter
+    private lateinit var calendarAdapter: CalendarAdapter
     
     private var selectedDate: Long = System.currentTimeMillis()
     private val calendar = Calendar.getInstance()
-    private val monthNames = arrayOf(
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December"
-    )
+    private var currentYear: Int = calendar.get(Calendar.YEAR)
+    private var currentMonth: Int = calendar.get(Calendar.MONTH)
+    private var allNotes: List<Note> = emptyList()
+    private var reminderNotes: List<Note> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,7 +53,7 @@ class CalendarActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
         
         initViews()
         setupViewModel()
-        setupToolbar()
+        setupHeader()
         setupCalendar()
         setupRecyclerView()
         setupFab()
@@ -56,19 +61,18 @@ class CalendarActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
         observeNotes()
         setupEmptyState()
         updateMonthYear()
-
-        // Load notes for today initially
-        loadNotesForDate(selectedDate)
+        updateCalendar()
     }
     
     private fun initViews() {
-        toolbar = findViewById(R.id.toolbar) ?: throw IllegalStateException("Toolbar not found")
-        calendarView = findViewById(R.id.calendarView) ?: throw IllegalStateException("CalendarView not found")
+        rvCalendar = findViewById(R.id.rv_calendar) ?: throw IllegalStateException("Calendar RecyclerView not found")
         recyclerViewNotes = findViewById(R.id.recyclerViewNotes) ?: throw IllegalStateException("RecyclerView not found")
         emptyStateLayout = findViewById(R.id.emptyStateLayout) ?: throw IllegalStateException("EmptyStateLayout not found")
         monthYearText = findViewById(R.id.monthYearText) ?: throw IllegalStateException("MonthYearText not found")
         buttonPrevMonth = findViewById(R.id.buttonPrevMonth) ?: throw IllegalStateException("ButtonPrevMonth not found")
         buttonNextMonth = findViewById(R.id.buttonNextMonth) ?: throw IllegalStateException("ButtonNextMonth not found")
+        btnBack = findViewById(R.id.btn_back) ?: throw IllegalStateException("Back button not found")
+        btnMenu = findViewById(R.id.btn_menu) ?: throw IllegalStateException("Menu button not found")
         fabAddNote = findViewById(R.id.fabAddNote) ?: throw IllegalStateException("FAB not found")
     }
 
@@ -76,32 +80,37 @@ class CalendarActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
         noteViewModel = ViewModelProvider(this)[NoteViewModel::class.java]
     }
     
-    private fun setupToolbar() {
-        setSupportActionBar(toolbar)
-        supportActionBar?.apply {
-            setDisplayHomeAsUpEnabled(true)
-            setDisplayShowHomeEnabled(true)
-            title = "Calendar"
+    private fun setupHeader() {
+        btnBack.setOnClickListener {
+            finish()
+        }
+
+        btnMenu.setOnClickListener {
+            // Handle menu click - can add popup menu here
         }
     }
 
     private fun setupCalendar() {
         try {
-            // Set calendar to current date
-            calendar.timeInMillis = selectedDate
-            calendarView.date = selectedDate
+            // Setup calendar adapter
+            calendarAdapter = CalendarAdapter(
+                onDayClick = { calendarDay ->
+                    selectedDate = calendarDay.getDateInMillis()
+                    loadNotesForDate(selectedDate)
+                },
+                onDayLongClick = { calendarDay ->
+                    // Long click to add note for this day
+                    selectedDate = calendarDay.getDateInMillis()
+                    val intent = Intent(this, AddNoteActivity::class.java)
+                    intent.putExtra("SELECTED_DATE", selectedDate)
+                    startActivity(intent)
+                }
+            )
 
-            calendarView.setOnDateChangeListener { _, year, month, dayOfMonth ->
-                calendar.set(year, month, dayOfMonth, 0, 0, 0)
-                calendar.set(Calendar.MILLISECOND, 0)
-                selectedDate = calendar.timeInMillis
+            // Setup RecyclerView with GridLayoutManager (7 columns for days of week)
+            rvCalendar.layoutManager = GridLayoutManager(this, 7)
+            rvCalendar.adapter = calendarAdapter
 
-                // Update month/year display if needed
-                updateMonthYear()
-
-                // Load notes for the selected date
-                loadNotesForDate(selectedDate)
-            }
         } catch (e: Exception) {
             Log.e("CalendarActivity", "Error setting up calendar: ${e.message}")
         }
@@ -135,19 +144,23 @@ class CalendarActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
     private fun setupMonthNavigation() {
         try {
             buttonPrevMonth.setOnClickListener {
-                calendar.timeInMillis = calendarView.date
-                calendar.add(Calendar.MONTH, -1)
-                calendarView.date = calendar.timeInMillis
+                currentMonth--
+                if (currentMonth < 0) {
+                    currentMonth = 11
+                    currentYear--
+                }
                 updateMonthYear()
-                // Don't automatically load notes, let user select a date
+                updateCalendar()
             }
 
             buttonNextMonth.setOnClickListener {
-                calendar.timeInMillis = calendarView.date
-                calendar.add(Calendar.MONTH, 1)
-                calendarView.date = calendar.timeInMillis
+                currentMonth++
+                if (currentMonth > 11) {
+                    currentMonth = 0
+                    currentYear++
+                }
                 updateMonthYear()
-                // Don't automatically load notes, let user select a date
+                updateCalendar()
             }
         } catch (e: Exception) {
             Log.e("CalendarActivity", "Error setting up month navigation: ${e.message}")
@@ -155,9 +168,16 @@ class CalendarActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
     }
     
     private fun observeNotes() {
-        noteViewModel.allNotes.observe(this) { allNotes ->
-            // Filter notes for the selected date
+        noteViewModel.allNotes.observe(this) { notes ->
+            allNotes = notes
+            updateCalendar()
             loadNotesForDate(selectedDate)
+        }
+
+        // Observe reminder notes
+        noteViewModel.getNotesWithReminders().observe(this) { reminders ->
+            reminderNotes = reminders
+            updateCalendar()
         }
     }
 
@@ -202,10 +222,13 @@ class CalendarActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
     }
     
     private fun updateMonthYear() {
-        calendar.timeInMillis = calendarView.date
-        val month = monthNames[calendar.get(Calendar.MONTH)]
-        val year = calendar.get(Calendar.YEAR)
-        monthYearText.text = "$month $year"
+        val month = CalendarHelper.getMonthName(currentMonth)
+        monthYearText.text = "$month $currentYear"
+    }
+
+    private fun updateCalendar() {
+        val calendarDays = CalendarHelper.generateCalendarDaysWithReminders(currentYear, currentMonth, allNotes, reminderNotes)
+        calendarAdapter.updateCalendarDays(calendarDays)
     }
     
     private fun setupEmptyState() {
@@ -249,10 +272,12 @@ class CalendarActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
     }
     
     private fun goToToday() {
-        val today = System.currentTimeMillis()
-        calendarView.date = today
-        selectedDate = today
+        val today = Calendar.getInstance()
+        currentYear = today.get(Calendar.YEAR)
+        currentMonth = today.get(Calendar.MONTH)
+        selectedDate = today.timeInMillis
         updateMonthYear()
+        updateCalendar()
         loadNotesForDate(selectedDate)
     }
 

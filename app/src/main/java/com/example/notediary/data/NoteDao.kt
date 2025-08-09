@@ -54,6 +54,12 @@ interface NoteDao {
     @Query("UPDATE notes SET isPinned = :isPinned WHERE id = :noteId")
     suspend fun updateNotePinStatus(noteId: Long, isPinned: Boolean)
 
+    @Query("UPDATE notes SET isFavorite = :isFavorite, updatedAt = :updatedAt WHERE id = :noteId")
+    suspend fun updateNoteFavoriteStatus(noteId: Long, isFavorite: Boolean, updatedAt: Long)
+
+    @Query("UPDATE notes SET isFavorite = :isFavorite WHERE id = :noteId")
+    suspend fun updateNoteFavoriteStatusOnly(noteId: Long, isFavorite: Boolean)
+
     @Query("UPDATE notes SET isDeleted = :isDeleted, deletedAt = :deletedAt WHERE id = :noteId")
     suspend fun updateNoteDeleteStatus(noteId: Long, isDeleted: Boolean, deletedAt: Long?)
 
@@ -68,4 +74,13 @@ interface NoteDao {
 
     @Query("SELECT * FROM notes WHERE DATE(reminderDateTime/1000, 'unixepoch') = DATE(:date/1000, 'unixepoch') AND isDeleted = 0 AND isArchived = 0 ORDER BY reminderDateTime ASC")
     fun getNotesByReminderDate(date: Long): LiveData<List<Note>>
+
+    @Query("SELECT * FROM notes WHERE isDeleted = 1 AND deletedAt < :cutoffTime")
+    suspend fun getOldDeletedNotes(cutoffTime: Long): List<Note>
+
+    @Query("DELETE FROM notes WHERE isDeleted = 1 AND deletedAt < :cutoffTime")
+    suspend fun deleteOldDeletedNotes(cutoffTime: Long): Int
+
+    @Query("DELETE FROM notes")
+    suspend fun deleteAllNotes()
 }

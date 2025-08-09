@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Low density dimensions -->
+    
+    <!-- Bookmark button dimensions for low density screens -->
+    <dimen name="bookmark_button_size">28dp</dimen>
+    <dimen name="bookmark_button_padding">4dp</dimen>
+    <dimen name="bookmark_button_margin_start">3dp</dimen>
+    <dimen name="bookmark_button_margin_top">1dp</dimen>
+    <dimen name="bookmark_button_corner_radius">14dp</dimen>
+    
+</resources>

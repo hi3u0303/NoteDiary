@@ -40,6 +40,12 @@ class NoteRepository(private val noteDao: NoteDao) {
     suspend fun updateNotePinStatus(noteId: Long, isPinned: Boolean) =
         noteDao.updateNotePinStatus(noteId, isPinned)
 
+    suspend fun updateNoteFavoriteStatus(noteId: Long, isFavorite: Boolean) =
+        noteDao.updateNoteFavoriteStatus(noteId, isFavorite, System.currentTimeMillis())
+
+    suspend fun updateNoteFavoriteStatusOnly(noteId: Long, isFavorite: Boolean) =
+        noteDao.updateNoteFavoriteStatusOnly(noteId, isFavorite)
+
     fun getDeletedNotes(): LiveData<List<Note>> {
         return noteDao.getDeletedNotes()
     }
@@ -63,4 +69,16 @@ class NoteRepository(private val noteDao: NoteDao) {
     fun getNotesByReminderDate(date: Long): LiveData<List<Note>> {
         return noteDao.getNotesByReminderDate(date)
     }
+
+    suspend fun cleanupOldDeletedNotes(): Int {
+        val thirtyDaysAgo = System.currentTimeMillis() - (30 * 24 * 60 * 60 * 1000L)
+        return noteDao.deleteOldDeletedNotes(thirtyDaysAgo)
+    }
+
+    suspend fun getOldDeletedNotes(): List<Note> {
+        val thirtyDaysAgo = System.currentTimeMillis() - (30 * 24 * 60 * 60 * 1000L)
+        return noteDao.getOldDeletedNotes(thirtyDaysAgo)
+    }
+
+    suspend fun deleteAllNotes() = noteDao.deleteAllNotes()
 }

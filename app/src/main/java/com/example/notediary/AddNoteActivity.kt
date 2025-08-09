@@ -7,8 +7,12 @@ import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Environment
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.net.Uri
@@ -19,33 +23,58 @@ import android.util.Log
 import android.provider.MediaStore
 import android.text.Editable
 import android.text.TextWatcher
+import android.text.format.DateFormat
+import android.view.Gravity
 import android.view.View
+import android.view.animation.OvershootInterpolator
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.*
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.flexbox.FlexboxLayout
 import com.example.notediary.adapter.NoteComponentAdapter
+import com.example.notediary.adapter.TagSelectionAdapter
+import com.example.notediary.adapter.TagsAdapter
+import com.example.notediary.adapter.CompactTagsAdapter
+import com.example.notediary.data.Category
 import com.example.notediary.data.ChecklistItem
 import com.example.notediary.data.Note
 import com.example.notediary.data.NoteComponent
 import com.example.notediary.data.Priority
+import com.example.notediary.data.Tag
+import com.example.notediary.data.ThemeManager
+import com.example.notediary.ui.FlowLayoutManager
 import com.example.notediary.utils.ComponentsSerializer
 import com.example.notediary.viewmodel.NoteViewModel
 import com.example.notediary.viewmodel.CategoryViewModel
 import com.example.notediary.viewmodel.TagViewModel
-import com.example.notediary.ui.dialogs.RecordingBottomSheetDialogFragment
+import com.example.notediary.ui.dialogs.SimpleRecordingDialogFragment
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.*
+import com.itextpdf.kernel.pdf.PdfDocument
+import com.itextpdf.kernel.pdf.PdfWriter
+import com.itextpdf.layout.Document
+import com.itextpdf.layout.element.Paragraph
+import com.itextpdf.layout.element.Text
+import com.itextpdf.layout.properties.TextAlignment
+import com.itextpdf.kernel.font.PdfFontFactory
+import com.itextpdf.io.font.constants.StandardFonts
 
 class AddNoteActivity : AppCompatActivity() {
 
@@ -62,26 +91,21 @@ class AddNoteActivity : AppCompatActivity() {
     private lateinit var btnRemoveCategory: ImageButton
     private lateinit var btnBookmark: ImageButton
     private lateinit var etTitle: EditText
-    private lateinit var fabActions: com.google.android.material.floatingactionbutton.FloatingActionButton
+    private lateinit var fabActions: FloatingActionButton
     private lateinit var rvComponents: RecyclerView
     private lateinit var componentAdapter: NoteComponentAdapter
 
     // Tags UI
-    private lateinit var tagsContainer: com.google.android.flexbox.FlexboxLayout
+    private lateinit var tagsRecyclerView: RecyclerView
+    private lateinit var tagsAdapter: CompactTagsAdapter
     private lateinit var btnAddTag: ImageButton
-    private val selectedTags: MutableList<com.example.notediary.data.Tag> = mutableListOf()
+    private val selectedTags: MutableList<Tag> = mutableListOf()
 
     private val noteComponents: MutableList<NoteComponent> = mutableListOf()
-    private var mediaRecorder: MediaRecorder? = null
-    private var mediaPlayer: MediaPlayer? = null
     private var editingNote: Note? = null
     private var isEditMode = false
 
-    // Recording timer
-    private var recordingHandler: Handler? = null
-    private var recordingRunnable: Runnable? = null
-    private var recordingStartTime: Long = 0
-    private var currentRecordingComponent: NoteComponent.RecordComponent? = null
+
 
     // Current components for handling actions
     private var currentDrawingComponent: NoteComponent.DrawingComponent? = null
@@ -91,9 +115,16 @@ class AddNoteActivity : AppCompatActivity() {
     private var reminderDateTime: Date? = null
     private var customCreationDate: Date? = null
 
+    // Undo/Redo functionality
+    private val undoStack = mutableListOf<List<NoteComponent>>()
+    private val redoStack = mutableListOf<List<NoteComponent>>()
+    private val maxHistorySize = 30
+
     companion object {
         private const val REQUEST_CAMERA_PERMISSION = 100
         private const val REQUEST_STORAGE_PERMISSION = 101
+        private const val REQUEST_STORAGE_PERMISSION_PDF = 102
+
         private const val REQUEST_IMAGE_CAPTURE = 200
         private const val REQUEST_IMAGE_GALLERY = 201
         private const val REQUEST_DRAW_ACTIVITY = 300
@@ -136,7 +167,7 @@ class AddNoteActivity : AppCompatActivity() {
             rvComponents = findViewById(R.id.rv_components) ?: throw IllegalStateException("rv_components not found")
 
             // Tags UI
-            tagsContainer = findViewById(R.id.tags_container) ?: throw IllegalStateException("tags_container not found")
+            tagsRecyclerView = findViewById(R.id.tags_recycler_view) ?: throw IllegalStateException("tags_recycler_view not found")
             btnAddTag = findViewById(R.id.btn_add_tag) ?: throw IllegalStateException("btn_add_tag not found")
         } catch (e: Exception) {
             Log.e("AddNoteActivity", "Error in setupViews: ${e.message}")
@@ -144,6 +175,10 @@ class AddNoteActivity : AppCompatActivity() {
         }
 
         setupRecyclerView()
+        setupTagsRecyclerView()
+
+        // Set default category placeholder
+        setDefaultCategoryPlaceholder()
 
         // Set current date/time
         updateDateTime()
@@ -160,9 +195,19 @@ class AddNoteActivity : AppCompatActivity() {
         tvDateTime.text = dateFormat.format(date)
     }
 
+    private fun setupTagsRecyclerView() {
+        tagsAdapter = CompactTagsAdapter(showRemoveButton = true)
+        tagsAdapter.onTagRemove = { tag ->
+            removeTagFromContainer(tag)
+            updateTagsHintVisibility()
+        }
+        tagsRecyclerView.adapter = tagsAdapter
+        tagsRecyclerView.layoutManager = FlowLayoutManager()
+    }
+
     private fun showAddNoteOptionsDialog() {
         val dialogView = layoutInflater.inflate(R.layout.dialog_add_note_options, null)
-        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setView(dialogView)
             .create()
 
@@ -217,6 +262,7 @@ class AddNoteActivity : AppCompatActivity() {
         val textComponent = NoteComponent.TextComponent()
         noteComponents.add(textComponent)
         componentAdapter.submitList(noteComponents.toList())
+        saveState()
     }
 
     private fun addChecklistComponent() {
@@ -224,14 +270,16 @@ class AddNoteActivity : AppCompatActivity() {
         checklistComponent.items.add(ChecklistItem("", false))
         noteComponents.add(checklistComponent)
         componentAdapter.submitList(noteComponents.toList())
+        saveState()
     }
 
     private fun addRecordComponent() {
-        val recordingDialog = RecordingBottomSheetDialogFragment.newInstance(
-            object : RecordingBottomSheetDialogFragment.RecordingCallback {
+        val recordingDialog = SimpleRecordingDialogFragment.newInstance(
+            object : SimpleRecordingDialogFragment.RecordingCallback {
                 override fun onRecordingCompleted(recordComponent: NoteComponent.RecordComponent) {
                     noteComponents.add(recordComponent)
                     componentAdapter.submitList(noteComponents.toList())
+                    saveState()
                 }
 
                 override fun onRecordingCancelled() {
@@ -239,13 +287,14 @@ class AddNoteActivity : AppCompatActivity() {
                 }
             }
         )
-        recordingDialog.show(supportFragmentManager, "RecordingDialog")
+        recordingDialog.show(supportFragmentManager, "SimpleRecordingDialog")
     }
 
     private fun addDrawingComponent() {
         val drawingComponent = NoteComponent.DrawingComponent()
         noteComponents.add(drawingComponent)
         componentAdapter.submitList(noteComponents.toList())
+        saveState()
         // Immediately open drawing activity
         handleDrawingAction(drawingComponent)
     }
@@ -254,6 +303,7 @@ class AddNoteActivity : AppCompatActivity() {
         val pictureComponent = NoteComponent.PictureComponent()
         noteComponents.add(pictureComponent)
         componentAdapter.submitList(noteComponents.toList())
+        saveState()
         // Immediately open picture options
         handlePictureAction(pictureComponent)
     }
@@ -262,6 +312,7 @@ class AddNoteActivity : AppCompatActivity() {
         val iconComponent = NoteComponent.IconComponent()
         noteComponents.add(iconComponent)
         componentAdapter.submitList(noteComponents.toList())
+        saveState()
         // Immediately open icon selection
         handleIconAction(iconComponent)
     }
@@ -270,13 +321,16 @@ class AddNoteActivity : AppCompatActivity() {
         val themeComponent = NoteComponent.ThemeComponent(selectedThemeId = currentThemeId)
         noteComponents.add(themeComponent)
         componentAdapter.submitList(noteComponents.toList())
+        saveState()
     }
 
-    // Recording is now handled by RecordingBottomSheetDialogFragment
     private fun handleRecordAction(recordComponent: NoteComponent.RecordComponent, action: String) {
+        // Recording functionality is now handled by SimpleRecordingDialogFragment
         // This method is kept for compatibility with existing RecordComponent items
-        // but new recordings should use the BottomSheetDialogFragment
+        Toast.makeText(this, "Please use the recording dialog for new recordings", Toast.LENGTH_SHORT).show()
     }
+
+
 
     private fun handleDrawingAction(drawingComponent: NoteComponent.DrawingComponent) {
         val intent = Intent(this, DrawActivity::class.java)
@@ -320,7 +374,7 @@ class AddNoteActivity : AppCompatActivity() {
             applyThemeToView(rootLayout, themeId)
         } catch (e: Exception) {
             // Log error and continue without applying theme
-            android.util.Log.e("AddNoteActivity", "Error applying theme: ${e.message}")
+            Log.e("AddNoteActivity", "Error applying theme: ${e.message}")
         }
     }
 
@@ -328,7 +382,7 @@ class AddNoteActivity : AppCompatActivity() {
         if (view == null) return
 
         try {
-            val backgroundRes = com.example.notediary.data.ThemeManager.getBackgroundResource(themeId)
+            val backgroundRes = ThemeManager.getBackgroundResource(themeId)
 
             // Check if it's a color resource or drawable resource
             if (backgroundRes == R.color.white || themeId == 0) {
@@ -337,7 +391,7 @@ class AddNoteActivity : AppCompatActivity() {
             } else {
                 // Try to load as drawable first, fallback to color if fails
                 try {
-                    val drawable = androidx.core.content.ContextCompat.getDrawable(this, backgroundRes)
+                    val drawable = ContextCompat.getDrawable(this, backgroundRes)
                     if (drawable != null) {
                         view.background = drawable
                     } else {
@@ -360,132 +414,14 @@ class AddNoteActivity : AppCompatActivity() {
         }
     }
 
-    private fun startRecording(recordComponent: NoteComponent.RecordComponent) {
-        // Check audio permission
-        if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO)
-            != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this,
-                arrayOf(android.Manifest.permission.RECORD_AUDIO), 200)
-            return
-        }
 
-        val audioDir = File(filesDir, "audio")
-        if (!audioDir.exists()) {
-            audioDir.mkdirs()
-        }
-
-        val audioPath = File(audioDir, "note_${System.currentTimeMillis()}.3gp").absolutePath
-
-        mediaRecorder = MediaRecorder().apply {
-            setAudioSource(MediaRecorder.AudioSource.MIC)
-            setOutputFormat(MediaRecorder.OutputFormat.THREE_GPP)
-            setOutputFile(audioPath)
-            setAudioEncoder(MediaRecorder.AudioEncoder.AMR_NB)
-
-            try {
-                prepare()
-                start()
-                recordComponent.isRecording = true
-                recordComponent.audioPath = audioPath
-
-                // Start timer
-                startRecordingTimer(recordComponent)
-
-                componentAdapter.notifyDataSetChanged()
-            } catch (e: IOException) {
-                Toast.makeText(this@AddNoteActivity, "Recording failed: ${e.message}", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    private fun stopRecording(recordComponent: NoteComponent.RecordComponent) {
-        mediaRecorder?.apply {
-            stop()
-            release()
-        }
-        mediaRecorder = null
-        recordComponent.isRecording = false
-
-        // Stop timer and calculate final duration
-        stopRecordingTimer()
-        val finalDuration = System.currentTimeMillis() - recordingStartTime
-        recordComponent.duration = finalDuration
-
-        componentAdapter.notifyDataSetChanged()
-    }
-
-    private fun startNewRecording(recordComponent: NoteComponent.RecordComponent) {
-        // Clear previous recording and start new one
-        recordComponent.audioPath = null
-        recordComponent.duration = 0
-        startRecording(recordComponent)
-    }
-
-    private fun pausePlayback() {
-        mediaPlayer?.apply {
-            if (isPlaying) {
-                pause()
-            } else {
-                release()
-                mediaPlayer = null
-            }
-        }
-    }
-
-    private fun startRecordingTimer(recordComponent: NoteComponent.RecordComponent) {
-        recordingStartTime = System.currentTimeMillis()
-        currentRecordingComponent = recordComponent
-        recordingHandler = Handler(Looper.getMainLooper())
-
-        recordingRunnable = object : Runnable {
-            override fun run() {
-                val currentTime = System.currentTimeMillis()
-                val duration = currentTime - recordingStartTime
-                recordComponent.duration = duration
-
-                // Update UI
-                componentAdapter.notifyDataSetChanged()
-
-                // Schedule next update
-                recordingHandler?.postDelayed(this, 100) // Update every 100ms
-            }
-        }
-
-        recordingHandler?.post(recordingRunnable!!)
-    }
-
-    private fun stopRecordingTimer() {
-        recordingHandler?.removeCallbacks(recordingRunnable!!)
-        recordingHandler = null
-        recordingRunnable = null
-        currentRecordingComponent = null
-    }
-
-    private fun playRecording(recordComponent: NoteComponent.RecordComponent) {
-        recordComponent.audioPath?.let { path ->
-            mediaPlayer = MediaPlayer().apply {
-                try {
-                    setDataSource(path)
-                    prepare()
-                    start()
-
-                    setOnCompletionListener {
-                        release()
-                        mediaPlayer = null
-                    }
-                } catch (e: IOException) {
-                    Toast.makeText(this@AddNoteActivity, "Playback failed: ${e.message}", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-    }
 
     private fun showCategorySelectionDialog() {
         val popupView = layoutInflater.inflate(R.layout.dialog_category_selection, null)
-        val popupWindow = android.widget.PopupWindow(
+        val popupWindow = PopupWindow(
             popupView,
-            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
-            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
             true
         )
 
@@ -520,11 +456,12 @@ class AddNoteActivity : AppCompatActivity() {
         val x = location[0] + categoryTag.width + 16 // 16dp offset to the right
         val y = location[1] + categoryTag.height / 2 - 80 // Center vertically with offset
 
-        popupWindow.showAtLocation(categoryTag, android.view.Gravity.NO_GRAVITY, x, y)
+        popupWindow.showAtLocation(categoryTag, Gravity.NO_GRAVITY, x, y)
     }
 
     private fun setCategoryTag(categoryName: String, backgroundResource: Int) {
         tvCategory.text = categoryName
+        tvCategory.setTextColor(ContextCompat.getColor(this, R.color.white))
         categoryTag.setBackgroundResource(backgroundResource)
 
         // Set appropriate icon based on category
@@ -538,12 +475,26 @@ class AddNoteActivity : AppCompatActivity() {
 //            "Project" -> R.drawable.ic_project
 //            "Shopping" -> R.drawable.ic_shopping
 //            "Reminder" -> R.drawable.ic_reminder
-            "Other" -> R.drawable.ic_other
+            "Others" -> R.drawable.ic_other
             else -> R.drawable.ic_other // Default icon for custom categories
         }
 
         ivCategoryIcon.setImageResource(iconResource)
+        ivCategoryIcon.clearColorFilter()
         categoryTag.visibility = View.VISIBLE
+    }
+
+    private fun setDefaultCategoryPlaceholder() {
+        tvCategory.text = "Select Category"
+        tvCategory.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+        categoryTag.setBackgroundResource(R.drawable.category_placeholder_background)
+        ivCategoryIcon.setImageResource(R.drawable.ic_category)
+        ivCategoryIcon.setColorFilter(ContextCompat.getColor(this, R.color.text_secondary))
+        categoryTag.visibility = View.VISIBLE
+    }
+
+    private fun clearCategorySelection() {
+        setDefaultCategoryPlaceholder()
     }
 
     private fun showAddNewCategoryDialog() {
@@ -554,7 +505,7 @@ class AddNoteActivity : AppCompatActivity() {
             setHintTextColor(ContextCompat.getColor(this@AddNoteActivity, R.color.text_secondary))
         }
 
-        val builder = androidx.appcompat.app.AlertDialog.Builder(this)
+        val builder = AlertDialog.Builder(this)
         builder.setTitle("Add New Category")
         builder.setView(editText)
         builder.setPositiveButton("Add") { _, _ ->
@@ -571,14 +522,14 @@ class AddNoteActivity : AppCompatActivity() {
 
         // Show keyboard automatically
         editText.requestFocus()
-        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
-        imm.showSoftInput(editText, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.showSoftInput(editText, InputMethodManager.SHOW_IMPLICIT)
     }
 
     private fun showCategoryListDialog() {
         // Create a one-time observer for categories
-        val observer = object : androidx.lifecycle.Observer<List<com.example.notediary.data.Category>> {
-            override fun onChanged(categories: List<com.example.notediary.data.Category>) {
+        val observer = object : Observer<List<Category>> {
+            override fun onChanged(categories: List<Category>) {
                 // Remove this observer immediately to prevent multiple calls
                 categoryViewModel.allCategories.removeObserver(this)
 
@@ -597,9 +548,9 @@ class AddNoteActivity : AppCompatActivity() {
         categoryViewModel.allCategories.observe(this, observer)
     }
 
-    private fun showCategorySelectionDialog(categories: List<com.example.notediary.data.Category>) {
+    private fun showCategorySelectionDialog(categories: List<Category>) {
         // Sort categories: default categories first, then custom categories alphabetically
-        val defaultCategories = listOf("Work", "Personal", "Other")
+        val defaultCategories = listOf("Work", "Personal", "Others")
         val sortedCategories = mutableListOf<String>()
 
         // Add default categories first (if they exist)
@@ -620,7 +571,7 @@ class AddNoteActivity : AppCompatActivity() {
         // Add "Add New Category" option at the end
         sortedCategories.add("+ Add New Category")
 
-        val builder = androidx.appcompat.app.AlertDialog.Builder(this)
+        val builder = AlertDialog.Builder(this)
         builder.setTitle("Select Category")
         builder.setItems(sortedCategories.toTypedArray()) { _, which ->
             if (which == sortedCategories.size - 1) {
@@ -675,15 +626,15 @@ class AddNoteActivity : AppCompatActivity() {
 
     private fun showNoteOptionsPopup() {
         val popupView = layoutInflater.inflate(R.layout.popup_note_options, null)
-        val popupWindow = android.widget.PopupWindow(
+        val popupWindow = PopupWindow(
             popupView,
-            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
-            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
             true
         )
 
         // Set background and elevation
-        popupWindow.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+        popupWindow.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         popupWindow.elevation = 8f
 
         // Set click listeners for popup options
@@ -693,7 +644,7 @@ class AddNoteActivity : AppCompatActivity() {
         popupWindow.showAsDropDown(btnMore, -200, 0)
     }
 
-    private fun setupPopupClickListeners(popupView: android.view.View, popupWindow: android.widget.PopupWindow) {
+    private fun setupPopupClickListeners(popupView: View, popupWindow: PopupWindow) {
         // Pin option
         popupView.findViewById<LinearLayout>(R.id.option_pin).setOnClickListener {
             popupWindow.dismiss()
@@ -763,11 +714,59 @@ class AddNoteActivity : AppCompatActivity() {
 
     // Helper methods for popup options
     private fun togglePinNote() {
-        Toast.makeText(this, "Pin note feature", Toast.LENGTH_SHORT).show()
-        // TODO: Implement pin note functionality
+        if (isEditMode && editingNote != null) {
+            // Toggle pin status for existing note
+            val currentPinStatus = editingNote!!.isPinned
+            val newPinStatus = !currentPinStatus
+
+            // Update in database
+            noteViewModel.togglePin(editingNote!!)
+
+            // Update local reference
+            editingNote = editingNote!!.copy(isPinned = newPinStatus)
+
+            // Show feedback
+            val message = if (newPinStatus) "Note pinned" else "Note unpinned"
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+
+            // Update UI to reflect pin status (optional - you can add visual indicators)
+            updatePinIndicator(newPinStatus)
+        } else {
+            // For new notes, we'll handle pinning when saving
+            val currentPinStatus = intent.getBooleanExtra("IS_PINNED", false)
+            val newPinStatus = !currentPinStatus
+            intent.putExtra("IS_PINNED", newPinStatus)
+
+            val message = if (newPinStatus) "Note will be pinned when saved" else "Pin removed"
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+
+            updatePinIndicator(newPinStatus)
+        }
     }
 
     private fun showReminderDialog() {
+        // Check if there's already a reminder set
+        if (reminderDateTime != null) {
+            // Show options: Edit reminder or Remove reminder
+            val options = arrayOf("Edit reminder", "Remove reminder", "Cancel")
+
+            AlertDialog.Builder(this)
+                .setTitle("Reminder Options")
+                .setItems(options) { _, which ->
+                    when (which) {
+                        0 -> showDateTimePicker() // Edit reminder
+                        1 -> removeReminder() // Remove reminder
+                        // 2 is Cancel - do nothing
+                    }
+                }
+                .show()
+        } else {
+            // No reminder set, show date/time picker directly
+            showDateTimePicker()
+        }
+    }
+
+    private fun showDateTimePicker() {
         val calendar = Calendar.getInstance()
 
         // If there's already a reminder set, use that date/time
@@ -791,10 +790,7 @@ class AddNoteActivity : AppCompatActivity() {
                         calendar.set(Calendar.MINUTE, minute)
                         calendar.set(Calendar.SECOND, 0)
 
-                        reminderDateTime = calendar.time
-
-                        val dateFormat = SimpleDateFormat("MMM dd, yyyy 'at' HH:mm", Locale.getDefault())
-                        Toast.makeText(this, "Reminder set for ${dateFormat.format(reminderDateTime!!)}", Toast.LENGTH_LONG).show()
+                        setReminder(calendar.time)
                     },
                     calendar.get(Calendar.HOUR_OF_DAY),
                     calendar.get(Calendar.MINUTE),
@@ -810,6 +806,63 @@ class AddNoteActivity : AppCompatActivity() {
         // Set minimum date to today
         datePickerDialog.datePicker.minDate = System.currentTimeMillis()
         datePickerDialog.show()
+    }
+
+    private fun setReminder(dateTime: Date) {
+        reminderDateTime = dateTime
+
+        // Update the note in database if we're editing an existing note
+        if (isEditMode && editingNote != null) {
+            val updatedNote = editingNote!!.copy(
+                reminderDateTime = reminderDateTime,
+                updatedAt = Date()
+            )
+            noteViewModel.updateNote(updatedNote)
+            editingNote = updatedNote
+        }
+
+        val dateFormat = SimpleDateFormat("MMM dd, yyyy 'at' HH:mm", Locale.getDefault())
+        Toast.makeText(this, "Reminder set for ${dateFormat.format(reminderDateTime!!)}", Toast.LENGTH_LONG).show()
+
+        // Update UI to show reminder indicator (optional)
+        updateReminderIndicator(true)
+    }
+
+    private fun removeReminder() {
+        reminderDateTime = null
+
+        // Update the note in database if we're editing an existing note
+        if (isEditMode && editingNote != null) {
+            val updatedNote = editingNote!!.copy(
+                reminderDateTime = null,
+                updatedAt = Date()
+            )
+            noteViewModel.updateNote(updatedNote)
+            editingNote = updatedNote
+        }
+
+        Toast.makeText(this, "Reminder removed", Toast.LENGTH_SHORT).show()
+
+        // Update UI to hide reminder indicator (optional)
+        updateReminderIndicator(false)
+    }
+
+    private fun updatePinIndicator(isPinned: Boolean) {
+        // You can add visual indicators here, for example:
+        // - Change title bar color
+        // - Show/hide pin icon
+        // - Update status text
+        // For now, we'll just log it
+        Log.d("AddNoteActivity", "Pin status updated: $isPinned")
+    }
+
+    private fun updateReminderIndicator(hasReminder: Boolean) {
+        // You can add visual indicators here, for example:
+        // - Show/hide reminder icon in toolbar
+        // - Update status text
+        // - Change background color
+        // For now, we'll just log it
+        Log.d("AddNoteActivity", "Reminder status updated: $hasReminder")
     }
 
     private fun toggleLockNote() {
@@ -831,14 +884,14 @@ class AddNoteActivity : AppCompatActivity() {
         val note = editingNote
         if (note != null) {
             val details = buildString {
-                appendLine("Created: ${android.text.format.DateFormat.format("dd/MM/yyyy HH:mm", note.createdAt)}")
-                appendLine("Modified: ${android.text.format.DateFormat.format("dd/MM/yyyy HH:mm", note.updatedAt)}")
+                appendLine("Created: ${DateFormat.format("dd/MM/yyyy HH:mm", note.createdAt)}")
+                appendLine("Modified: ${DateFormat.format("dd/MM/yyyy HH:mm", note.updatedAt)}")
                 appendLine("Category: ${note.category}")
                 appendLine("Characters: ${note.content.length}")
                 appendLine("Words: ${note.content.split("\\s+".toRegex()).size}")
             }
 
-            androidx.appcompat.app.AlertDialog.Builder(this)
+            AlertDialog.Builder(this)
                 .setTitle("Note Details")
                 .setMessage(details)
                 .setPositiveButton("OK", null)
@@ -849,13 +902,224 @@ class AddNoteActivity : AppCompatActivity() {
     }
 
     private fun saveAsPDF() {
-        Toast.makeText(this, "Save as PDF feature", Toast.LENGTH_SHORT).show()
-        // TODO: Implement PDF export functionality
+        // Check if we have storage permission
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (!Environment.isExternalStorageManager()) {
+                requestStoragePermissionForPDF()
+                return
+            }
+        } else {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this,
+                    arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE),
+                    REQUEST_STORAGE_PERMISSION_PDF)
+                return
+            }
+        }
+
+        // Get note content
+        val title = etTitle.text.toString().trim()
+        val content = buildNoteContentForPDF()
+
+        if (title.isEmpty() && content.isEmpty()) {
+            Toast.makeText(this, "Note is empty. Nothing to export.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        try {
+            generatePDF(title, content)
+        } catch (e: Exception) {
+            Log.e("AddNoteActivity", "Error generating PDF", e)
+            Toast.makeText(this, "Error generating PDF: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun requestStoragePermissionForPDF() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            try {
+                val intent = Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
+                intent.data = Uri.parse("package:$packageName")
+                startActivity(intent)
+                Toast.makeText(this, "Please grant storage permission to export PDF", Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                val intent = Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
+                startActivity(intent)
+                Toast.makeText(this, "Please grant storage permission to export PDF", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun buildNoteContentForPDF(): String {
+        val content = StringBuilder()
+
+        noteComponents.forEach { component ->
+            when (component) {
+                is NoteComponent.TextComponent -> {
+                    if (component.content.isNotEmpty()) {
+                        content.appendLine(component.content)
+                        content.appendLine() // Add spacing
+                    }
+                }
+                is NoteComponent.ChecklistComponent -> {
+                    if (component.items.isNotEmpty()) {
+                        content.appendLine("Checklist:")
+                        component.items.forEach { item ->
+                            content.appendLine("${if (item.isChecked) "☑" else "☐"} ${item.text}")
+                        }
+                        content.appendLine() // Add spacing
+                    }
+                }
+                is NoteComponent.RecordComponent -> {
+                    if (component.audioPath != null) {
+                        content.appendLine("🎤 Audio Recording: ${File(component.audioPath!!).name}")
+                        content.appendLine() // Add spacing
+                    }
+                }
+                is NoteComponent.DrawingComponent -> {
+                    if (component.drawingPath != null) {
+                        content.appendLine("🎨 Drawing: ${File(component.drawingPath!!).name}")
+                        content.appendLine() // Add spacing
+                    }
+                }
+                is NoteComponent.PictureComponent -> {
+                    if (component.imagePath != null) {
+                        content.appendLine("📷 Image: ${File(component.imagePath!!).name}")
+                        content.appendLine() // Add spacing
+                    }
+                }
+                is NoteComponent.IconComponent -> {
+                    if (component.emoji.isNotEmpty()) {
+                        content.appendLine(component.emoji)
+                        content.appendLine() // Add spacing
+                    }
+                }
+                is NoteComponent.ThemeComponent -> {
+                    // Theme component doesn't add to content
+                }
+            }
+        }
+
+        return content.toString().trim()
+    }
+
+    private fun generatePDF(title: String, content: String) {
+        // Create PDF directory in Downloads
+        val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        val pdfDir = File(downloadsDir, "NoteDiary_PDFs")
+        if (!pdfDir.exists()) {
+            pdfDir.mkdirs()
+        }
+
+        // Generate filename
+        val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+        val filename = if (title.isNotEmpty()) {
+            "${title.replace(Regex("[^a-zA-Z0-9\\s]"), "").take(30)}_$timestamp.pdf"
+        } else {
+            "Note_$timestamp.pdf"
+        }
+
+        val pdfFile = File(pdfDir, filename)
+
+        // Create PDF
+        val writer = PdfWriter(pdfFile)
+        val pdfDocument = PdfDocument(writer)
+        val document = Document(pdfDocument)
+
+        try {
+            // Set font
+            val font = PdfFontFactory.createFont(StandardFonts.HELVETICA)
+            val boldFont = PdfFontFactory.createFont(StandardFonts.HELVETICA_BOLD)
+
+            // Add title
+            if (title.isNotEmpty()) {
+                val titleParagraph = Paragraph()
+                    .add(Text(title).setFont(boldFont).setFontSize(18f))
+                    .setTextAlignment(TextAlignment.CENTER)
+                    .setMarginBottom(20f)
+                document.add(titleParagraph)
+            }
+
+            // Add creation date
+            val dateFormat = SimpleDateFormat("MMMM dd, yyyy 'at' HH:mm", Locale.getDefault())
+            val dateParagraph = Paragraph()
+                .add(Text("Created: ${dateFormat.format(Date())}").setFont(font).setFontSize(10f))
+                .setTextAlignment(TextAlignment.RIGHT)
+                .setMarginBottom(20f)
+            document.add(dateParagraph)
+
+            // Add content
+            if (content.isNotEmpty()) {
+                val contentParagraph = Paragraph()
+                    .add(Text(content).setFont(font).setFontSize(12f))
+                    .setMarginBottom(10f)
+                document.add(contentParagraph)
+            } else {
+                val emptyParagraph = Paragraph()
+                    .add(Text("(Empty note)").setFont(font).setFontSize(12f).setItalic())
+                document.add(emptyParagraph)
+            }
+
+            document.close()
+
+            Toast.makeText(this, "PDF saved to: ${pdfFile.absolutePath}", Toast.LENGTH_LONG).show()
+
+            // Optionally open the PDF
+            openPDF(pdfFile)
+
+        } catch (e: Exception) {
+            document.close()
+            throw e
+        }
+    }
+
+    private fun openPDF(pdfFile: File) {
+        try {
+            val uri = FileProvider.getUriForFile(this, "${packageName}.fileprovider", pdfFile)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/pdf")
+                flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
+            }
+
+            if (intent.resolveActivity(packageManager) != null) {
+                startActivity(intent)
+            } else {
+                Toast.makeText(this, "No PDF viewer app found", Toast.LENGTH_SHORT).show()
+            }
+        } catch (e: Exception) {
+            Log.e("AddNoteActivity", "Error opening PDF", e)
+            Toast.makeText(this, "Error opening PDF: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun toggleFavorite() {
         // This will be handled by the existing bookmark functionality
-        Toast.makeText(this, "Use bookmark button to toggle favorite", Toast.LENGTH_SHORT).show()
+        toggleBookmarkStatus()
+    }
+
+    private fun toggleBookmarkStatus() {
+        val currentStatus = btnBookmark.tag as? Boolean ?: false
+        val newStatus = !currentStatus
+
+        // Update UI
+        btnBookmark.tag = newStatus
+        btnBookmark.setImageResource(R.drawable.ic_bookmark)
+
+        // Show feedback
+        Toast.makeText(
+            this,
+            if (newStatus) "Added to favorites" else "Removed from favorites",
+            Toast.LENGTH_SHORT
+        ).show()
+
+        // If we're in edit mode, update the note immediately
+        if (isEditMode && editingNote != null) {
+            val updatedNote = editingNote!!.copy(
+                isFavorite = newStatus,
+                updatedAt = Date()
+            )
+            noteViewModel.updateNote(updatedNote)
+        }
     }
 
     private fun addToArchive() {
@@ -875,10 +1139,11 @@ class AddNoteActivity : AppCompatActivity() {
     }
 
     private fun showRemoveConfirmation() {
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Remove Note")
-            .setMessage("Are you sure you want to remove this note?")
-            .setPositiveButton("Remove") { _, _ ->
+        AlertDialog.Builder(this)
+            .setTitle(R.string.move_to_bin_title)
+            .setMessage(R.string.move_to_bin_message)
+            .setIcon(R.drawable.ic_delete)
+            .setPositiveButton(R.string.move_to_bin) { _, _ ->
                 removeNote()
             }
             .setNegativeButton("Cancel", null)
@@ -888,7 +1153,7 @@ class AddNoteActivity : AppCompatActivity() {
     private fun removeNote() {
         if (isEditMode && editingNote != null) {
             noteViewModel.moveToRecycleBin(editingNote!!.id)
-            Toast.makeText(this, "Note moved to recycle bin", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.note_moved_to_bin, Toast.LENGTH_SHORT).show()
             finish()
         } else {
             Toast.makeText(this, "Nothing to remove", Toast.LENGTH_SHORT).show()
@@ -910,7 +1175,7 @@ class AddNoteActivity : AppCompatActivity() {
 
         when (requestCode) {
             REQUEST_DRAW_ACTIVITY -> {
-                if (resultCode == Activity.RESULT_OK) {
+                if (resultCode == RESULT_OK) {
                     val drawingPath = data?.getStringExtra("drawing_path")
                     if (drawingPath != null && currentDrawingComponent != null) {
                         currentDrawingComponent!!.drawingPath = drawingPath
@@ -919,22 +1184,34 @@ class AddNoteActivity : AppCompatActivity() {
                 }
             }
             REQUEST_IMAGE_CAPTURE -> {
-                if (resultCode == Activity.RESULT_OK && currentPictureComponent != null) {
+                if (resultCode == RESULT_OK && currentPictureComponent != null) {
                     currentPictureComponent!!.imagePath = currentPhotoPath
                     componentAdapter.notifyDataSetChanged()
                     updateImagePreview(currentPhotoPath)
                 }
             }
             REQUEST_IMAGE_GALLERY -> {
-                if (resultCode == Activity.RESULT_OK && data != null && currentPictureComponent != null) {
+                Log.d("AddNoteActivity", "Gallery result: resultCode=$resultCode, data=$data")
+                if (resultCode == RESULT_OK && data != null && currentPictureComponent != null) {
                     val selectedImageUri = data.data
+                    Log.d("AddNoteActivity", "Selected image URI: $selectedImageUri")
                     selectedImageUri?.let { uri ->
                         val imagePath = copyImageToInternalStorage(uri)
                         if (imagePath != null) {
                             currentPictureComponent!!.imagePath = imagePath
                             componentAdapter.notifyDataSetChanged()
                             updateImagePreview(imagePath)
+                            Toast.makeText(this, "Image added successfully", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(this, "Failed to add image", Toast.LENGTH_SHORT).show()
                         }
+                    } ?: run {
+                        Toast.makeText(this, "No image selected", Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    Log.w("AddNoteActivity", "Gallery selection failed or cancelled")
+                    if (resultCode != RESULT_CANCELED) {
+                        Toast.makeText(this, "Failed to select image", Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -957,7 +1234,7 @@ class AddNoteActivity : AppCompatActivity() {
 
     private fun showIconSelectionDialog() {
         val dialogView = layoutInflater.inflate(R.layout.dialog_icon_selection, null)
-        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setView(dialogView)
             .create()
 
@@ -997,7 +1274,7 @@ class AddNoteActivity : AppCompatActivity() {
 
     private fun showPictureOptionsDialog() {
         val dialogView = layoutInflater.inflate(R.layout.dialog_picture_options, null)
-        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setView(dialogView)
             .create()
 
@@ -1030,10 +1307,14 @@ class AddNoteActivity : AppCompatActivity() {
     }
 
     private fun checkStoragePermissionAndOpenGallery() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE)
-            != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this,
-                arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE), REQUEST_STORAGE_PERMISSION)
+        val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_IMAGES
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+
+        if (ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, arrayOf(permission), REQUEST_STORAGE_PERMISSION)
         } else {
             openGallery()
         }
@@ -1066,9 +1347,48 @@ class AddNoteActivity : AppCompatActivity() {
     }
 
     private fun openGallery() {
-        val intent = Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI)
-        intent.type = "image/*"
-        startActivityForResult(intent, REQUEST_IMAGE_GALLERY)
+        try {
+            // Try ACTION_OPEN_DOCUMENT first (modern approach)
+            val openDocumentIntent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "image/*"
+                putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/jpeg", "image/png", "image/jpg"))
+            }
+
+            if (openDocumentIntent.resolveActivity(packageManager) != null) {
+                Log.d("AddNoteActivity", "Using ACTION_OPEN_DOCUMENT")
+                startActivityForResult(openDocumentIntent, REQUEST_IMAGE_GALLERY)
+                return
+            }
+
+            // Fallback to ACTION_PICK
+            val pickIntent = Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI).apply {
+                type = "image/*"
+            }
+
+            if (pickIntent.resolveActivity(packageManager) != null) {
+                Log.d("AddNoteActivity", "Using ACTION_PICK")
+                startActivityForResult(pickIntent, REQUEST_IMAGE_GALLERY)
+                return
+            }
+
+            // Final fallback to ACTION_GET_CONTENT
+            val getContentIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                type = "image/*"
+                addCategory(Intent.CATEGORY_OPENABLE)
+            }
+
+            if (getContentIntent.resolveActivity(packageManager) != null) {
+                Log.d("AddNoteActivity", "Using ACTION_GET_CONTENT")
+                startActivityForResult(getContentIntent, REQUEST_IMAGE_GALLERY)
+            } else {
+                Toast.makeText(this, "No gallery app available", Toast.LENGTH_SHORT).show()
+            }
+
+        } catch (e: Exception) {
+            Log.e("AddNoteActivity", "Error opening gallery", e)
+            Toast.makeText(this, "Error opening gallery: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
     }
 
     @Throws(IOException::class)
@@ -1094,7 +1414,25 @@ class AddNoteActivity : AppCompatActivity() {
 
     private fun copyImageToInternalStorage(uri: Uri): String? {
         return try {
+            // Take persistent permission for the URI (for ACTION_OPEN_DOCUMENT)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
+                try {
+                    contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                } catch (e: SecurityException) {
+                    // Permission might not be available, continue anyway
+                    Log.w("AddNoteActivity", "Could not take persistent permission: ${e.message}")
+                }
+            }
+
             val inputStream = contentResolver.openInputStream(uri)
+            if (inputStream == null) {
+                Toast.makeText(this, "Cannot access selected image", Toast.LENGTH_SHORT).show()
+                return null
+            }
+
             val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
             val storageDir = File(filesDir, "images")
             if (!storageDir.exists()) {
@@ -1104,15 +1442,17 @@ class AddNoteActivity : AppCompatActivity() {
             val file = File(storageDir, "IMG_${timeStamp}.jpg")
             val outputStream = FileOutputStream(file)
 
-            inputStream?.use { input ->
+            inputStream.use { input ->
                 outputStream.use { output ->
                     input.copyTo(output)
                 }
             }
 
+            Log.d("AddNoteActivity", "Image copied successfully to: ${file.absolutePath}")
             file.absolutePath
         } catch (e: Exception) {
             e.printStackTrace()
+            Log.e("AddNoteActivity", "Error copying image", e)
             Toast.makeText(this, "Error copying image: ${e.message}", Toast.LENGTH_SHORT).show()
             null
         }
@@ -1120,24 +1460,28 @@ class AddNoteActivity : AppCompatActivity() {
 
     private fun setupClickListeners() {
         btnBack.setOnClickListener { finish() }
-        btnUndo.setOnClickListener { /* TODO: Implement undo */ }
-        btnRedo.setOnClickListener { /* TODO: Implement redo */ }
+        btnUndo.setOnClickListener { performUndo() }
+        btnRedo.setOnClickListener { performRedo() }
         btnSaveToolbar.setOnClickListener { saveNote() }
         btnMore.setOnClickListener { showNoteOptionsPopup() }
         btnRemoveCategory.setOnClickListener {
-            categoryTag.visibility = View.GONE
+            clearCategorySelection()
         }
         categoryTag.setOnClickListener {
             showCategorySelectionDialog()
         }
         btnBookmark.setOnClickListener {
-            // Show category selection dialog
             showCategorySelectionDialog()
         }
         fabActions.setOnClickListener { showAddNoteOptionsDialog() }
 
         // Tags click listeners
         btnAddTag.setOnClickListener { showTagSelectionDialog() }
+
+        // Tags hint click listener - allow clicking hint to add tags when no tags are selected
+        findViewById<TextView>(R.id.tv_tags_hint).setOnClickListener {
+            showTagSelectionDialog()
+        }
     }
 
     private fun setupViewModel() {
@@ -1154,11 +1498,13 @@ class AddNoteActivity : AppCompatActivity() {
     private fun setupRecyclerView() {
         componentAdapter = NoteComponentAdapter(
             onComponentChanged = { component ->
-                // Component content changed - no action needed as it's already updated
+                // Component content changed - save state for undo/redo
+                saveState()
             },
             onComponentDeleted = { component ->
                 noteComponents.remove(component)
                 componentAdapter.submitList(noteComponents.toList())
+                saveState()
             },
             onAddChecklistItem = { checklistComponent ->
                 // Handled in ChecklistComponentViewHolder
@@ -1188,6 +1534,10 @@ class AddNoteActivity : AppCompatActivity() {
             noteComponents.add(NoteComponent.TextComponent())
             componentAdapter.submitList(noteComponents.toList())
         }
+
+        // Save initial state for undo/redo
+        saveState()
+        updateUndoRedoButtons()
     }
 
     private fun checkEditMode() {
@@ -1234,30 +1584,36 @@ class AddNoteActivity : AppCompatActivity() {
         etTitle.setText(note.title)
 
         // Set category with icon
-        val backgroundResource = when (note.category) {
-            "Work" -> R.drawable.category_work_background
-            "Personal" -> R.drawable.category_personal_background
-            "Finance" -> R.drawable.category_finance_background
-            "Health" -> R.drawable.category_health_background
-            "Fitness" -> R.drawable.category_fitness_background
-            "Learn" -> R.drawable.category_learn_background
-            "Project" -> R.drawable.category_project_background
-            "Shopping" -> R.drawable.category_shopping_background
-            "Reminder" -> R.drawable.category_reminder_background
-            "Other" -> R.drawable.category_other_background
-            else -> R.drawable.category_other_background
+        if (note.category.isNullOrEmpty()) {
+            setDefaultCategoryPlaceholder()
+        } else {
+            val backgroundResource = when (note.category) {
+                "Work" -> R.drawable.category_work_background
+                "Personal" -> R.drawable.category_personal_background
+                "Finance" -> R.drawable.category_finance_background
+                "Health" -> R.drawable.category_health_background
+                "Fitness" -> R.drawable.category_fitness_background
+                "Learn" -> R.drawable.category_learn_background
+                "Project" -> R.drawable.category_project_background
+                "Shopping" -> R.drawable.category_shopping_background
+                "Reminder" -> R.drawable.category_reminder_background
+                "Other" -> R.drawable.category_other_background
+                else -> R.drawable.category_other_background
+            }
+            setCategoryTag(note.category, backgroundResource)
         }
-        setCategoryTag(note.category, backgroundResource)
 
         // Set favorite status
         btnBookmark.tag = note.isFavorite
-        btnBookmark.setImageResource(
-            if (note.isFavorite) R.drawable.ic_bookmark_filled
-            else R.drawable.ic_bookmark
-        )
+        btnBookmark.setImageResource(R.drawable.ic_bookmark)
+
+        // Set pin status
+        intent.putExtra("IS_PINNED", note.isPinned)
+        updatePinIndicator(note.isPinned)
 
         // Set reminder
         reminderDateTime = note.reminderDateTime
+        updateReminderIndicator(note.reminderDateTime != null)
 
         // Restore components from saved data
         noteComponents.clear()
@@ -1272,6 +1628,10 @@ class AddNoteActivity : AppCompatActivity() {
         }
 
         componentAdapter.submitList(noteComponents.toList())
+
+        // Save initial state for undo/redo after loading existing note
+        saveState()
+        updateUndoRedoButtons()
 
         // Check if note has picture and show preview
         val pictureComponent = noteComponents.find { it is NoteComponent.PictureComponent } as? NoteComponent.PictureComponent
@@ -1323,8 +1683,10 @@ class AddNoteActivity : AppCompatActivity() {
 
     private fun saveNote() {
         val title = etTitle.text.toString().trim()
-        val category = tvCategory.text.toString()
+        val categoryText = tvCategory.text.toString()
+        val category = if (categoryText == "Select Category") "" else categoryText
         val isFavorite = btnBookmark.tag as? Boolean ?: false
+        val isPinned = intent.getBooleanExtra("IS_PINNED", false)
 
         if (title.isEmpty()) {
             etTitle.error = "Title is required"
@@ -1419,6 +1781,7 @@ class AddNoteActivity : AppCompatActivity() {
                     content = content,
                     category = category,
                     isFavorite = isFavorite,
+                    isPinned = isPinned,
                     priority = Priority.MEDIUM,
                     audioPath = filePath,
                     reminderDateTime = reminderDateTime,
@@ -1463,6 +1826,14 @@ class AddNoteActivity : AppCompatActivity() {
                     Toast.makeText(this, "Storage permission denied", Toast.LENGTH_SHORT).show()
                 }
             }
+            REQUEST_STORAGE_PERMISSION_PDF -> {
+                if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                    saveAsPDF()
+                } else {
+                    Toast.makeText(this, "Storage permission denied. Cannot export PDF.", Toast.LENGTH_SHORT).show()
+                }
+            }
+
         }
     }
 
@@ -1480,7 +1851,7 @@ class AddNoteActivity : AppCompatActivity() {
                 "Project" -> R.drawable.category_project_background
                 "Shopping" -> R.drawable.category_shopping_background
                 "Reminder" -> R.drawable.category_reminder_background
-                "Other" -> R.drawable.category_other_background
+                "Others" -> R.drawable.category_other_background
                 else -> R.drawable.category_other_background
             }
 
@@ -1493,36 +1864,55 @@ class AddNoteActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        stopRecordingTimer()
-        mediaRecorder?.release()
-        mediaPlayer?.release()
     }
 
     // Tags related methods
     private fun showTagSelectionDialog() {
-        val dialogView = layoutInflater.inflate(R.layout.dialog_tag_selection, null)
-        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+        val dialogView = layoutInflater.inflate(R.layout.dialog_tag_selection_simple, null)
+        val dialog = AlertDialog.Builder(this)
             .setView(dialogView)
             .create()
 
         val etTagSearch = dialogView.findViewById<EditText>(R.id.et_tag_search)
-        val btnAddNewTag = dialogView.findViewById<Button>(R.id.btn_add_new_tag)
+        val tvTagError = dialogView.findViewById<TextView>(R.id.tv_tag_error)
+        val btnAddNewTag = dialogView.findViewById<MaterialButton>(R.id.btn_add_new_tag)
+        val llTagPreview = dialogView.findViewById<LinearLayout>(R.id.ll_tag_preview)
+        val tvTagPreview = dialogView.findViewById<TextView>(R.id.tv_tag_preview)
         val rvAvailableTags = dialogView.findViewById<RecyclerView>(R.id.rv_available_tags)
-        val selectedTagsContainer = dialogView.findViewById<com.google.android.flexbox.FlexboxLayout>(R.id.selected_tags_container)
+        val selectedTagsRecyclerView = dialogView.findViewById<RecyclerView>(R.id.selected_tags_recycler_view)
+        val tvSelectedCount = dialogView.findViewById<TextView>(R.id.tv_selected_count)
         val btnCancel = dialogView.findViewById<Button>(R.id.btn_cancel)
         val btnConfirm = dialogView.findViewById<Button>(R.id.btn_confirm)
 
         // Setup RecyclerView for available tags
         val selectedTagIds = selectedTags.map { it.id }.toMutableSet()
-        val tagAdapter = com.example.notediary.adapter.TagSelectionAdapter(
+        lateinit var tagAdapter: TagSelectionAdapter
+
+        tagAdapter = TagSelectionAdapter(
             emptyList(),
-            selectedTagIds
-        ) { tag, isSelected ->
-            updateSelectedTagsInDialog(selectedTagsContainer, tag, isSelected)
-        }
+            selectedTagIds,
+            { tag, isSelected ->
+                updateSelectedTagsInDialog(selectedTagsRecyclerView, tag, isSelected, tvSelectedCount, selectedTagIds, tagAdapter)
+            },
+            { selectedTagIds.size < 3 }, // Can select more tags if less than 3 are selected
+            { // onMaxLimitReached callback
+                Toast.makeText(this, "Mỗi note chỉ được chọn tối đa 3 tags!", Toast.LENGTH_SHORT).show()
+            }
+        )
 
         rvAvailableTags.layoutManager = LinearLayoutManager(this)
         rvAvailableTags.adapter = tagAdapter
+
+        // Setup selected tags RecyclerView
+        val selectedTagsAdapter = TagsAdapter(showRemoveButton = true)
+        selectedTagsAdapter.onTagRemove = { tag ->
+            selectedTagIds.remove(tag.id)
+            tagAdapter.updateSelectedTags(selectedTagIds)
+            selectedTagsAdapter.removeTag(tag)
+            updateSelectedTagsCounter(tvSelectedCount, selectedTagIds.size)
+        }
+        selectedTagsRecyclerView.adapter = selectedTagsAdapter
+        selectedTagsRecyclerView.layoutManager = FlowLayoutManager()
 
         // Observe all tags
         tagViewModel.allTags.observe(this) { tags ->
@@ -1530,15 +1920,41 @@ class AddNoteActivity : AppCompatActivity() {
         }
 
         // Initialize selected tags display
-        updateSelectedTagsDisplay(selectedTagsContainer)
+        updateSelectedTagsDisplay(selectedTagsAdapter)
+
+        // Add existing selected tags to the display
+        selectedTags.forEach { tag ->
+            selectedTagsAdapter.addTag(tag)
+        }
+
+        // Update counter after adding all tags
+        updateSelectedTagsCounter(tvSelectedCount, selectedTagIds.size)
+
+        // Setup text watcher for real-time validation and preview
+        etTagSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                val tagName = s.toString().trim()
+                validateAndPreviewTag(tagName, tvTagError, btnAddNewTag, llTagPreview, tvTagPreview, tagAdapter, selectedTagIds)
+            }
+        })
+
+        // Handle Enter key press
+        etTagSearch.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                if (btnAddNewTag.isEnabled) {
+                    createNewTag(etTagSearch, tvTagError, btnAddNewTag, llTagPreview, tvTagPreview, tagAdapter)
+                }
+                true
+            } else {
+                false
+            }
+        }
 
         // Add new tag button
         btnAddNewTag.setOnClickListener {
-            val tagName = etTagSearch.text.toString().trim()
-            if (tagName.isNotEmpty()) {
-                tagViewModel.insertTag(tagName)
-                etTagSearch.text.clear()
-            }
+            createNewTag(etTagSearch, tvTagError, btnAddNewTag, llTagPreview, tvTagPreview, tagAdapter)
         }
 
         // Cancel button
@@ -1546,8 +1962,12 @@ class AddNoteActivity : AppCompatActivity() {
             dialog.dismiss()
         }
 
-        // Confirm button
+        // Confirm button (Xong)
         btnConfirm.setOnClickListener {
+            // Show loading state
+            btnConfirm.isEnabled = false
+            btnConfirm.text = "Đang lưu..."
+
             // Update selected tags from dialog
             selectedTags.clear()
             selectedTagIds.forEach { tagId ->
@@ -1556,6 +1976,10 @@ class AddNoteActivity : AppCompatActivity() {
                 }
             }
             updateTagsDisplay()
+
+            // Show success feedback
+            Toast.makeText(this, "Đã cập nhật ${selectedTags.size} tags!", Toast.LENGTH_SHORT).show()
+
             dialog.dismiss()
         }
 
@@ -1563,27 +1987,37 @@ class AddNoteActivity : AppCompatActivity() {
     }
 
     private fun updateSelectedTagsInDialog(
-        container: com.google.android.flexbox.FlexboxLayout,
-        tag: com.example.notediary.data.Tag,
-        isSelected: Boolean
+        selectedTagsRecyclerView: RecyclerView,
+        tag: Tag,
+        isSelected: Boolean,
+        tvSelectedCount: TextView,
+        selectedTagIds: MutableSet<Long>,
+        tagAdapter: TagSelectionAdapter
     ) {
+        val adapter = selectedTagsRecyclerView.adapter as TagsAdapter
+
+        // Update the selected tags display adapter
         if (isSelected) {
-            addTagToContainer(container, tag, true)
+            adapter.addTag(tag)
         } else {
-            removeTagFromContainer(container, tag)
+            adapter.removeTag(tag)
         }
+
+        // Update counter with actual selectedTagIds size
+        // Note: selectedTagIds is already updated in TagSelectionAdapter
+        updateSelectedTagsCounter(tvSelectedCount, selectedTagIds.size)
+
+        // Refresh the available tags adapter to update enabled/disabled state of checkboxes
+        tagAdapter.notifyDataSetChanged()
     }
 
-    private fun updateSelectedTagsDisplay(container: com.google.android.flexbox.FlexboxLayout) {
-        container.removeAllViews()
-        selectedTags.forEach { tag ->
-            addTagToContainer(container, tag, true)
-        }
+    private fun updateSelectedTagsDisplay(adapter: TagsAdapter) {
+        adapter.updateTags(selectedTags)
     }
 
     private fun addTagToContainer(
-        container: com.google.android.flexbox.FlexboxLayout,
-        tag: com.example.notediary.data.Tag,
+        container: FlexboxLayout,
+        tag: Tag,
         showRemoveButton: Boolean = false
     ) {
         val tagView = layoutInflater.inflate(R.layout.item_tag, container, false)
@@ -1591,29 +2025,43 @@ class AddNoteActivity : AppCompatActivity() {
         val btnRemoveTag = tagView.findViewById<ImageButton>(R.id.btn_remove_tag)
         val tagContainer = tagView.findViewById<LinearLayout>(R.id.tag_container)
 
-        tvTagName.text = tag.name
+        // Add # prefix to tag name for hashtag style
+        tvTagName.text = "#${tag.name}"
 
-        // Set tag color
-        try {
-            val color = android.graphics.Color.parseColor(tag.color)
-            tagContainer.setBackgroundColor(color)
-        } catch (e: IllegalArgumentException) {
-            // Fallback to default color
-            tagContainer.setBackgroundColor(android.graphics.Color.parseColor("#2196F3"))
-        }
+        // Use simple hashtag background (already set in layout file)
 
         if (showRemoveButton) {
             btnRemoveTag.visibility = View.VISIBLE
             btnRemoveTag.setOnClickListener {
                 removeTagFromContainer(container, tag)
+                updateTagsHintVisibility()
             }
         }
 
         tagView.tag = tag.id
         container.addView(tagView)
+
+        // Add subtle animation
+        tagView.alpha = 0f
+        tagView.scaleX = 0.8f
+        tagView.scaleY = 0.8f
+        tagView.animate()
+            .alpha(1f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(200)
+            .setInterpolator(OvershootInterpolator())
+            .start()
     }
 
-    private fun removeTagFromContainer(container: com.google.android.flexbox.FlexboxLayout, tag: com.example.notediary.data.Tag) {
+
+
+    private fun removeTagFromContainer(tag: Tag) {
+        selectedTags.remove(tag)
+        tagsAdapter.removeTag(tag)
+    }
+
+    private fun removeTagFromContainer(container: FlexboxLayout, tag: Tag) {
         for (i in 0 until container.childCount) {
             val child = container.getChildAt(i)
             if (child.tag == tag.id) {
@@ -1624,11 +2072,285 @@ class AddNoteActivity : AppCompatActivity() {
     }
 
     private fun updateTagsDisplay() {
-        tagsContainer.removeAllViews()
-        selectedTags.forEach { tag ->
-            addTagToContainer(tagsContainer, tag, true)
+        tagsAdapter.updateTags(selectedTags)
+        updateTagsHintVisibility()
+    }
+
+    private fun updateTagsHintVisibility() {
+        val hintTextView = findViewById<TextView>(R.id.tv_tags_hint)
+        val tagsRecyclerView = findViewById<RecyclerView>(R.id.tags_recycler_view)
+
+        if (selectedTags.isEmpty()) {
+            // Show hint, hide RecyclerView
+            hintTextView.visibility = View.VISIBLE
+            tagsRecyclerView.visibility = View.GONE
+            hintTextView.alpha = 0f
+            hintTextView.animate()
+                .alpha(1f)
+                .setDuration(200)
+                .start()
+        } else {
+            // Hide hint, show RecyclerView
+            hintTextView.animate()
+                .alpha(0f)
+                .setDuration(200)
+                .withEndAction {
+                    hintTextView.visibility = View.GONE
+                    tagsRecyclerView.visibility = View.VISIBLE
+                    tagsRecyclerView.alpha = 0f
+                    tagsRecyclerView.animate()
+                        .alpha(1f)
+                        .setDuration(200)
+                        .start()
+                }
+                .start()
         }
     }
 
+    private fun validateAndPreviewTag(
+        tagName: String,
+        tvTagError: TextView,
+        btnAddNewTag: MaterialButton,
+        llTagPreview: LinearLayout,
+        tvTagPreview: TextView,
+        tagAdapter: TagSelectionAdapter,
+        selectedTagIds: MutableSet<Long>
+    ) {
+        // Clear previous errors
+        tvTagError.visibility = View.GONE
+
+        when {
+            tagName.isEmpty() -> {
+                btnAddNewTag.isEnabled = false
+                llTagPreview.visibility = View.GONE
+            }
+            selectedTagIds.size >= 3 -> {
+                tvTagError.text = "Mỗi note chỉ được chọn tối đa 3 tags. Hãy bỏ chọn một tag trước khi tạo tag mới."
+                tvTagError.visibility = View.VISIBLE
+                btnAddNewTag.isEnabled = false
+                llTagPreview.visibility = View.GONE
+            }
+            tagName.length < 2 -> {
+                tvTagError.text = "Tag name must be at least 2 characters"
+                tvTagError.visibility = View.VISIBLE
+                btnAddNewTag.isEnabled = false
+                llTagPreview.visibility = View.GONE
+            }
+            tagName.length > 20 -> {
+                tvTagError.text = "Tag name must be less than 20 characters"
+                tvTagError.visibility = View.VISIBLE
+                btnAddNewTag.isEnabled = false
+                llTagPreview.visibility = View.GONE
+            }
+            tagExists(tagName, tagAdapter) -> {
+                tvTagError.text = "Tag already exists"
+                tvTagError.visibility = View.VISIBLE
+                btnAddNewTag.isEnabled = false
+                llTagPreview.visibility = View.GONE
+            }
+            else -> {
+                btnAddNewTag.isEnabled = true
+                showTagPreview(tagName, llTagPreview, tvTagPreview)
+            }
+        }
+    }
+
+    private fun tagExists(tagName: String, tagAdapter: TagSelectionAdapter): Boolean {
+        return tagViewModel.allTags.value?.any {
+            it.name.equals(tagName, ignoreCase = true)
+        } ?: false
+    }
+
+    private fun showTagPreview(tagName: String, llTagPreview: LinearLayout, tvTagPreview: TextView) {
+        // Add # prefix for hashtag style
+        tvTagPreview.text = "#$tagName"
+        llTagPreview.visibility = View.VISIBLE
+
+        // Add subtle animation
+        llTagPreview.alpha = 0f
+        llTagPreview.scaleX = 0.8f
+        llTagPreview.scaleY = 0.8f
+        llTagPreview.animate()
+            .alpha(1f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(200)
+            .setInterpolator(OvershootInterpolator())
+            .start()
+    }
+
+    private fun createNewTag(
+        etTagSearch: EditText,
+        tvTagError: TextView,
+        btnAddNewTag: MaterialButton,
+        llTagPreview: LinearLayout,
+        tvTagPreview: TextView,
+        tagAdapter: TagSelectionAdapter
+    ) {
+        val tagName = etTagSearch.text.toString().trim()
+
+        if (tagName.isNotEmpty() && btnAddNewTag.isEnabled) {
+            showConfirmAddTagDialog(tagName) { confirmed ->
+                if (confirmed) {
+                    // Show loading state
+                    btnAddNewTag.isEnabled = false
+                    btnAddNewTag.text = "Creating..."
+
+                    // Create tag
+                    tagViewModel.insertTag(tagName)
+
+                    // Clear input and reset UI
+                    etTagSearch.text?.clear()
+                    llTagPreview.visibility = View.GONE
+                    tvTagError.visibility = View.GONE
+
+                    // Reset button state after a short delay to allow tag creation
+                    Handler(Looper.getMainLooper()).postDelayed({
+                        btnAddNewTag.text = "Tạo"
+                        btnAddNewTag.isEnabled = false
+                    }, 500)
+
+                    // Show success feedback
+                    Toast.makeText(this, "Tag '$tagName' đã được tạo thành công!", Toast.LENGTH_SHORT).show()
+
+                    // Hide keyboard
+                    val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+                    imm.hideSoftInputFromWindow(etTagSearch.windowToken, 0)
+                }
+            }
+        }
+    }
+
+    private fun showConfirmAddTagDialog(tagName: String, onResult: (Boolean) -> Unit) {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_confirm_add_tag, null)
+        val dialog = AlertDialog.Builder(this)
+            .setView(dialogView)
+            .setCancelable(true)
+            .create()
+
+        val tvTagNameConfirm = dialogView.findViewById<TextView>(R.id.tv_tag_name_confirm)
+        val btnCancelConfirm = dialogView.findViewById<MaterialButton>(R.id.btn_cancel_confirm)
+        val btnCreateConfirm = dialogView.findViewById<MaterialButton>(R.id.btn_create_confirm)
+
+        // Add # prefix for hashtag style
+        tvTagNameConfirm.text = "#$tagName"
+
+        btnCancelConfirm.setOnClickListener {
+            dialog.dismiss()
+            onResult(false)
+        }
+
+        btnCreateConfirm.setOnClickListener {
+            dialog.dismiss()
+            onResult(true)
+        }
+
+        dialog.show()
+    }
+
+    private fun updateSelectedTagsCounter(tvSelectedCount: TextView, count: Int) {
+        tvSelectedCount.text = "$count/3"
+
+        // Add animation for counter update
+        tvSelectedCount.animate()
+            .scaleX(1.2f)
+            .scaleY(1.2f)
+            .setDuration(100)
+            .withEndAction {
+                tvSelectedCount.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(100)
+                    .start()
+            }
+            .start()
+
+        // Update background color based on count
+        val backgroundResource = when {
+            count >= 3 -> R.drawable.circle_button_background_red // Red when at limit
+            count > 0 -> R.drawable.circle_background_green // Green when has tags
+            else -> R.drawable.circle_background_green // Green but with 0
+        }
+        tvSelectedCount.setBackgroundResource(backgroundResource)
+
+        // Update visibility
+        tvSelectedCount.visibility = View.VISIBLE
+    }
+
+    // Undo/Redo functionality
+    private fun saveState() {
+        // Create a deep copy of current components
+        val currentState = noteComponents.map { component ->
+            when (component) {
+                is NoteComponent.TextComponent -> component.copy()
+                is NoteComponent.ChecklistComponent -> component.copy(
+                    items = component.items.map { it.copy() }.toMutableList()
+                )
+                is NoteComponent.RecordComponent -> component.copy()
+                is NoteComponent.DrawingComponent -> component.copy()
+                is NoteComponent.PictureComponent -> component.copy()
+                is NoteComponent.IconComponent -> component.copy()
+                is NoteComponent.ThemeComponent -> component.copy()
+            }
+        }
+
+        // Add to undo stack
+        undoStack.add(currentState)
+
+        // Clear redo stack when new action is performed
+        redoStack.clear()
+
+        // Limit history size to prevent memory issues
+        if (undoStack.size > maxHistorySize) {
+            undoStack.removeAt(0)
+        }
+
+        updateUndoRedoButtons()
+    }
+
+    private fun performUndo() {
+        if (undoStack.size > 1) { // Keep at least one state (initial state)
+            // Move current state to redo stack
+            val currentState = undoStack.removeAt(undoStack.size - 1)
+            redoStack.add(currentState)
+
+            // Restore previous state
+            val previousState = undoStack.last()
+            restoreState(previousState)
+
+            updateUndoRedoButtons()
+        }
+    }
+
+    private fun performRedo() {
+        if (redoStack.isNotEmpty()) {
+            // Get state from redo stack
+            val nextState = redoStack.removeAt(redoStack.size - 1)
+
+            // Add current state to undo stack
+            undoStack.add(nextState)
+
+            // Restore next state
+            restoreState(nextState)
+
+            updateUndoRedoButtons()
+        }
+    }
+
+    private fun restoreState(state: List<NoteComponent>) {
+        noteComponents.clear()
+        noteComponents.addAll(state)
+        componentAdapter.submitList(noteComponents.toList())
+    }
+
+    private fun updateUndoRedoButtons() {
+        val canUndo = undoStack.size > 1
+        val canRedo = redoStack.isNotEmpty()
+
+        btnUndo.isEnabled = canUndo
+        btnRedo.isEnabled = canRedo
+        btnUndo.alpha = if (canUndo) 1.0f else 0.5f
+        btnRedo.alpha = if (canRedo) 1.0f else 0.5f
+    }
 
 }

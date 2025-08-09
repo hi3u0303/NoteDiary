@@ -18,6 +18,10 @@
     <color name="main_text_color">#FF212121</color>
     <color name="main_subtitle_color">#FF757575</color>
 
+    <!-- Calendar Colors -->
+    <color name="primary_light">#E3F2FD</color>
+    <color name="text_disabled">#FFBDBDBD</color>
+
     <!-- Category Colors -->
     <color name="purple_100">#F3E5F5</color>
     <color name="purple_300">#BA68C8</color>
@@ -56,4 +60,21 @@
          - primary_color (#616161) for active state
          - background_color (#EEEEEE) for inactive state
          - white and text_secondary remain unchanged -->
+
+    <!-- Swipe Action Colors -->
+    <color name="green_500">#4CAF50</color>
+    <color name="red_500">#F44336</color>
+    <color name="green_600">#43A047</color>
+    <color name="red_600">#E53935</color>
+
+    <!-- Selection Colors -->
+    <color name="selection_highlight">#E3F2FD</color>
+    <color name="selection_highlight_dark">#BBDEFB</color>
+
+    <!-- Page Indicator Colors -->
+    <color name="indicator_active">#2196F3</color>
+    <color name="indicator_inactive">#D0D0D0</color>
+
+    <!-- Reminder Colors -->
+    <color name="reminder_color">#FF6200EE</color>
 </resources>

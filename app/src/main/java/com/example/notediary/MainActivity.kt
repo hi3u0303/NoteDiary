@@ -5,7 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.view.MenuItem
+
 import android.view.View
 import android.widget.Button
 import android.widget.ImageButton
@@ -26,17 +26,26 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import com.example.notediary.adapter.NoteAdapter
+import com.example.notediary.adapter.OnTagsLoadListener
 import com.example.notediary.data.Note
+import com.example.notediary.data.Tag
 import com.example.notediary.ui.ArchiveActivity
 import com.example.notediary.ui.CalendarActivity
+import com.example.notediary.ui.FavoriteActivity
 import com.example.notediary.ui.RecycleBinActivity
 import com.example.notediary.ui.ReminderActivity
 import com.example.notediary.viewmodel.NoteViewModel
 import com.example.notediary.viewmodel.CategoryViewModel
+import com.example.notediary.viewmodel.TagViewModel
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import android.view.inputmethod.InputMethodManager
+import androidx.lifecycle.LiveData
+import com.google.android.material.snackbar.Snackbar
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), OnTagsLoadListener {
 
     private lateinit var drawerLayout: DrawerLayout
     private lateinit var customNavDrawer: LinearLayout
@@ -63,9 +72,16 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var noteViewModel: NoteViewModel
     private lateinit var categoryViewModel: CategoryViewModel
+    private lateinit var tagViewModel: TagViewModel
     private lateinit var noteAdapter: NoteAdapter
 
     private var isGridView = true // true = grid view, false = list view
+
+    // Keep track of current filter observer to avoid multiple subscriptions
+    private var currentFilterObserver: androidx.lifecycle.Observer<List<Note>>? = null
+    private var currentFilterLiveData: LiveData<List<Note>>? = null
+    private var currentFilterType: String = "All" // Track current filter: "All" or category name
+    private var isFilterChanging: Boolean = false // Flag to prevent search interference during filter changes
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,22 +90,22 @@ class MainActivity : AppCompatActivity() {
         setupViews()
         setupDrawer()
         setupToolbarButtons()
+        setupViewModel()
         setupRecyclerView()
         setupSearchView()
-        setupViewModel()
         setupFAB()
         setupViewSwitchButtons()
         setupFilterButtons()
         setupBackPressedCallback()
 
-        // Set default filter to "All"
+        // Set default filter to "All" and ensure currentFilterType is synchronized
         setActiveFilter(btnFilterAll)
+        filterNotesByCategory("All")
 
         // Set "All notes" as selected in navigation drawer
         // This will be handled in setupCustomNavigation()
 
-        // Add test data if database is empty
-        addTestDataIfNeeded()
+
     }
 
     private fun setupViews() {
@@ -156,6 +172,7 @@ class MainActivity : AppCompatActivity() {
         customNavDrawer.findViewById<LinearLayout>(R.id.nav_favorite).setOnClickListener {
             onNavigationItemSelected("nav_favorite")
         }
+
         customNavDrawer.findViewById<LinearLayout>(R.id.nav_categorite).setOnClickListener {
             onNavigationItemSelected("nav_categorite")
         }
@@ -171,6 +188,9 @@ class MainActivity : AppCompatActivity() {
         customNavDrawer.findViewById<LinearLayout>(R.id.nav_settings).setOnClickListener {
             onNavigationItemSelected("nav_settings")
         }
+        customNavDrawer.findViewById<LinearLayout>(R.id.nav_personal_info).setOnClickListener {
+            onNavigationItemSelected("nav_personal_info")
+        }
     }
 
     private fun setupToolbarButtons() {
@@ -184,7 +204,10 @@ class MainActivity : AppCompatActivity() {
         noteAdapter = NoteAdapter(
             onNoteClick = { note -> onNoteClick(note) },
             onFavoriteClick = { note -> onFavoriteClick(note) },
-            onNoteLongClick = { note -> onNoteLongClick(note) }
+            onNoteLongClick = { note -> onNoteLongClick(note) },
+            tagViewModel = tagViewModel,
+            onTagsLoadListener = this,
+            coroutineScope = lifecycleScope
         )
 
         recyclerView.adapter = noteAdapter
@@ -210,7 +233,10 @@ class MainActivity : AppCompatActivity() {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
 
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                noteViewModel.searchNotes(s?.toString() ?: "")
+                // Only handle search if we're not in the middle of changing filters
+                if (!isFilterChanging) {
+                    handleSearch(s?.toString() ?: "")
+                }
             }
 
             override fun afterTextChanged(s: android.text.Editable?) {}
@@ -242,6 +268,7 @@ class MainActivity : AppCompatActivity() {
     private fun setupViewModel() {
         noteViewModel = ViewModelProvider(this)[NoteViewModel::class.java]
         categoryViewModel = ViewModelProvider(this)[CategoryViewModel::class.java]
+        tagViewModel = ViewModelProvider(this)[TagViewModel::class.java]
 
         noteViewModel.searchResults.observe(this) { notes ->
             noteAdapter.submitList(notes)
@@ -355,27 +382,88 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun filterNotesByCategory(category: String) {
+        // Set flag to prevent search interference
+        isFilterChanging = true
+
+        // Always clear current filter observer first to ensure clean state
+        clearCurrentFilterObserver()
+
+        // Update current filter type
+        currentFilterType = category
+
         if (category == "All") {
-            // Show all notes
+            // Show all notes using the main search results observer
             noteViewModel.searchNotes(searchEditText.text.toString())
         } else {
-            // Filter by specific category
-            noteViewModel.getNotesByCategory(category).observe(this) { notes ->
-                val filteredNotes = if (searchEditText.text.toString().isNotEmpty()) {
-                    notes.filter { note ->
-                        note.title.contains(searchEditText.text.toString(), ignoreCase = true) ||
-                        note.content.contains(searchEditText.text.toString(), ignoreCase = true)
-                    }
-                } else {
-                    notes
-                }
-                noteAdapter.submitList(filteredNotes)
+            // Filter by specific category using common observer setup
+            setupFilterObserver(noteViewModel.getNotesByCategory(category), category)
+        }
+
+        // Reset flag after filter change is complete
+        isFilterChanging = false
+    }
+
+
+
+    /**
+     * Handle search with respect to current filter
+     */
+    private fun handleSearch(query: String) {
+        when (currentFilterType) {
+            "All" -> {
+                // Use the main search results observer for "All" filter
+                noteViewModel.searchNotes(query)
+            }
+            else -> {
+                // Re-apply category filter directly
+                refreshCategoryFilter(currentFilterType)
             }
         }
     }
 
-    private fun filterFavoriteNotes() {
-        noteViewModel.getFavoriteNotes().observe(this) { notes ->
+    /**
+     * Refresh the current view without changing filter type
+     * This method directly refreshes the current filter without going through handleSearch
+     */
+    private fun refreshCurrentView() {
+        // Temporarily disable search interference
+        isFilterChanging = true
+
+        when (currentFilterType) {
+            "All" -> {
+                // For "All" filter, use the main search observer directly
+                noteViewModel.searchNotes(searchEditText.text.toString())
+            }
+            else -> {
+                // Re-apply category filter directly
+                refreshCategoryFilter(currentFilterType)
+            }
+        }
+
+        // Re-enable search after a short delay
+        Handler(Looper.getMainLooper()).postDelayed({
+            isFilterChanging = false
+        }, 100)
+    }
+
+
+
+    /**
+     * Refresh category filter without going through the main filter logic
+     */
+    private fun refreshCategoryFilter(category: String) {
+        setupFilterObserver(noteViewModel.getNotesByCategory(category), category)
+    }
+
+    /**
+     * Common method to setup filter observer with search support
+     */
+    private fun setupFilterObserver(liveData: LiveData<List<Note>>, filterName: String) {
+        // Clear existing observer
+        clearCurrentFilterObserver()
+
+        // Create new observer
+        val observer = androidx.lifecycle.Observer<List<Note>> { notes ->
             val filteredNotes = if (searchEditText.text.toString().isNotEmpty()) {
                 notes.filter { note ->
                     note.title.contains(searchEditText.text.toString(), ignoreCase = true) ||
@@ -386,6 +474,28 @@ class MainActivity : AppCompatActivity() {
             }
             noteAdapter.submitList(filteredNotes)
         }
+
+        // Store references and observe
+        currentFilterLiveData = liveData
+        currentFilterObserver = observer
+        liveData.observe(this, observer)
+    }
+
+    /**
+     * Helper method to clear current filter observer to prevent multiple subscriptions
+     */
+    private fun clearCurrentFilterObserver() {
+        currentFilterObserver?.let { observer ->
+            currentFilterLiveData?.removeObserver(observer)
+        }
+        currentFilterObserver = null
+        currentFilterLiveData = null
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        // Clean up filter observer to prevent memory leaks
+        clearCurrentFilterObserver()
     }
 
     companion object {
@@ -395,15 +505,15 @@ class MainActivity : AppCompatActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == ADD_NOTE_REQUEST_CODE && resultCode == RESULT_OK) {
-            // Refresh the search to show new note
-            noteViewModel.searchNotes(searchEditText.text.toString())
+            // Refresh the current view to show new note while maintaining filter state
+            refreshCurrentView()
         }
     }
 
     override fun onResume() {
         super.onResume()
-        // Refresh data when returning to MainActivity
-        noteViewModel.searchNotes(searchEditText.text.toString())
+        // Refresh data when returning to MainActivity while maintaining filter state
+        refreshCurrentView()
     }
 
     override fun dispatchTouchEvent(ev: android.view.MotionEvent?): Boolean {
@@ -488,7 +598,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateCategoryButtons(categories: List<com.example.notediary.data.Category>) {
         // Get list of default categories that should always be present
-        val defaultCategories = listOf("Work", "Personal", "Other")
+        val defaultCategories = listOf("Work", "Personal", "Others")
 
         // Find new categories that don't have buttons yet
         val newCategories = categories.filter { category ->
@@ -588,10 +698,7 @@ class MainActivity : AppCompatActivity() {
                     Toast.makeText(this, "Refresh clicked", Toast.LENGTH_SHORT).show()
                     true
                 }
-                R.id.menu_add_test_data -> {
-                    addTestData()
-                    true
-                }
+
                 R.id.menu_settings -> {
                     Toast.makeText(this, "Settings clicked", Toast.LENGTH_SHORT).show()
                     true
@@ -611,12 +718,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun onFavoriteClick(note: Note) {
+        // Toggle favorite status using ViewModel
         noteViewModel.toggleFavorite(note)
-        Toast.makeText(
-            this,
-            if (note.isFavorite) "Removed from favorites" else "Added to favorites",
-            Toast.LENGTH_SHORT
-        ).show()
+
+        // Show toast message to provide user feedback
+        val message = if (note.isFavorite) {
+            "Added to favorites"
+        } else {
+            "Removed from favorites"
+        }
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
     private fun onNoteLongClick(note: Note) {
@@ -628,9 +739,8 @@ class MainActivity : AppCompatActivity() {
         val options = arrayOf(
             "Edit",
             if (note.isPinned) "Unpin" else "Pin",
-            if (note.isFavorite) "Remove from favorites" else "Add to favorites",
             "Archive",
-            "Delete"
+            "Move to Bin"
         )
 
         val builder = AlertDialog.Builder(this)
@@ -647,15 +757,16 @@ class MainActivity : AppCompatActivity() {
                         if (note.isPinned) "Note unpinned" else "Note pinned",
                         Toast.LENGTH_SHORT
                     ).show()
+                    // Refresh current view to maintain filter state
+                    refreshCurrentView()
                 }
-                2 -> { // Favorite/Unfavorite
-                    onFavoriteClick(note)
-                }
-                3 -> { // Archive
+                2 -> { // Archive
                     noteViewModel.updateNoteArchiveStatus(note.id, true)
                     Toast.makeText(this, "Note archived", Toast.LENGTH_SHORT).show()
+                    // Refresh current view to maintain filter state
+                    refreshCurrentView()
                 }
-                4 -> { // Delete
+                3 -> { // Delete
                     showDeleteConfirmationDialog(note)
                 }
             }
@@ -665,13 +776,28 @@ class MainActivity : AppCompatActivity() {
 
     private fun showDeleteConfirmationDialog(note: Note) {
         AlertDialog.Builder(this)
-            .setTitle("Delete Note")
-            .setMessage("Are you sure you want to delete \"${note.title}\"?")
-            .setPositiveButton("Delete") { _, _ ->
-                noteViewModel.deleteNote(note)
-                Toast.makeText(this, "Note deleted", Toast.LENGTH_SHORT).show()
+            .setTitle(R.string.move_to_bin_title)
+            .setMessage("Are you sure you want to move \"${note.title}\" to recycle bin?")
+            .setIcon(R.drawable.ic_delete)
+            .setPositiveButton(R.string.move_to_bin) { _, _ ->
+                noteViewModel.moveToRecycleBin(note.id)
+                showUndoSnackbar(note)
+                // Refresh current view to maintain filter state
+                refreshCurrentView()
             }
             .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showUndoSnackbar(note: Note) {
+        Snackbar.make(recyclerView, getString(R.string.note_moved_to_bin), Snackbar.LENGTH_LONG)
+            .setAction(R.string.undo) {
+                noteViewModel.restoreFromRecycleBin(note.id)
+                Toast.makeText(this, R.string.note_restored, Toast.LENGTH_SHORT).show()
+                // Refresh current view to maintain filter state
+                refreshCurrentView()
+            }
+            .setActionTextColor(ContextCompat.getColor(this, R.color.primary_blue))
             .show()
     }
 
@@ -705,9 +831,11 @@ class MainActivity : AppCompatActivity() {
                 startActivity(intent)
             }
             "nav_favorite" -> {
-                // Show favorite notes
-                filterFavoriteNotes()
+                // Navigate to Favorite Activity
+                val intent = Intent(this, FavoriteActivity::class.java)
+                startActivity(intent)
             }
+
             "nav_categorite" -> {
                 // Navigate to Categories Activity
                 val intent = Intent(this, CategoriesActivity::class.java)
@@ -724,6 +852,9 @@ class MainActivity : AppCompatActivity() {
             }
             "nav_settings" -> {
                 Toast.makeText(this, "Setting selected", Toast.LENGTH_SHORT).show()
+            }
+            "nav_personal_info" -> {
+                Toast.makeText(this, "Thông tin cá nhân selected", Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -743,30 +874,14 @@ class MainActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, callback)
     }
 
-    private fun addTestDataIfNeeded() {
-        // Check if database is empty
-        noteViewModel.allNotes.observe(this) { notes ->
-            if (notes.isEmpty()) {
-                addTestData()
+    // Implementation of OnTagsLoadListener
+    override suspend fun getTagsForNote(noteId: Long): List<Tag> {
+        return withContext(Dispatchers.IO) {
+            try {
+                tagViewModel.getTagsForNoteSync(noteId)
+            } catch (e: Exception) {
+                emptyList<Tag>()
             }
         }
-    }
-
-    private fun addTestData() {
-        // Add test data
-        val testNotes = TestDataGenerator.generateTestNotes()
-        testNotes.forEach { note ->
-            noteViewModel.insertNote(
-                title = note.title,
-                content = note.content,
-                category = note.category,
-                isFavorite = note.isFavorite,
-                priority = note.priority,
-                audioPath = note.audioPath,
-                reminderDateTime = note.reminderDateTime,
-                componentsData = note.componentsData
-            )
-        }
-        Toast.makeText(this, "Added 10 test notes!", Toast.LENGTH_SHORT).show()
     }
 }

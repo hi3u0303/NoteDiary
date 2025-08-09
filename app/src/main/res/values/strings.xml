@@ -20,6 +20,15 @@
     <string name="notes_selected">%d selected</string>
     <string name="delete_notes_title">Delete Notes</string>
     <string name="delete_notes_message">Are you sure you want to permanently delete %d note(s)?</string>
+    <string name="move_to_bin_title">Move to Recycle Bin</string>
+    <string name="move_to_bin_message">Are you sure you want to move this note to recycle bin?</string>
+    <string name="move_notes_to_bin_message">Are you sure you want to move %d note(s) to recycle bin?</string>
+    <string name="move_to_bin">Move to Bin</string>
+    <string name="note_moved_to_bin">Note moved to recycle bin</string>
+    <string name="notes_moved_to_bin">%d notes moved to recycle bin</string>
     <string name="note_archived">Note archived</string>
     <string name="notes_unarchived">Notes unarchived</string>
+    <string name="undo">UNDO</string>
+    <string name="note_restored">Note restored</string>
+    <string name="go_to_recycle_bin_to_restore">Go to Recycle Bin to restore notes</string>
 </resources>

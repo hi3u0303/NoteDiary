@@ -20,10 +20,6 @@
         android:icon="@drawable/ic_sync"
         android:title="Refresh" />
     
-    <item
-        android:id="@+id/menu_add_test_data"
-        android:icon="@drawable/ic_add"
-        android:title="Add Test Data" />
 
     <item
         android:id="@+id/menu_settings"

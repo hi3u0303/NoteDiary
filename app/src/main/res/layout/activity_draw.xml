@@ -36,6 +36,28 @@
             android:gravity="center"
             android:layout_marginHorizontal="16dp" />
 
+        <!-- Undo button -->
+        <ImageButton
+            android:id="@+id/btn_undo_drawing"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_undo"
+            android:tint="#FFFFFF"
+            android:contentDescription="Undo"
+            android:enabled="false" />
+
+        <!-- Redo button -->
+        <ImageButton
+            android:id="@+id/btn_redo_drawing"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_redo"
+            android:tint="#FFFFFF"
+            android:contentDescription="Redo"
+            android:enabled="false" />
+
         <!-- Clear button -->
         <ImageButton
             android:id="@+id/btn_clear_drawing"

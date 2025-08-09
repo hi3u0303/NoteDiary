@@ -110,24 +110,15 @@ abstract class NoteDatabase : RoomDatabase() {
         }
         
         suspend fun populateDatabase(noteDao: NoteDao) {
-            // Add sample data
-            val currentDate = Date()
-
-            // Add default categories
+            // Add default categories only (no sample notes)
             val database = INSTANCE
             database?.let { db ->
                 val categoryDao = db.categoryDao()
 
                 val defaultCategories = listOf(
-                    Category(name = "Personal", color = "#4CAF50", isDefault = true),
                     Category(name = "Work", color = "#2196F3", isDefault = true),
-                    Category(name = "Study", color = "#FF9800", isDefault = true),
-                    Category(name = "Sport", color = "#E91E63", isDefault = true),
-                    Category(name = "Class", color = "#9C27B0", isDefault = true),
-                    Category(name = "Test", color = "#F44336", isDefault = true),
-                    Category(name = "School", color = "#3F51B5", isDefault = true),
-                    Category(name = "Music", color = "#009688", isDefault = true),
-                    Category(name = "Game", color = "#795548", isDefault = true)
+                    Category(name = "Personal", color = "#4CAF50", isDefault = true),
+                    Category(name = "Others", color = "#9E9E9E", isDefault = true)
                 )
 
                 defaultCategories.forEach { category ->
@@ -152,34 +143,7 @@ abstract class NoteDatabase : RoomDatabase() {
                 }
             }
 
-            val sampleNotes = listOf(
-                Note(
-                    title = "Welcome to NoteDiary",
-                    content = "This is your first note! You can create, edit, and organize your thoughts here.",
-                    createdAt = currentDate,
-                    updatedAt = currentDate,
-                    category = "Welcome",
-                    isFavorite = true
-                ),
-                Note(
-                    title = "Shopping List",
-                    content = "- Milk\n- Bread\n- Eggs\n- Apples\n- Chicken",
-                    createdAt = currentDate,
-                    updatedAt = currentDate,
-                    category = "Personal"
-                ),
-                Note(
-                    title = "Meeting Notes",
-                    content = "Discussed project timeline and deliverables. Next meeting scheduled for next week.",
-                    createdAt = currentDate,
-                    updatedAt = currentDate,
-                    category = "Work"
-                )
-            )
-            
-            sampleNotes.forEach { note ->
-                noteDao.insertNote(note)
-            }
+            // No sample notes are created - app starts with empty folder
         }
     }
 }
