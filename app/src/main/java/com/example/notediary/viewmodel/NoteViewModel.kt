@@ -30,11 +30,11 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
     init {
         val noteDao = NoteDatabase.getDatabase(application).noteDao()
         repository = NoteRepository(noteDao)
-        
+
         allNotes = repository.getAllNotes()
         archivedNotes = repository.getArchivedNotes()
         categories = repository.getAllCategories()
-        
+
         searchResults = _searchQuery.switchMap { query ->
             if (query.isNullOrBlank()) {
                 repository.getAllNotes()
@@ -42,15 +42,13 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
                 repository.searchNotes(query)
             }
         }
-    }
-    
-    fun searchNotes(query: String) {
-        _searchQuery.value = query
+
+        // Initialize search with empty query to show all notes
+        _searchQuery.value = ""
     }
 
-    // Initialize search with empty query to show all notes
-    init {
-        _searchQuery.value = ""
+    fun searchNotes(query: String) {
+        _searchQuery.value = query
     }
     
     fun insertNote(

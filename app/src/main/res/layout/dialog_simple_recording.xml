@@ -59,8 +59,7 @@
                 android:background="@drawable/circle_button_background_blue"
                 android:src="@drawable/ic_mic"
                 android:contentDescription="Record audio"
-                android:elevation="4dp"
-                app:tint="@android:color/holo_green_light" />
+                android:elevation="4dp" />
 
         </FrameLayout>
 

@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white"
+    android:background="@drawable/main_background"
     tools:context=".ui.CalendarActivity">
 
     <!-- Custom Header -->
@@ -216,46 +216,14 @@
             android:paddingBottom="80dp"
             tools:listitem="@layout/item_calendar_note" />
 
-        <!-- Empty State Layout -->
-        <LinearLayout
+        <!-- Empty State Layout for Calendar -->
+        <include
             android:id="@+id/emptyStateLayout"
+            layout="@layout/layout_empty_state_calendar"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:padding="32dp"
-            android:visibility="gone">
-
-            <ImageView
-                android:id="@+id/imageViewEmpty"
-                android:layout_width="120dp"
-                android:layout_height="120dp"
-                android:layout_marginBottom="16dp"
-                android:alpha="0.6"
-                android:src="@drawable/ic_calendar_empty"
-                android:contentDescription="No activity" />
-
-            <TextView
-                android:id="@+id/textViewEmptyTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:text="You have no activity yet"
-                android:textColor="@color/text_primary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/textViewEmptyMessage"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="Create notes to see them on the calendar"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
-
-        </LinearLayout>
+            android:visibility="gone" />
 
     </LinearLayout>
 

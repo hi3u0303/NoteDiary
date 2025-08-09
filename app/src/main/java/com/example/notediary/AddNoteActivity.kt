@@ -56,10 +56,10 @@ import com.example.notediary.data.Tag
 import com.example.notediary.data.ThemeManager
 import com.example.notediary.ui.FlowLayoutManager
 import com.example.notediary.utils.ComponentsSerializer
+import com.example.notediary.ui.dialogs.SimpleRecordingDialogFragment
 import com.example.notediary.viewmodel.NoteViewModel
 import com.example.notediary.viewmodel.CategoryViewModel
 import com.example.notediary.viewmodel.TagViewModel
-import com.example.notediary.ui.dialogs.SimpleRecordingDialogFragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import java.io.File
@@ -660,19 +660,19 @@ class AddNoteActivity : AppCompatActivity() {
         // Lock option
         popupView.findViewById<LinearLayout>(R.id.option_lock).setOnClickListener {
             popupWindow.dismiss()
-            toggleLockNote()
+            Toast.makeText(this, "Lock note feature coming soon!", Toast.LENGTH_SHORT).show()
         }
 
         // Add label option
         popupView.findViewById<LinearLayout>(R.id.option_add_label).setOnClickListener {
             popupWindow.dismiss()
-            showAddLabelDialog()
+            Toast.makeText(this, "Add label feature coming soon!", Toast.LENGTH_SHORT).show()
         }
 
         // Insert widget option
         popupView.findViewById<LinearLayout>(R.id.option_insert_widget).setOnClickListener {
             popupWindow.dismiss()
-            showInsertWidgetDialog()
+            Toast.makeText(this, "Insert widget feature coming soon!", Toast.LENGTH_SHORT).show()
         }
 
         // View note details option
@@ -690,7 +690,7 @@ class AddNoteActivity : AppCompatActivity() {
         // Add to favorite option
         popupView.findViewById<LinearLayout>(R.id.option_add_favorite).setOnClickListener {
             popupWindow.dismiss()
-            toggleFavorite()
+            toggleBookmarkStatus()
         }
 
         // Add to archive option
@@ -702,7 +702,7 @@ class AddNoteActivity : AppCompatActivity() {
         // Search option
         popupView.findViewById<LinearLayout>(R.id.option_search).setOnClickListener {
             popupWindow.dismiss()
-            openSearch()
+            Toast.makeText(this, "Search feature coming soon!", Toast.LENGTH_SHORT).show()
         }
 
         // Remove option
@@ -729,8 +729,7 @@ class AddNoteActivity : AppCompatActivity() {
             val message = if (newPinStatus) "Note pinned" else "Note unpinned"
             Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 
-            // Update UI to reflect pin status (optional - you can add visual indicators)
-            updatePinIndicator(newPinStatus)
+            // Pin status updated
         } else {
             // For new notes, we'll handle pinning when saving
             val currentPinStatus = intent.getBooleanExtra("IS_PINNED", false)
@@ -740,7 +739,7 @@ class AddNoteActivity : AppCompatActivity() {
             val message = if (newPinStatus) "Note will be pinned when saved" else "Pin removed"
             Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 
-            updatePinIndicator(newPinStatus)
+            // Pin status will be applied when saving
         }
     }
 
@@ -824,8 +823,7 @@ class AddNoteActivity : AppCompatActivity() {
         val dateFormat = SimpleDateFormat("MMM dd, yyyy 'at' HH:mm", Locale.getDefault())
         Toast.makeText(this, "Reminder set for ${dateFormat.format(reminderDateTime!!)}", Toast.LENGTH_LONG).show()
 
-        // Update UI to show reminder indicator (optional)
-        updateReminderIndicator(true)
+        // Reminder set successfully
     }
 
     private fun removeReminder() {
@@ -843,42 +841,12 @@ class AddNoteActivity : AppCompatActivity() {
 
         Toast.makeText(this, "Reminder removed", Toast.LENGTH_SHORT).show()
 
-        // Update UI to hide reminder indicator (optional)
-        updateReminderIndicator(false)
+        // Reminder removed successfully
     }
 
-    private fun updatePinIndicator(isPinned: Boolean) {
-        // You can add visual indicators here, for example:
-        // - Change title bar color
-        // - Show/hide pin icon
-        // - Update status text
-        // For now, we'll just log it
-        Log.d("AddNoteActivity", "Pin status updated: $isPinned")
-    }
 
-    private fun updateReminderIndicator(hasReminder: Boolean) {
-        // You can add visual indicators here, for example:
-        // - Show/hide reminder icon in toolbar
-        // - Update status text
-        // - Change background color
-        // For now, we'll just log it
-        Log.d("AddNoteActivity", "Reminder status updated: $hasReminder")
-    }
 
-    private fun toggleLockNote() {
-        Toast.makeText(this, "Lock note feature", Toast.LENGTH_SHORT).show()
-        // TODO: Implement lock note functionality
-    }
 
-    private fun showAddLabelDialog() {
-        Toast.makeText(this, "Add label feature", Toast.LENGTH_SHORT).show()
-        // TODO: Implement add label functionality
-    }
-
-    private fun showInsertWidgetDialog() {
-        Toast.makeText(this, "Insert widget feature", Toast.LENGTH_SHORT).show()
-        // TODO: Implement insert widget functionality
-    }
 
     private fun showNoteDetailsDialog() {
         val note = editingNote
@@ -1092,10 +1060,7 @@ class AddNoteActivity : AppCompatActivity() {
         }
     }
 
-    private fun toggleFavorite() {
-        // This will be handled by the existing bookmark functionality
-        toggleBookmarkStatus()
-    }
+
 
     private fun toggleBookmarkStatus() {
         val currentStatus = btnBookmark.tag as? Boolean ?: false
@@ -1133,10 +1098,7 @@ class AddNoteActivity : AppCompatActivity() {
         }
     }
 
-    private fun openSearch() {
-        Toast.makeText(this, "Search feature", Toast.LENGTH_SHORT).show()
-        // TODO: Implement search functionality
-    }
+
 
     private fun showRemoveConfirmation() {
         AlertDialog.Builder(this)
@@ -1165,10 +1127,7 @@ class AddNoteActivity : AppCompatActivity() {
 
 
 
-    private fun openDrawActivity() {
-        val intent = Intent(this, DrawActivity::class.java)
-        startActivityForResult(intent, REQUEST_DRAW_ACTIVITY)
-    }
+
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
@@ -1489,10 +1448,8 @@ class AddNoteActivity : AppCompatActivity() {
         categoryViewModel = ViewModelProvider(this)[CategoryViewModel::class.java]
         tagViewModel = ViewModelProvider(this)[TagViewModel::class.java]
 
-        // Observe categories to ensure they are loaded
-        categoryViewModel.allCategories.observe(this) { categories ->
-            // Categories are loaded and available for use
-        }
+        // Categories will be loaded when needed in showCategoryListDialog()
+        // No need for permanent observer here to avoid multi-subscription
     }
 
     private fun setupRecyclerView() {
@@ -1609,11 +1566,9 @@ class AddNoteActivity : AppCompatActivity() {
 
         // Set pin status
         intent.putExtra("IS_PINNED", note.isPinned)
-        updatePinIndicator(note.isPinned)
 
         // Set reminder
         reminderDateTime = note.reminderDateTime
-        updateReminderIndicator(note.reminderDateTime != null)
 
         // Restore components from saved data
         noteComponents.clear()
@@ -2033,7 +1988,7 @@ class AddNoteActivity : AppCompatActivity() {
         if (showRemoveButton) {
             btnRemoveTag.visibility = View.VISIBLE
             btnRemoveTag.setOnClickListener {
-                removeTagFromContainer(container, tag)
+                removeTagFromFlexboxContainer(container, tag)
                 updateTagsHintVisibility()
             }
         }
@@ -2061,7 +2016,7 @@ class AddNoteActivity : AppCompatActivity() {
         tagsAdapter.removeTag(tag)
     }
 
-    private fun removeTagFromContainer(container: FlexboxLayout, tag: Tag) {
+    private fun removeTagFromFlexboxContainer(container: FlexboxLayout, tag: Tag) {
         for (i in 0 until container.childCount) {
             val child = container.getChildAt(i)
             if (child.tag == tag.id) {

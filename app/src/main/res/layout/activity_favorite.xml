@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background_color"
+    android:background="@drawable/main_background"
     tools:context=".ui.FavoriteActivity">
 
     <com.google.android.material.appbar.AppBarLayout
@@ -12,14 +12,30 @@
         android:layout_height="wrap_content"
         android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar">
 
-        <androidx.appcompat.widget.Toolbar
-            android:id="@+id/toolbar"
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            android:background="@color/primary_color"
-            app:popupTheme="@style/ThemeOverlay.AppCompat.Light"
-            app:title="Favorites"
-            app:titleTextColor="@android:color/white" />
+            android:layout_height="?attr/actionBarSize">
+
+            <androidx.appcompat.widget.Toolbar
+                android:id="@+id/toolbar"
+                android:layout_width="match_parent"
+                android:layout_height="?attr/actionBarSize"
+                android:background="@color/primary_color"
+                app:popupTheme="@style/ThemeOverlay.AppCompat.Light"
+                app:title="Favorites"
+                app:titleTextColor="@android:color/white" />
+
+            <!-- Anchor view for popup menu -->
+            <View
+                android:id="@+id/popup_anchor"
+                android:layout_width="1dp"
+                android:layout_height="1dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="?attr/actionBarSize"
+                android:layout_marginEnd="16dp"
+                android:visibility="invisible" />
+
+        </FrameLayout>
 
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -34,62 +50,7 @@
             android:orientation="vertical"
             android:background="@drawable/border_background">
 
-            <!-- Filter buttons -->
-            <LinearLayout
-                android:id="@+id/filterButtonsContainer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:padding="16dp"
-                android:gravity="center"
-                android:background="@color/background_color">
 
-                <Button
-                    android:id="@+id/btnFilterAll"
-                    android:layout_width="0dp"
-                    android:layout_height="36dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="4dp"
-                    android:text="All"
-                    android:textSize="12sp"
-                    android:textAllCaps="false"
-                    android:background="@drawable/bg_filter_inactive"
-                    android:textColor="@color/text_secondary" />
-
-                <Button
-                    android:id="@+id/btnFilterFavorites"
-                    android:layout_width="0dp"
-                    android:layout_height="36dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="4dp"
-                    android:layout_marginEnd="4dp"
-                    android:text="Favorites"
-                    android:textSize="12sp"
-                    android:textAllCaps="false"
-                    android:background="@drawable/bg_filter_inactive"
-                    android:textColor="@color/text_secondary" />
-
-                <Button
-                    android:id="@+id/btnFilterNonFavorites"
-                    android:layout_width="0dp"
-                    android:layout_height="36dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="4dp"
-                    android:text="Non-Favorites"
-                    android:textSize="12sp"
-                    android:textAllCaps="false"
-                    android:background="@drawable/bg_filter_inactive"
-                    android:textColor="@color/text_secondary" />
-
-            </LinearLayout>
-
-            <!-- Divider -->
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/divider_color"
-                android:layout_marginStart="16dp"
-                android:layout_marginEnd="16dp" />
 
             <!-- RecyclerView for notes -->
             <androidx.recyclerview.widget.RecyclerView
@@ -100,10 +61,10 @@
                 android:padding="8dp"
                 tools:listitem="@layout/item_note" />
 
-            <!-- Empty state layout -->
+            <!-- Empty state layout for favorites -->
             <include
                 android:id="@+id/emptyStateLayout"
-                layout="@layout/layout_empty_state"
+                layout="@layout/layout_empty_state_favorite"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"

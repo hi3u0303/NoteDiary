@@ -80,11 +80,8 @@ class ArchiveActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
     }
     
     private fun setupEmptyState() {
-        emptyStateLayout.apply {
-            findViewById<android.widget.ImageView>(R.id.imageViewEmpty).setImageResource(R.drawable.ic_archive)
-            findViewById<android.widget.TextView>(R.id.textViewEmptyTitle).text = "No archive notes"
-            findViewById<android.widget.TextView>(R.id.textViewEmptyMessage).text = "Your archived notes will appear here"
-        }
+        // Empty state content is now defined in layout_empty_state_archive.xml
+        // No need to set content programmatically
     }
     
     private fun updateEmptyState(isEmpty: Boolean) {

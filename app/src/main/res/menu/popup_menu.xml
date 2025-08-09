@@ -25,4 +25,9 @@
         android:id="@+id/menu_settings"
         android:icon="@drawable/ic_settings"
         android:title="Settings" />
+
+    <item
+        android:id="@+id/menu_generate_test_data"
+        android:icon="@drawable/ic_addnew"
+        android:title="Generate 5 Random Notes" />
 </menu>

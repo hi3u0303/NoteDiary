@@ -52,7 +52,6 @@ class NoteAdapter(
     }
 
     private var viewType = VIEW_TYPE_LIST
-    private var isUpdatingFavorite = false
 
     fun setViewType(type: Int) {
         viewType = type
@@ -75,6 +74,15 @@ class NoteAdapter(
 
     override fun onBindViewHolder(holder: NoteViewHolder, position: Int) {
         holder.bind(getItem(position))
+    }
+
+    override fun onBindViewHolder(holder: NoteViewHolder, position: Int, payloads: MutableList<Any>) {
+        if (payloads.isNotEmpty() && payloads.contains("favorite_changed")) {
+            // Only update favorite button without full rebind to maintain position
+            holder.updateFavoriteButton(getItem(position))
+        } else {
+            super.onBindViewHolder(holder, position, payloads)
+        }
     }
 
     inner class NoteViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -102,6 +110,34 @@ class NoteAdapter(
             tagsRecyclerView?.let { rv ->
                 rv.adapter = smallTagsAdapter
                 rv.layoutManager = FlowLayoutManager()
+            }
+
+            // Set click listeners once in init to avoid multiple listeners
+            setupClickListeners()
+        }
+
+        private fun setupClickListeners() {
+            favoriteButton.setOnClickListener {
+                val position = adapterPosition
+                if (position != RecyclerView.NO_POSITION) {
+                    val note = getItem(position)
+
+                    // Toggle favorite status
+                    val newFavoriteStatus = !note.isFavorite
+                    android.util.Log.d("NoteAdapter", "Favorite clicked: ${note.title} -> $newFavoriteStatus")
+
+                    // Update UI immediately for better user experience
+                    favoriteButton.setImageResource(
+                        if (newFavoriteStatus) R.drawable.ic_favorite_filled
+                        else R.drawable.ic_favorite_border
+                    )
+
+                    // Update the note object with new favorite status
+                    val updatedNote = note.copy(isFavorite = newFavoriteStatus)
+
+                    // Call the callback to update database
+                    onFavoriteClick(updatedNote)
+                }
             }
         }
 
@@ -171,36 +207,20 @@ class NoteAdapter(
             // Set note image based on note type
             setNoteImage(note)
 
-            // Set click listeners
+            // Set click listeners for item view (these need to be set in bind to get current note)
             itemView.setOnClickListener { onNoteClick(note) }
             itemView.setOnLongClickListener {
                 onNoteLongClick(note)
                 true
             }
-            favoriteButton.setOnClickListener {
-                // Set flag to prevent position changes during update
-                isUpdatingFavorite = true
+        }
 
-                // Update UI immediately to prevent position changes
-                val newFavoriteStatus = !note.isFavorite
-                android.util.Log.d("NoteAdapter", "Favorite clicked: ${note.title} -> $newFavoriteStatus")
-
-                favoriteButton.setImageResource(
-                    if (newFavoriteStatus) R.drawable.ic_favorite_filled
-                    else R.drawable.ic_favorite_border
-                )
-
-                // Update the note object immediately (for UI consistency)
-                val updatedNote = note.copy(isFavorite = newFavoriteStatus)
-
-                // Call the callback to update database
-                onFavoriteClick(updatedNote)
-
-                // Reset flag after a short delay
-                itemView.postDelayed({
-                    isUpdatingFavorite = false
-                }, 100)
-            }
+        fun updateFavoriteButton(note: Note) {
+            // Update only the favorite button icon without full rebind
+            favoriteButton.setImageResource(
+                if (note.isFavorite) R.drawable.ic_favorite_filled
+                else R.drawable.ic_favorite_border
+            )
         }
 
         private fun setNoteTypeIndicators(note: Note) {

@@ -138,6 +138,8 @@ class ReminderActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
         noteViewModel.getNotesWithReminders().observe(this) { reminders ->
             reminderNotes = reminders
             updateCalendar()
+            // Update empty state based on whether there are any reminders
+            updateGlobalEmptyState(reminders.isEmpty())
         }
 
         // Observe notes for selected date
@@ -147,7 +149,8 @@ class ReminderActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
     private fun observeNotesForSelectedDate() {
         noteViewModel.getNotesByReminderDate(selectedDate).observe(this) { notes ->
             notesAdapter.submitList(notes)
-            updateEmptyState(notes.isEmpty())
+            // Don't show empty state for date-specific filtering
+            // Empty state is only shown when no reminders exist globally
         }
     }
     
@@ -182,16 +185,19 @@ class ReminderActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
     }
 
     private fun setupEmptyState() {
-        emptyStateLayout.apply {
-            findViewById<android.widget.ImageView>(R.id.imageViewEmpty).setImageResource(R.drawable.ic_reminder_empty)
-            findViewById<TextView>(R.id.textViewEmptyTitle).text = "You haven't got any Reminders yet"
-            findViewById<TextView>(R.id.textViewEmptyMessage).text = "Add reminders to your notes to see them here"
-        }
+        // Empty state content is now defined in layout_empty_state_reminder.xml
+        // No need to set content programmatically
     }
-    
+
     private fun updateEmptyState(isEmpty: Boolean) {
-        emptyStateLayout.visibility = if (isEmpty) View.VISIBLE else View.GONE
-        recyclerViewNotes.visibility = if (isEmpty) View.GONE else View.VISIBLE
+        // This method is for date-specific empty state (when no notes for selected date)
+        // We don't show empty state here anymore, only when no reminders exist globally
+    }
+
+    private fun updateGlobalEmptyState(noReminders: Boolean) {
+        // Show empty state only when there are no reminders in the entire calendar
+        emptyStateLayout.visibility = if (noReminders) View.VISIBLE else View.GONE
+        recyclerViewNotes.visibility = if (noReminders) View.GONE else View.VISIBLE
     }
     
     private fun updateMonthYear() {

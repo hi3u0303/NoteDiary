@@ -98,11 +98,11 @@
                     <ImageButton
                         android:id="@+id/btn_popup_menu"
                         android:layout_width="48dp"
-                        android:layout_height="48dp"
+                        android:layout_height="39dp"
+                        android:layout_marginEnd="8dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
-                        android:src="@drawable/ic_more_vert"
                         android:contentDescription="More options"
-                        android:layout_marginEnd="8dp" />
+                        android:src="@drawable/ic_more_vert" />
 
                 </LinearLayout>
 
@@ -117,148 +117,157 @@
 
 
 
-                    <!-- Custom Search View -->
+                    <!-- Search and Filter Container Wrapper -->
                     <LinearLayout
-                        android:id="@+id/search_container"
-                        android:layout_width="match_parent"
-                        android:layout_height="40dp"
-                        android:layout_marginTop="48dp"
-                        android:layout_marginLeft="32dp"
-                        android:layout_marginRight="32dp"
-                        android:layout_marginBottom="8dp"
-                        android:background="@drawable/search_background_new"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:paddingLeft="16dp"
-                        android:paddingRight="16dp"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:focusableInTouchMode="false"
-                        android:elevation="2dp">
-
-                        <ImageView
-                            android:id="@+id/search_icon"
-                            android:layout_width="26dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="12dp"
-                            android:contentDescription="Search icon"
-                            android:src="@drawable/ic_search"
-                            android:tint="#757575" />
-
-                        <EditText
-                            android:id="@+id/search_edit_text"
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_weight="1"
-                            android:background="@android:color/transparent"
-                            android:hint="Search..."
-                            android:textColorHint="#757575"
-                            android:textColor="#212121"
-                            android:textSize="14sp"
-                            android:inputType="text"
-                            android:imeOptions="actionSearch"
-                            android:maxLines="1"
-                            android:paddingTop="0dp"
-                            android:paddingBottom="0dp"
-                            android:focusable="true"
-                            android:focusableInTouchMode="true" />
-
-                    </LinearLayout>
-
-                    <LinearLayout
+                        android:id="@+id/search_filter_wrapper"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="32dp"
-                        android:layout_marginEnd="32dp"
+                        android:layout_marginTop="48dp"
+                        android:layout_marginLeft="16dp"
+                        android:layout_marginRight="16dp"
                         android:layout_marginBottom="12dp"
-                        android:orientation="horizontal">
+                        android:background="@drawable/search_filter_wrapper_background"
+                        android:orientation="vertical"
+                        android:padding="12dp"
+                        android:elevation="4dp">
 
-                        <!-- Scrollable Filter Tabs -->
-                        <HorizontalScrollView
-                            android:id="@+id/horizontal_scroll_view"
-                            android:layout_width="275dp"
+                        <!-- Custom Search View -->
+                        <LinearLayout
+                            android:id="@+id/search_container"
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp"
+                            android:layout_marginBottom="12dp"
+                            android:background="@drawable/search_background_new"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:paddingLeft="16dp"
+                            android:paddingRight="16dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:focusableInTouchMode="false"
+                            android:elevation="2dp">
+
+                            <ImageView
+                                android:id="@+id/search_icon"
+                                android:layout_width="26dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="12dp"
+                                android:contentDescription="Search icon"
+                                android:src="@drawable/ic_search"
+                                app:tint="#757575" />
+
+                            <EditText
+                                android:id="@+id/search_edit_text"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:background="@android:color/transparent"
+                                android:hint="Search..."
+                                android:textColorHint="#757575"
+                                android:textColor="#212121"
+                                android:textSize="14sp"
+                                android:inputType="text"
+                                android:imeOptions="actionSearch"
+                                android:maxLines="1"
+                                android:paddingTop="0dp"
+                                android:paddingBottom="0dp"
+                                android:focusable="true"
+                                android:focusableInTouchMode="true" />
+
+                        </LinearLayout>
+
+                        <!-- Category Buttons Row -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginEnd="8dp"
-                            android:background="@drawable/horizontal_scroll_background"
-                            android:fadingEdge="none"
-                            android:overScrollMode="never"
-                            android:padding="4dp"
-                            android:scrollbars="none">
+                            android:orientation="horizontal">
 
-                            <LinearLayout
-                                android:id="@+id/category_buttons_container"
+                            <!-- Scrollable Filter Tabs -->
+                            <HorizontalScrollView
+                                android:id="@+id/horizontal_scroll_view"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:layout_marginEnd="8dp"
+                                android:background="@drawable/horizontal_scroll_background"
+                                android:fadingEdge="none"
+                                android:overScrollMode="never"
+                                android:padding="4dp"
+                                android:scrollbars="none">
+
+                                <LinearLayout
+                                    android:id="@+id/category_buttons_container"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="horizontal">
+
+                                    <androidx.appcompat.widget.AppCompatButton
+                                        android:id="@+id/btn_filter_all"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="32dp"
+                                        android:layout_marginEnd="8dp"
+                                        android:background="@drawable/bg_filter_active"
+                                        android:minWidth="0dp"
+                                        android:paddingLeft="16dp"
+                                        android:paddingRight="16dp"
+                                        android:text="All"
+                                        android:textColor="@color/white"
+                                        android:textSize="10sp" />
+
+                                    <androidx.appcompat.widget.AppCompatButton
+                                        android:id="@+id/btn_filter_work"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="32dp"
+                                        android:layout_marginEnd="8dp"
+                                        android:background="@drawable/bg_filter_inactive"
+                                        android:minWidth="0dp"
+                                        android:paddingLeft="16dp"
+                                        android:paddingRight="16dp"
+                                        android:text="Work"
+                                        android:textColor="@color/text_secondary"
+                                        android:textSize="10sp" />
+
+                                    <androidx.appcompat.widget.AppCompatButton
+                                        android:id="@+id/btn_filter_personal"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="32dp"
+                                        android:layout_marginEnd="8dp"
+                                        android:background="@drawable/bg_filter_inactive"
+                                        android:minWidth="0dp"
+                                        android:paddingLeft="16dp"
+                                        android:paddingRight="16dp"
+                                        android:text="Personal"
+                                        android:textColor="#757575"
+                                        android:textSize="10sp" />
+
+                                    <androidx.appcompat.widget.AppCompatButton
+                                        android:id="@+id/btn_filter_other"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="32dp"
+                                        android:layout_marginEnd="8dp"
+                                        android:background="@drawable/bg_filter_inactive"
+                                        android:minWidth="0dp"
+                                        android:paddingLeft="16dp"
+                                        android:paddingRight="16dp"
+                                        android:text="Other"
+                                        android:textColor="@color/text_secondary"
+                                        android:textSize="10sp" />
+
+                                </LinearLayout>
+
+                            </HorizontalScrollView>
+
+                            <!-- Quick Add Category Button -->
+                            <ImageButton
+                                android:id="@+id/btn_bookmark"
+                                style="@style/BookmarkButton"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:orientation="horizontal"
-                                android:background="@drawable/horizontal_scroll_background">
+                                android:layout_gravity="center_vertical"
+                                android:contentDescription="Add Category"
+                                android:src="@drawable/ic_bookmark" />
 
-                                <androidx.appcompat.widget.AppCompatButton
-                                    android:id="@+id/btn_filter_all"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="32dp"
-                                    android:layout_marginEnd="8dp"
-                                    android:background="@drawable/bg_filter_active"
-                                    android:minWidth="0dp"
-                                    android:paddingLeft="16dp"
-                                    android:paddingRight="16dp"
-                                    android:text="All"
-                                    android:textColor="@color/white"
-                                    android:textSize="10sp" />
-
-                                <androidx.appcompat.widget.AppCompatButton
-                                    android:id="@+id/btn_filter_work"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="32dp"
-                                    android:layout_marginEnd="8dp"
-                                    android:background="@drawable/bg_filter_inactive"
-                                    android:minWidth="0dp"
-                                    android:paddingLeft="16dp"
-                                    android:paddingRight="16dp"
-                                    android:text="Work"
-                                    android:textColor="@color/text_secondary"
-                                    android:textSize="10sp" />
-
-                                <androidx.appcompat.widget.AppCompatButton
-                                    android:id="@+id/btn_filter_personal"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="32dp"
-                                    android:layout_marginEnd="8dp"
-                                    android:background="@drawable/bg_filter_inactive"
-                                    android:minWidth="0dp"
-                                    android:paddingLeft="16dp"
-                                    android:paddingRight="16dp"
-                                    android:text="Personal"
-                                    android:textColor="#757575"
-                                    android:textSize="10sp" />
-
-                                <androidx.appcompat.widget.AppCompatButton
-                                    android:id="@+id/btn_filter_other"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="32dp"
-                                    android:layout_marginEnd="8dp"
-                                    android:background="@drawable/bg_filter_inactive"
-                                    android:minWidth="0dp"
-                                    android:paddingLeft="16dp"
-                                    android:paddingRight="16dp"
-                                    android:text="Other"
-                                    android:textColor="@color/text_secondary"
-                                    android:textSize="10sp" />
-
-
-
-                            </LinearLayout>
-
-                        </HorizontalScrollView>
-
-                        <!-- Quick Add Category Button -->
-                        <ImageButton
-                            android:id="@+id/btn_bookmark"
-                            style="@style/BookmarkButton"
-                            android:layout_width="wrap_content"
-                            android:layout_marginStart="@dimen/bookmark_button_margin_start"
-                            android:layout_marginTop="@dimen/bookmark_button_margin_top"
-                            android:contentDescription="Add Category"
-                            android:src="@drawable/ic_bookmark" />
+                        </LinearLayout>
 
                     </LinearLayout>
 
@@ -282,22 +291,24 @@
                     android:layout_height="match_parent"
                     android:orientation="vertical"
                     android:gravity="center"
-                    android:visibility="gone">
+                    android:visibility="gone"
+                    android:padding="32dp">
+
+                    <ImageView
+                        android:layout_width="200dp"
+                        android:layout_height="150dp"
+                        android:src="@drawable/main_no_item"
+                        android:layout_marginBottom="24dp"
+                        android:contentDescription="No items illustration" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Thư mục rỗng"
+                        android:text="Tap start your note or drawing"
                         android:textSize="18sp"
                         android:textColor="@color/main_subtitle_color"
+                        android:gravity="center"
                         android:layout_marginBottom="8dp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Tạo ghi chú đầu tiên để bắt đầu"
-                        android:textSize="14sp"
-                        android:textColor="@color/main_subtitle_color" />
 
                 </LinearLayout>
 

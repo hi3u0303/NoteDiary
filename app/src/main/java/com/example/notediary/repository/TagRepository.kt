@@ -60,10 +60,14 @@ class TagRepository(private val tagDao: TagDao) {
     suspend fun setTagsForNote(noteId: Long, tagIds: List<Long>) {
         // Remove all existing tags for this note
         tagDao.deleteAllTagsForNote(noteId)
-        
+
         // Add new tags
         tagIds.forEach { tagId ->
             tagDao.insertNoteTag(NoteTag(noteId, tagId))
         }
+    }
+
+    suspend fun getNoteCountForTag(tagId: Long): Int {
+        return tagDao.getNoteCountForTag(tagId)
     }
 }

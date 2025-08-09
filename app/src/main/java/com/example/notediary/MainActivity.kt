@@ -29,6 +29,7 @@ import com.example.notediary.adapter.NoteAdapter
 import com.example.notediary.adapter.OnTagsLoadListener
 import com.example.notediary.data.Note
 import com.example.notediary.data.Tag
+import java.util.Date
 import com.example.notediary.ui.ArchiveActivity
 import com.example.notediary.ui.CalendarActivity
 import com.example.notediary.ui.FavoriteActivity
@@ -44,6 +45,7 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 import android.view.inputmethod.InputMethodManager
 import androidx.lifecycle.LiveData
 import com.google.android.material.snackbar.Snackbar
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity(), OnTagsLoadListener {
 
@@ -270,10 +272,8 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
         categoryViewModel = ViewModelProvider(this)[CategoryViewModel::class.java]
         tagViewModel = ViewModelProvider(this)[TagViewModel::class.java]
 
-        noteViewModel.searchResults.observe(this) { notes ->
-            noteAdapter.submitList(notes)
-            updateEmptyState(notes.isEmpty())
-        }
+        // Don't set up permanent searchResults observer here to avoid double reload
+        // Observer will be set up only when needed in setupAllNotesObserver()
 
         // Observe categories to keep the list updated and add new buttons
         categoryViewModel.allCategories.observe(this) { categories ->
@@ -382,6 +382,8 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
     }
 
     private fun filterNotesByCategory(category: String) {
+        android.util.Log.d("MainActivity", "filterNotesByCategory called with category: '$category'")
+
         // Set flag to prevent search interference
         isFilterChanging = true
 
@@ -390,13 +392,16 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
 
         // Update current filter type
         currentFilterType = category
+        android.util.Log.d("MainActivity", "Updated currentFilterType to: '$currentFilterType'")
 
         if (category == "All") {
-            // Show all notes using the main search results observer
-            noteViewModel.searchNotes(searchEditText.text.toString())
+            // Show all notes using dedicated all notes observer
+            android.util.Log.d("MainActivity", "Setting up all notes observer for 'All' category")
+            setupAllNotesObserver()
         } else {
             // Filter by specific category using common observer setup
-            setupFilterObserver(noteViewModel.getNotesByCategory(category), category)
+            android.util.Log.d("MainActivity", "Setting up category filter observer for: '$category'")
+            setupCategoryFilterObserver(category)
         }
 
         // Reset flag after filter change is complete
@@ -426,16 +431,20 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
      * This method directly refreshes the current filter without going through handleSearch
      */
     private fun refreshCurrentView() {
+        android.util.Log.d("MainActivity", "refreshCurrentView called for currentFilterType: '$currentFilterType'")
+
         // Temporarily disable search interference
         isFilterChanging = true
 
         when (currentFilterType) {
             "All" -> {
-                // For "All" filter, use the main search observer directly
-                noteViewModel.searchNotes(searchEditText.text.toString())
+                // For "All" filter, refresh all notes observer
+                android.util.Log.d("MainActivity", "Refreshing all notes observer")
+                setupAllNotesObserver()
             }
             else -> {
                 // Re-apply category filter directly
+                android.util.Log.d("MainActivity", "Refreshing category filter for: '$currentFilterType'")
                 refreshCategoryFilter(currentFilterType)
             }
         }
@@ -449,10 +458,91 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
 
 
     /**
+     * Setup all notes observer specifically for "All" category
+     * This uses searchResults LiveData to show all notes with search support
+     */
+    private fun setupAllNotesObserver() {
+        android.util.Log.d("MainActivity", "setupAllNotesObserver called")
+
+        // Clear any existing observer first
+        clearCurrentFilterObserver()
+
+        // Get searchResults LiveData for all notes
+        val allNotesLiveData = noteViewModel.searchResults
+        android.util.Log.d("MainActivity", "Created searchResults LiveData for all notes")
+
+        // Create observer for all notes
+        val allNotesObserver = androidx.lifecycle.Observer<List<Note>> { notes ->
+            android.util.Log.d("MainActivity", "All notes observer triggered with ${notes.size} notes")
+
+            // No additional filtering needed as searchResults already handles search
+            noteAdapter.submitList(notes)
+            updateEmptyState(notes.isEmpty())
+            android.util.Log.d("MainActivity", "Updated adapter with ${notes.size} notes for 'All' category")
+        }
+
+        // Store references and observe
+        currentFilterLiveData = allNotesLiveData
+        currentFilterObserver = allNotesObserver
+        allNotesLiveData.observe(this, allNotesObserver)
+
+        // Trigger search to load data
+        noteViewModel.searchNotes(searchEditText.text.toString())
+
+        android.util.Log.d("MainActivity", "All notes observer setup complete")
+    }
+
+    /**
+     * Setup category filter observer specifically for category filtering
+     * This ensures only notes from the selected category are loaded and displayed
+     */
+    private fun setupCategoryFilterObserver(category: String) {
+        android.util.Log.d("MainActivity", "setupCategoryFilterObserver called for category: '$category'")
+
+        // Clear any existing observer first
+        clearCurrentFilterObserver()
+
+        // Get LiveData for the specific category
+        val categoryLiveData = noteViewModel.getNotesByCategory(category)
+        android.util.Log.d("MainActivity", "Created LiveData for category: '$category'")
+
+        // Create observer that only handles notes from this category
+        val categoryObserver = androidx.lifecycle.Observer<List<Note>> { notes ->
+            android.util.Log.d("MainActivity", "Category observer triggered for '$category' with ${notes.size} notes")
+
+            // Apply search filter if needed
+            val filteredNotes = if (searchEditText.text.toString().isNotEmpty()) {
+                val searchQuery = searchEditText.text.toString()
+                notes.filter { note ->
+                    note.title.contains(searchQuery, ignoreCase = true) ||
+                    note.content.contains(searchQuery, ignoreCase = true)
+                }.also { filtered ->
+                    android.util.Log.d("MainActivity", "Applied search filter '$searchQuery': ${filtered.size} notes remain")
+                }
+            } else {
+                notes
+            }
+
+            // Update adapter with filtered notes from this category only
+            noteAdapter.submitList(filteredNotes)
+            updateEmptyState(filteredNotes.isEmpty())
+            android.util.Log.d("MainActivity", "Updated adapter with ${filteredNotes.size} notes for category '$category'")
+        }
+
+        // Store references and observe
+        currentFilterLiveData = categoryLiveData
+        currentFilterObserver = categoryObserver
+        categoryLiveData.observe(this, categoryObserver)
+
+        android.util.Log.d("MainActivity", "Category filter observer setup complete for: '$category'")
+    }
+
+    /**
      * Refresh category filter without going through the main filter logic
      */
     private fun refreshCategoryFilter(category: String) {
-        setupFilterObserver(noteViewModel.getNotesByCategory(category), category)
+        android.util.Log.d("MainActivity", "refreshCategoryFilter called for category: '$category'")
+        setupCategoryFilterObserver(category)
     }
 
     /**
@@ -485,11 +575,18 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
      * Helper method to clear current filter observer to prevent multiple subscriptions
      */
     private fun clearCurrentFilterObserver() {
+        android.util.Log.d("MainActivity", "clearCurrentFilterObserver called")
+
         currentFilterObserver?.let { observer ->
-            currentFilterLiveData?.removeObserver(observer)
+            currentFilterLiveData?.let { liveData ->
+                liveData.removeObserver(observer)
+                android.util.Log.d("MainActivity", "Removed existing filter observer")
+            }
         }
+
         currentFilterObserver = null
         currentFilterLiveData = null
+        android.util.Log.d("MainActivity", "Cleared filter observer references")
     }
 
     override fun onDestroy() {
@@ -703,11 +800,171 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
                     Toast.makeText(this, "Settings clicked", Toast.LENGTH_SHORT).show()
                     true
                 }
+                R.id.menu_generate_test_data -> {
+                    generateTestData()
+                    true
+                }
                 else -> false
             }
         }
 
         popup.show()
+    }
+
+    private fun generateTestData() {
+        lifecycleScope.launch {
+            try {
+                // Show loading message
+                Toast.makeText(this@MainActivity, "Generating test data...", Toast.LENGTH_SHORT).show()
+
+                // Create 5 comprehensive test notes
+                val testNotes = createTestNotes()
+
+                // Insert notes one by one
+                testNotes.forEach { noteData ->
+                    val noteId = noteViewModel.insertNoteAndGetId(
+                        title = noteData.title,
+                        content = noteData.content,
+                        category = noteData.category,
+                        isFavorite = noteData.isFavorite,
+                        isPinned = noteData.isPinned,
+                        priority = noteData.priority,
+                        reminderDateTime = noteData.reminderDateTime,
+                        componentsData = noteData.componentsData,
+                        themeId = noteData.themeId,
+                        customCreationDate = noteData.createdAt
+                    )
+
+                    // Add tags to the note if any
+                    if (noteData.tagIds.isNotEmpty()) {
+                        tagViewModel.setTagsForNote(noteId, noteData.tagIds)
+                    }
+                }
+
+                // Show success message
+                Toast.makeText(this@MainActivity, "✅ Generated 5 random test notes successfully!", Toast.LENGTH_LONG).show()
+
+                // Refresh the current view
+                refreshCurrentView()
+
+            } catch (e: Exception) {
+                Toast.makeText(this@MainActivity, "❌ Error generating test data: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private data class TestNoteData(
+        val title: String,
+        val content: String,
+        val category: String,
+        val isFavorite: Boolean,
+        val isPinned: Boolean,
+        val priority: com.example.notediary.data.Priority,
+        val reminderDateTime: Date?,
+        val componentsData: String?,
+        val themeId: Int,
+        val createdAt: Date,
+        val tagIds: List<Long>
+    )
+
+    private fun createTestNotes(): List<TestNoteData> {
+        // Use RandomTestDataGenerator to create 5 different test notes each time
+        return com.example.notediary.utils.RandomTestDataGenerator.generateRandomTestNotes().map { randomNote ->
+            TestNoteData(
+                title = randomNote.title,
+                content = randomNote.content,
+                category = randomNote.category,
+                isFavorite = randomNote.isFavorite,
+                isPinned = randomNote.isPinned,
+                priority = randomNote.priority,
+                reminderDateTime = randomNote.reminderDateTime,
+                componentsData = randomNote.componentsData,
+                themeId = randomNote.themeId,
+                createdAt = randomNote.createdAt,
+                tagIds = randomNote.tagIds
+            )
+        }
+    }
+
+    private fun createSampleComponentsData(type: String): String {
+        // Create sample components based on note type using proper NoteComponent classes
+        val components = when (type) {
+            "meeting" -> listOf(
+                com.example.notediary.data.NoteComponent.TextComponent(
+                    content = "📋 Meeting started at 10:00 AM"
+                ),
+                com.example.notediary.data.NoteComponent.ChecklistComponent(
+                    items = mutableListOf(
+                        com.example.notediary.data.ChecklistItem("Review quarterly reports", true),
+                        com.example.notediary.data.ChecklistItem("Discuss budget allocation", true),
+                        com.example.notediary.data.ChecklistItem("Plan next sprint", false),
+                        com.example.notediary.data.ChecklistItem("Schedule follow-up meeting", false)
+                    )
+                )
+            )
+            "shopping" -> listOf(
+                com.example.notediary.data.NoteComponent.TextComponent(
+                    content = "🛒 Shopping list for this weekend"
+                ),
+                com.example.notediary.data.NoteComponent.ChecklistComponent(
+                    items = mutableListOf(
+                        com.example.notediary.data.ChecklistItem("Fresh milk (2L)", false),
+                        com.example.notediary.data.ChecklistItem("Whole grain bread", false),
+                        com.example.notediary.data.ChecklistItem("Free-range eggs (12 pack)", true),
+                        com.example.notediary.data.ChecklistItem("Organic apples (1kg)", false),
+                        com.example.notediary.data.ChecklistItem("Greek yogurt", false)
+                    )
+                )
+            )
+            "ideas" -> listOf(
+                com.example.notediary.data.NoteComponent.TextComponent(
+                    content = "💡 Key insight: Focus on user experience and intuitive design"
+                ),
+                com.example.notediary.data.NoteComponent.IconComponent(
+                    emoji = "🚀"
+                ),
+                com.example.notediary.data.NoteComponent.TextComponent(
+                    content = "Remember: Simplicity is the ultimate sophistication"
+                )
+            )
+            "fitness" -> listOf(
+                com.example.notediary.data.NoteComponent.TextComponent(
+                    content = "🏃‍♂️ Today's workout plan"
+                ),
+                com.example.notediary.data.NoteComponent.ChecklistComponent(
+                    items = mutableListOf(
+                        com.example.notediary.data.ChecklistItem("Morning run - 5km", true),
+                        com.example.notediary.data.ChecklistItem("Strength training (45 min)", false),
+                        com.example.notediary.data.ChecklistItem("Drink 8 glasses of water", false),
+                        com.example.notediary.data.ChecklistItem("Protein shake after workout", false)
+                    )
+                )
+            )
+            "urgent" -> listOf(
+                com.example.notediary.data.NoteComponent.TextComponent(
+                    content = "⚠️ CRITICAL: Must complete by tomorrow 3:00 PM!"
+                ),
+                com.example.notediary.data.NoteComponent.ChecklistComponent(
+                    items = mutableListOf(
+                        com.example.notediary.data.ChecklistItem("Finalize presentation slides", true),
+                        com.example.notediary.data.ChecklistItem("Prepare live demo", false),
+                        com.example.notediary.data.ChecklistItem("Print handouts (20 copies)", false),
+                        com.example.notediary.data.ChecklistItem("Test projector setup", false)
+                    )
+                ),
+                com.example.notediary.data.NoteComponent.IconComponent(
+                    emoji = "⏰"
+                )
+            )
+            else -> listOf(
+                com.example.notediary.data.NoteComponent.TextComponent(
+                    content = "📝 Sample note content with rich formatting"
+                )
+            )
+        }
+
+        // Use the proper ComponentsSerializer to convert to JSON
+        return com.example.notediary.utils.ComponentsSerializer.componentsToJson(components)
     }
 
     private fun onNoteClick(note: Note) {
@@ -728,6 +985,9 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
             "Removed from favorites"
         }
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+
+        // Refresh current view immediately to maintain filter state
+        refreshCurrentView()
     }
 
     private fun onNoteLongClick(note: Note) {
@@ -842,7 +1102,9 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
                 startActivity(intent)
             }
             "nav_tags" -> {
-                Toast.makeText(this, "Tags selected", Toast.LENGTH_SHORT).show()
+                // Navigate to Tags Activity
+                val intent = Intent(this, com.example.notediary.ui.TagsActivity::class.java)
+                startActivity(intent)
             }
             "nav_widgets" -> {
                 Toast.makeText(this, "Widgets selected", Toast.LENGTH_SHORT).show()
@@ -851,7 +1113,9 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
                 Toast.makeText(this, "Back up & Restore selected", Toast.LENGTH_SHORT).show()
             }
             "nav_settings" -> {
-                Toast.makeText(this, "Setting selected", Toast.LENGTH_SHORT).show()
+                // Navigate to Settings Activity
+                val intent = Intent(this, com.example.notediary.ui.SettingsActivity::class.java)
+                startActivity(intent)
             }
             "nav_personal_info" -> {
                 Toast.makeText(this, "Thông tin cá nhân selected", Toast.LENGTH_SHORT).show()

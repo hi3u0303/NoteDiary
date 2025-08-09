@@ -69,4 +69,12 @@ interface TagDao {
     // Get all note-tag relationships
     @Query("SELECT * FROM note_tags")
     suspend fun getAllNoteTags(): List<NoteTag>
+
+    // Get note count for a specific tag
+    @Query("""
+        SELECT COUNT(*) FROM note_tags nt
+        INNER JOIN notes n ON nt.noteId = n.id
+        WHERE nt.tagId = :tagId AND n.isDeleted = 0
+    """)
+    suspend fun getNoteCountForTag(tagId: Long): Int
 }

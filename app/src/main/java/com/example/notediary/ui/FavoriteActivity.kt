@@ -7,6 +7,7 @@ import android.view.MenuItem
 import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.PopupMenu
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -28,17 +29,13 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
     private lateinit var toolbar: androidx.appcompat.widget.Toolbar
     private lateinit var recyclerViewNotes: RecyclerView
     private lateinit var emptyStateLayout: LinearLayout
-    private lateinit var filterButtonsContainer: LinearLayout
-    private lateinit var btnFilterFavorites: Button
-    private lateinit var btnFilterNonFavorites: Button
-    private lateinit var btnFilterAll: Button
-    
+    private lateinit var popupAnchor: View
+
     private lateinit var noteViewModel: NoteViewModel
     private lateinit var tagViewModel: TagViewModel
     private lateinit var notesAdapter: NoteAdapter
-    
+
     private var isGridLayout = false
-    private var currentFilter = "all" // "all", "favorites", "non_favorites"
     
     companion object {
         private const val ADD_NOTE_REQUEST_CODE = 1001
@@ -52,22 +49,15 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
         setupViewModel()
         setupToolbar()
         setupRecyclerView()
-        setupFilterButtons()
         observeNotes()
         setupEmptyState()
-        
-        // Set default filter to show all notes
-        setActiveFilter("all")
     }
 
     private fun initViews() {
         toolbar = findViewById(R.id.toolbar)
         recyclerViewNotes = findViewById(R.id.recyclerViewNotes)
         emptyStateLayout = findViewById(R.id.emptyStateLayout)
-        filterButtonsContainer = findViewById(R.id.filterButtonsContainer)
-        btnFilterAll = findViewById(R.id.btnFilterAll)
-        btnFilterFavorites = findViewById(R.id.btnFilterFavorites)
-        btnFilterNonFavorites = findViewById(R.id.btnFilterNonFavorites)
+        popupAnchor = findViewById(R.id.popup_anchor)
     }
 
     private fun setupViewModel() {
@@ -100,53 +90,7 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
         }
     }
     
-    private fun setupFilterButtons() {
-        btnFilterAll.setOnClickListener {
-            setActiveFilter("all")
-        }
-        
-        btnFilterFavorites.setOnClickListener {
-            setActiveFilter("favorites")
-        }
-        
-        btnFilterNonFavorites.setOnClickListener {
-            setActiveFilter("non_favorites")
-        }
-    }
-    
-    private fun setActiveFilter(filter: String) {
-        currentFilter = filter
-        
-        // Reset all button styles
-        resetButtonStyles()
-        
-        // Set active button style
-        when (filter) {
-            "all" -> {
-                btnFilterAll.setBackgroundResource(R.drawable.bg_filter_active)
-                btnFilterAll.setTextColor(getColor(android.R.color.white))
-            }
-            "favorites" -> {
-                btnFilterFavorites.setBackgroundResource(R.drawable.bg_filter_active)
-                btnFilterFavorites.setTextColor(getColor(android.R.color.white))
-            }
-            "non_favorites" -> {
-                btnFilterNonFavorites.setBackgroundResource(R.drawable.bg_filter_active)
-                btnFilterNonFavorites.setTextColor(getColor(android.R.color.white))
-            }
-        }
-        
-        // Apply filter
-        applyCurrentFilter()
-    }
-    
-    private fun resetButtonStyles() {
-        val buttons = listOf(btnFilterAll, btnFilterFavorites, btnFilterNonFavorites)
-        buttons.forEach { button ->
-            button.setBackgroundResource(R.drawable.bg_filter_inactive)
-            button.setTextColor(getColor(R.color.text_secondary))
-        }
-    }
+
     
     private fun observeNotes() {
         noteViewModel.allNotes.observe(this) { notes ->
@@ -156,71 +100,30 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
     
     private fun applyCurrentFilter() {
         noteViewModel.allNotes.value?.let { allNotes ->
-            val filteredNotes = when (currentFilter) {
-                "favorites" -> allNotes.filter {
-                    it.isFavorite && !it.isArchived && !it.isDeleted
-                }.sortedWith(compareByDescending<Note> { it.isPinned }.thenByDescending { it.updatedAt })
+            // Only show favorite notes
+            val favoriteNotes = allNotes.filter {
+                it.isFavorite && !it.isArchived && !it.isDeleted
+            }.sortedWith(compareByDescending<Note> { it.isPinned }.thenByDescending { it.updatedAt })
 
-                "non_favorites" -> allNotes.filter {
-                    !it.isFavorite && !it.isArchived && !it.isDeleted
-                }.sortedWith(compareByDescending<Note> { it.isPinned }.thenByDescending { it.updatedAt })
-
-                else -> allNotes.filter {
-                    !it.isArchived && !it.isDeleted
-                }.sortedWith(compareByDescending<Note> { it.isPinned }.thenByDescending { it.updatedAt }) // "all"
-            }
-
-            notesAdapter.submitList(filteredNotes)
-            updateEmptyState(filteredNotes.isEmpty())
-            updateToolbarTitle(filteredNotes.size)
+            notesAdapter.submitList(favoriteNotes)
+            updateEmptyState(favoriteNotes.isEmpty())
+            updateToolbarTitle(favoriteNotes.size)
         }
     }
 
     private fun updateToolbarTitle(count: Int) {
-        val title = when (currentFilter) {
-            "favorites" -> "Favorites ($count)"
-            "non_favorites" -> "Non-Favorites ($count)"
-            else -> "All Notes ($count)"
-        }
+        val title = if (count == 0) "Favorite" else "Favorite"
         supportActionBar?.title = title
     }
     
     private fun setupEmptyState() {
-        emptyStateLayout.apply {
-            findViewById<ImageView>(R.id.imageViewEmpty).setImageResource(R.drawable.ic_favorite)
-            findViewById<TextView>(R.id.textViewEmptyTitle).text = "No notes found"
-            findViewById<TextView>(R.id.textViewEmptyMessage).text = "Notes will appear here based on your filter"
-        }
+        // Empty state is now handled in layout_empty_state_favorite.xml
+        // No need to set default values here as they are defined in the layout
     }
     
     private fun updateEmptyState(isEmpty: Boolean) {
         emptyStateLayout.visibility = if (isEmpty) View.VISIBLE else View.GONE
         recyclerViewNotes.visibility = if (isEmpty) View.GONE else View.VISIBLE
-
-        if (isEmpty) {
-            // Update empty state content based on current filter
-            val titleTextView = emptyStateLayout.findViewById<TextView>(R.id.textViewEmptyTitle)
-            val messageTextView = emptyStateLayout.findViewById<TextView>(R.id.textViewEmptyMessage)
-            val imageView = emptyStateLayout.findViewById<ImageView>(R.id.imageViewEmpty)
-
-            when (currentFilter) {
-                "favorites" -> {
-                    titleTextView.text = "No Favorite Notes"
-                    messageTextView.text = "Tap the heart icon on any note to add it to favorites"
-                    imageView.setImageResource(R.drawable.ic_favorite_border)
-                }
-                "non_favorites" -> {
-                    titleTextView.text = "No Non-Favorite Notes"
-                    messageTextView.text = "All your notes are marked as favorites!"
-                    imageView.setImageResource(R.drawable.ic_note)
-                }
-                else -> {
-                    titleTextView.text = "No Notes Found"
-                    messageTextView.text = "Create your first note to get started"
-                    imageView.setImageResource(R.drawable.ic_note)
-                }
-            }
-        }
     }
     
     private fun onNoteClick(note: Note) {
@@ -238,10 +141,8 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
         }
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 
-        // Refresh the list after a short delay to ensure database update is complete
-        recyclerViewNotes.postDelayed({
-            applyCurrentFilter()
-        }, 100)
+        // Refresh the list immediately to update the view
+        applyCurrentFilter()
     }
     
     private fun onNoteLongClick(note: Note) {
@@ -249,47 +150,14 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
         Toast.makeText(this, "Long clicked: ${note.title}", Toast.LENGTH_SHORT).show()
     }
     
-    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
-        menuInflater.inflate(R.menu.menu_favorite, menu)
-        return true
-    }
-    
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        return when (item.itemId) {
-            android.R.id.home -> {
-                finish()
-                true
-            }
-            R.id.action_toggle_layout -> {
-                toggleLayout()
-                true
-            }
-            else -> super.onOptionsItemSelected(item)
-        }
-    }
-    
-    private fun toggleLayout() {
-        isGridLayout = !isGridLayout
-        recyclerViewNotes.layoutManager = if (isGridLayout) {
-            StaggeredGridLayoutManager(2, StaggeredGridLayoutManager.VERTICAL)
-        } else {
-            LinearLayoutManager(this)
-        }
-        
-        notesAdapter.setViewType(
-            if (isGridLayout) NoteAdapter.VIEW_TYPE_GRID
-            else NoteAdapter.VIEW_TYPE_LIST
-        )
-    }
+
     
     // Implementation of OnTagsLoadListener
     override suspend fun getTagsForNote(noteId: Long): List<Tag> {
-        return withContext(Dispatchers.IO) {
-            try {
-                tagViewModel.getTagsForNoteSync(noteId)
-            } catch (e: Exception) {
-                emptyList<Tag>()
-            }
+        return try {
+            tagViewModel?.getTagsForNoteSync(noteId) ?: emptyList()
+        } catch (e: Exception) {
+            emptyList<Tag>()
         }
     }
     
@@ -299,5 +167,83 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
             // Refresh the list when returning from AddNoteActivity
             applyCurrentFilter()
         }
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
+        menuInflater.inflate(R.menu.menu_favorite, menu)
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        return when (item.itemId) {
+            android.R.id.home -> {
+                onBackPressed()
+                true
+            }
+            R.id.action_more -> {
+                showPopupMenu()
+                true
+            }
+            else -> super.onOptionsItemSelected(item)
+        }
+    }
+
+    private fun showPopupMenu() {
+        val popupMenu = PopupMenu(this, popupAnchor)
+        popupMenu.menuInflater.inflate(R.menu.popup_menu_favorite, popupMenu.menu)
+
+        // Đặt popup menu hiển thị ở góc phải
+        popupMenu.gravity = android.view.Gravity.END
+
+        popupMenu.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.action_search -> {
+                    showSearchDialog()
+                    true
+                }
+                R.id.action_sort -> {
+                    showSortDialog()
+                    true
+                }
+                R.id.action_filter -> {
+                    showFilterDialog()
+                    true
+                }
+                R.id.action_toggle_layout -> {
+                    toggleLayout()
+                    true
+                }
+                else -> false
+            }
+        }
+
+        popupMenu.show()
+    }
+
+    private fun showSearchDialog() {
+        Toast.makeText(this, "Search functionality", Toast.LENGTH_SHORT).show()
+        // TODO: Implement search functionality
+    }
+
+    private fun showSortDialog() {
+        Toast.makeText(this, "Sort functionality", Toast.LENGTH_SHORT).show()
+        // TODO: Implement sort functionality
+    }
+
+    private fun showFilterDialog() {
+        Toast.makeText(this, "Filter functionality", Toast.LENGTH_SHORT).show()
+        // TODO: Implement filter functionality
+    }
+
+    private fun toggleLayout() {
+        isGridLayout = !isGridLayout
+        if (isGridLayout) {
+            notesAdapter.setViewType(NoteAdapter.VIEW_TYPE_GRID)
+            recyclerViewNotes.layoutManager = StaggeredGridLayoutManager(2, StaggeredGridLayoutManager.VERTICAL)
+        } else {
+            notesAdapter.setViewType(NoteAdapter.VIEW_TYPE_LIST)
+            recyclerViewNotes.layoutManager = LinearLayoutManager(this)
+        }
+        Toast.makeText(this, if (isGridLayout) "Grid view" else "List view", Toast.LENGTH_SHORT).show()
     }
 }

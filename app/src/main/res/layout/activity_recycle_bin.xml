@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background_color"
+    android:background="@drawable/main_background"
     tools:context=".ui.RecycleBinActivity">
 
     <com.google.android.material.appbar.AppBarLayout
@@ -34,57 +34,14 @@
         app:layout_behavior="@string/appbar_scrolling_view_behavior"
         tools:listitem="@layout/item_note_list" />
 
-    <!-- Empty State Layout -->
-    <LinearLayout
+    <!-- Empty State Layout for Recycle Bin -->
+    <include
         android:id="@+id/emptyStateLayout"
+        layout="@layout/layout_empty_state_recycle_bin"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_gravity="center"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="32dp"
         android:visibility="gone"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior">
-
-        <ImageView
-            android:id="@+id/imageViewEmpty"
-            android:layout_width="120dp"
-            android:layout_height="120dp"
-            android:layout_marginBottom="16dp"
-            android:alpha="0.6"
-            android:src="@drawable/ic_delete"
-            android:contentDescription="Empty recycle bin" />
-
-        <TextView
-            android:id="@+id/textViewEmptyTitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:text="Your Recycle bin is empty!"
-            android:textColor="@color/text_primary"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/textViewEmptyMessage"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:text="Deleted notes will appear here"
-            android:textColor="@color/text_secondary"
-            android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/textViewEmptyHint"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:gravity="center"
-            android:text="💡 Tip: Swipe left to restore, swipe right to delete permanently"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp"
-            android:alpha="0.7" />
-
-    </LinearLayout>
+        app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

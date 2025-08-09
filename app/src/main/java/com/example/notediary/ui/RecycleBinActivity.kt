@@ -100,53 +100,13 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
     }
     
     private fun setupEmptyState() {
-        emptyStateLayout.apply {
-            findViewById<android.widget.ImageView>(R.id.imageViewEmpty).setImageResource(R.drawable.ic_delete)
-            findViewById<android.widget.TextView>(R.id.textViewEmptyTitle).text = "Your Recycle bin is empty!"
-            findViewById<android.widget.TextView>(R.id.textViewEmptyMessage).text = "Deleted notes will appear here"
-
-            // Add subtle animation to empty state
-            alpha = 0f
-            animate()
-                .alpha(1f)
-                .setDuration(300)
-                .setInterpolator(DecelerateInterpolator())
-                .start()
-        }
+        // Empty state content is now defined in layout_empty_state_recycle_bin.xml
+        // No need to set content programmatically
     }
     
     private fun updateEmptyState(isEmpty: Boolean) {
-        if (isEmpty) {
-            // Animate to empty state
-            recyclerViewNotes.animate()
-                .alpha(0f)
-                .setDuration(200)
-                .withEndAction {
-                    recyclerViewNotes.visibility = View.GONE
-                    emptyStateLayout.visibility = View.VISIBLE
-                    emptyStateLayout.alpha = 0f
-                    emptyStateLayout.animate()
-                        .alpha(1f)
-                        .setDuration(300)
-                        .start()
-                }
-                .start()
-        } else {
-            // Animate to list state
-            emptyStateLayout.animate()
-                .alpha(0f)
-                .setDuration(200)
-                .withEndAction {
-                    emptyStateLayout.visibility = View.GONE
-                    recyclerViewNotes.visibility = View.VISIBLE
-                    recyclerViewNotes.alpha = 0f
-                    recyclerViewNotes.animate()
-                        .alpha(1f)
-                        .setDuration(300)
-                        .start()
-                }
-                .start()
-        }
+        emptyStateLayout.visibility = if (isEmpty) View.VISIBLE else View.GONE
+        recyclerViewNotes.visibility = if (isEmpty) View.GONE else View.VISIBLE
     }
 
     private fun checkAndCleanupOldNotes() {
