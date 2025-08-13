@@ -1,0 +1,444 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:maxHeight="500dp"
+    android:orientation="vertical"
+    android:background="@drawable/filter_dialog_background"
+    android:padding="24dp"
+    android:elevation="8dp">
+
+    <!-- Title with icon -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:layout_marginBottom="24dp">
+
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:src="@drawable/ic_filter"
+            android:layout_marginEnd="8dp"
+            app:tint="#4A90E2" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Filter Notes"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:textColor="#333333" />
+
+    </LinearLayout>
+
+    <!-- Scrollable Content -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true"
+        android:scrollbars="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="8dp">
+
+    <!-- Category Filter Section -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="12dp"
+        android:layout_marginTop="8dp">
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:src="@drawable/ic_category"
+            android:layout_marginEnd="8dp"
+            app:tint="#4A90E2" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Category"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="#333333" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1"
+            android:background="#E0E0E0"
+            android:layout_marginStart="12dp" />
+
+    </LinearLayout>
+
+    <RadioGroup
+        android:id="@+id/rg_category"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp"
+        android:paddingHorizontal="8dp"
+        android:background="@drawable/filter_section_background">
+
+        <androidx.appcompat.widget.AppCompatRadioButton
+            android:id="@+id/rb_all_categories"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="📁 All Categories"
+            android:textSize="14sp"
+            android:textColor="#333333"
+            android:paddingVertical="6dp"
+            android:paddingStart="8dp"
+            android:checked="true" />
+
+        <androidx.appcompat.widget.AppCompatRadioButton
+            android:id="@+id/rb_work"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="💼 Work"
+            android:textSize="14sp"
+            android:textColor="#333333"
+            android:paddingVertical="6dp"
+            android:paddingStart="8dp" />
+
+        <androidx.appcompat.widget.AppCompatRadioButton
+            android:id="@+id/rb_personal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="👤 Personal"
+            android:textSize="14sp"
+            android:textColor="#333333"
+            android:paddingVertical="6dp"
+            android:paddingStart="8dp" />
+
+        <androidx.appcompat.widget.AppCompatRadioButton
+            android:id="@+id/rb_other"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="📂 Other"
+            android:textSize="14sp"
+            android:textColor="#333333"
+            android:paddingVertical="6dp"
+            android:paddingStart="8dp" />
+
+    </RadioGroup>
+
+    <!-- Priority Filter Section -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="12dp"
+        android:layout_marginTop="16dp">
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:src="@drawable/ic_priority"
+            android:layout_marginEnd="8dp"
+            app:tint="#4A90E2" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Priority"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="#333333" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1"
+            android:background="#E0E0E0"
+            android:layout_marginStart="12dp" />
+
+    </LinearLayout>
+
+    <RadioGroup
+        android:id="@+id/rg_priority"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp"
+        android:paddingHorizontal="8dp"
+        android:background="@drawable/filter_section_background">
+
+        <androidx.appcompat.widget.AppCompatRadioButton
+            android:id="@+id/rb_all_priorities"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="🔄 All Priorities"
+            android:textSize="14sp"
+            android:textColor="#333333"
+            android:paddingVertical="6dp"
+            android:paddingStart="8dp"
+            android:checked="true" />
+
+        <androidx.appcompat.widget.AppCompatRadioButton
+            android:id="@+id/rb_urgent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="🔴 Urgent"
+            android:textSize="14sp"
+            android:textColor="#333333"
+            android:paddingVertical="6dp"
+            android:paddingStart="8dp" />
+
+        <androidx.appcompat.widget.AppCompatRadioButton
+            android:id="@+id/rb_high"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="🟠 High"
+            android:textSize="14sp"
+            android:textColor="#333333"
+            android:paddingVertical="6dp"
+            android:paddingStart="8dp" />
+
+        <androidx.appcompat.widget.AppCompatRadioButton
+            android:id="@+id/rb_medium"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="🟡 Medium"
+            android:textSize="14sp"
+            android:textColor="#333333"
+            android:paddingVertical="6dp"
+            android:paddingStart="8dp" />
+
+        <androidx.appcompat.widget.AppCompatRadioButton
+            android:id="@+id/rb_low"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="🟢 Low"
+            android:textSize="14sp"
+            android:textColor="#333333"
+            android:paddingVertical="6dp"
+            android:paddingStart="8dp" />
+
+    </RadioGroup>
+
+    <!-- Special Filters Section -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="12dp"
+        android:layout_marginTop="16dp">
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:src="@drawable/ic_star_filled"
+            android:layout_marginEnd="8dp"
+            app:tint="#4A90E2" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Special Filters"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="#333333" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1"
+            android:background="#E0E0E0"
+            android:layout_marginStart="12dp" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/filter_section_background"
+        android:padding="12dp">
+
+        <androidx.appcompat.widget.AppCompatCheckBox
+            android:id="@+id/cb_favorites_only"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="⭐ Favorites only"
+            android:textSize="14sp"
+            android:textColor="#333333"
+            android:paddingVertical="8dp"
+            android:paddingStart="8dp" />
+
+        <androidx.appcompat.widget.AppCompatCheckBox
+            android:id="@+id/cb_pinned_only"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="📌 Pinned only"
+            android:textSize="14sp"
+            android:textColor="#333333"
+            android:paddingVertical="8dp"
+            android:paddingStart="8dp" />
+
+        <androidx.appcompat.widget.AppCompatCheckBox
+            android:id="@+id/cb_with_reminders"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="⏰ With reminders"
+            android:textSize="14sp"
+            android:textColor="#333333"
+            android:paddingVertical="8dp"
+            android:paddingStart="8dp" />
+
+        <androidx.appcompat.widget.AppCompatCheckBox
+            android:id="@+id/cb_with_audio"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="🎤 With audio recordings"
+            android:textSize="14sp"
+            android:textColor="#333333"
+            android:paddingVertical="8dp"
+            android:paddingStart="8dp" />
+
+    </LinearLayout>
+
+    <!-- Date Range Filter Section -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="12dp"
+        android:layout_marginTop="16dp">
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:src="@drawable/ic_calendar"
+            android:layout_marginEnd="8dp"
+            app:tint="#4A90E2" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Date Range"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="#333333" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1"
+            android:background="#E0E0E0"
+            android:layout_marginStart="12dp" />
+
+    </LinearLayout>
+
+    <RadioGroup
+        android:id="@+id/rg_date_range"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="20dp"
+        android:paddingHorizontal="8dp"
+        android:background="@drawable/filter_section_background">
+
+        <androidx.appcompat.widget.AppCompatRadioButton
+            android:id="@+id/rb_all_dates"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="📅 All dates"
+            android:textSize="14sp"
+            android:textColor="#333333"
+            android:paddingVertical="6dp"
+            android:paddingStart="8dp"
+            android:checked="true" />
+
+        <androidx.appcompat.widget.AppCompatRadioButton
+            android:id="@+id/rb_today"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="📆 Today"
+            android:textSize="14sp"
+            android:textColor="#333333"
+            android:paddingVertical="6dp"
+            android:paddingStart="8dp" />
+
+        <androidx.appcompat.widget.AppCompatRadioButton
+            android:id="@+id/rb_this_week"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="📊 This week"
+            android:textSize="14sp"
+            android:textColor="#333333"
+            android:paddingVertical="6dp"
+            android:paddingStart="8dp" />
+
+        <androidx.appcompat.widget.AppCompatRadioButton
+            android:id="@+id/rb_this_month"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="📈 This month"
+            android:textSize="14sp"
+            android:textColor="#333333"
+            android:paddingVertical="6dp"
+            android:paddingStart="8dp" />
+
+    </RadioGroup>
+
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Action Buttons (outside ScrollView) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="end"
+        android:layout_marginTop="20dp"
+        android:paddingTop="16dp"
+        android:background="@drawable/dialog_button_separator">
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btn_clear_filters"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Clear"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:textColor="#4A90E2"
+            android:background="@drawable/button_filter_secondary"
+            android:layout_marginEnd="12dp"
+            android:minWidth="120dp"
+            android:minHeight="24dp"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="12dp"
+            android:elevation="2dp"
+            android:stateListAnimator="@null" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btn_apply_filters"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Apply"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:textColor="@android:color/white"
+            android:background="@drawable/button_filter_primary"
+            android:minWidth="120dp"
+            android:minHeight="24dp"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="12dp"
+            android:elevation="4dp"
+            android:stateListAnimator="@null" />
+
+    </LinearLayout>
+
+</LinearLayout>

@@ -32,4 +32,8 @@ interface CategoryDao {
     
     @Query("UPDATE categories SET noteCount = (SELECT COUNT(*) FROM notes WHERE category = categories.name)")
     suspend fun updateAllCategoryNoteCounts()
+
+    // Sync methods for backup
+    @Query("SELECT * FROM categories ORDER BY name ASC")
+    suspend fun getAllCategoriesSync(): List<Category>
 }

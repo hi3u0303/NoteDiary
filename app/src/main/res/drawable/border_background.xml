@@ -1,8 +1,8 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
 
-<!--    &lt;!&ndash; Màu nền &ndash;&gt;-->
-<!--    <solid android:color="#FFFFFF" />-->
+    <!-- Màu nền -->
+    <solid android:color="#66FFFFFF" />
 
     <!-- Bo chỉ 2 góc trên -->
     <corners

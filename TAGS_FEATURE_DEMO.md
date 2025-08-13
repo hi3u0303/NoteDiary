@@ -21,12 +21,14 @@
 
 #### Layouts:
 - `layout_empty_state_tags.xml` - Empty state cho tags
-- `activity_tags.xml` - Layout chính cho TagsActivity  
+- `activity_tags.xml` - Layout chính cho TagsActivity
 - `item_tag_list.xml` - Layout cho từng tag item
+- `activity_tag_notes.xml` - Layout cho TagNotesActivity ✅
 
 #### Kotlin Classes:
 - `TagListAdapter.kt` - Adapter cho RecyclerView tags
 - `TagsActivity.kt` - Activity chính quản lý tags
+- `TagNotesActivity.kt` - Activity hiển thị notes theo tag ✅
 
 #### Resources:
 - `menu_tag_context.xml` - Context menu cho tags (Edit/Delete)
@@ -39,12 +41,20 @@
 ### Cách sử dụng:
 
 1. Mở app và click vào menu drawer (hamburger icon)
-2. Click vào "Tags" 
+2. Click vào "Tags"
 3. Nếu chưa có tags nào → hiển thị empty state với hình ảnh robot và text
 4. Nếu có tags → hiển thị danh sách tags với số lượng notes
-5. Click vào tag để xem notes có tag đó
+5. **Click vào tag → Mở TagNotesActivity hiển thị chỉ các notes có tag đó** ✅
 6. Long press hoặc click menu để Edit/Delete tag
 7. Click FAB để tạo tag mới
+
+### TagNotesActivity (Trang mới):
+- **Toolbar**: Hiển thị tên tag và số lượng notes
+- **Toggle view**: Chuyển đổi giữa grid/list view
+- **Notes list**: Chỉ hiển thị notes có tag được chọn
+- **Empty state**: "No notes with this tag" nếu không có notes
+- **FAB**: Tạo note mới với tag được pre-select
+- **Navigation**: Back về TagsActivity
 
 ### Empty State Design:
 - Hình ảnh: Vector drawable `no_tag.xml` (robot với dấu hỏi)

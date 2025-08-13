@@ -28,6 +28,8 @@ import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import com.example.notediary.adapter.NoteAdapter
 import com.example.notediary.adapter.OnTagsLoadListener
 import com.example.notediary.data.Note
+import com.example.notediary.data.FilterCriteria
+import com.example.notediary.data.Priority
 import com.example.notediary.data.Tag
 import java.util.Date
 import com.example.notediary.ui.ArchiveActivity
@@ -84,6 +86,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
     private var currentFilterLiveData: LiveData<List<Note>>? = null
     private var currentFilterType: String = "All" // Track current filter: "All" or category name
     private var isFilterChanging: Boolean = false // Flag to prevent search interference during filter changes
+    private var currentFilterCriteria: FilterCriteria = FilterCriteria.getDefault() // Track advanced filter criteria
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -107,6 +110,8 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
         // Set "All notes" as selected in navigation drawer
         // This will be handled in setupCustomNavigation()
 
+        // Handle intent from notification
+        handleNotificationIntent()
 
     }
 
@@ -780,24 +785,26 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.menu_search -> {
-                    Toast.makeText(this, "Search clicked", Toast.LENGTH_SHORT).show()
+                    toggleSearchVisibility()
                     true
                 }
                 R.id.menu_filter -> {
-                    Toast.makeText(this, "Filter clicked", Toast.LENGTH_SHORT).show()
+                    showFilterDialog()
                     true
                 }
                 R.id.menu_sort -> {
-                    Toast.makeText(this, "Sort clicked", Toast.LENGTH_SHORT).show()
+                    showSortDialog()
                     true
                 }
                 R.id.menu_refresh -> {
-                    Toast.makeText(this, "Refresh clicked", Toast.LENGTH_SHORT).show()
+                    refreshCurrentView()
+                    Toast.makeText(this, "Refreshed", Toast.LENGTH_SHORT).show()
                     true
                 }
 
                 R.id.menu_settings -> {
-                    Toast.makeText(this, "Settings clicked", Toast.LENGTH_SHORT).show()
+                    val intent = Intent(this, com.example.notediary.ui.SettingsActivity::class.java)
+                    startActivity(intent)
                     true
                 }
                 R.id.menu_generate_test_data -> {
@@ -835,9 +842,16 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
                         customCreationDate = noteData.createdAt
                     )
 
-                    // Add tags to the note if any
+                    // Add tags to the note if any (only if those tags actually exist to avoid FK errors)
                     if (noteData.tagIds.isNotEmpty()) {
-                        tagViewModel.setTagsForNote(noteId, noteData.tagIds)
+                        val existingTagIds = mutableListOf<Long>()
+                        for (tagId in noteData.tagIds) {
+                            val tag = tagViewModel.getTagById(tagId)
+                            if (tag != null) existingTagIds.add(tag.id)
+                        }
+                        if (existingTagIds.isNotEmpty()) {
+                            tagViewModel.setTagsForNote(noteId, existingTagIds)
+                        }
                     }
                 }
 
@@ -1107,10 +1121,14 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
                 startActivity(intent)
             }
             "nav_widgets" -> {
-                Toast.makeText(this, "Widgets selected", Toast.LENGTH_SHORT).show()
+                // Navigate to Widgets Activity
+                val intent = Intent(this, com.example.notediary.ui.WidgetsActivity::class.java)
+                startActivity(intent)
             }
             "nav_backup" -> {
-                Toast.makeText(this, "Back up & Restore selected", Toast.LENGTH_SHORT).show()
+                // Navigate to Backup Activity
+                val intent = Intent(this, com.example.notediary.ui.BackupActivity::class.java)
+                startActivity(intent)
             }
             "nav_settings" -> {
                 // Navigate to Settings Activity
@@ -1148,4 +1166,376 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
             }
         }
     }
+
+    private fun showFilterDialog() {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_filter, null)
+        val dialog = AlertDialog.Builder(this)
+            .setView(dialogView)
+            .create()
+
+        // Set dialog window parameters for better display
+        dialog.window?.let { window ->
+            val layoutParams = window.attributes
+            layoutParams.width = (resources.displayMetrics.widthPixels * 0.9).toInt()
+            // Set maximum height to 80% of screen height to ensure scrolling works
+            val maxHeight = (resources.displayMetrics.heightPixels * 0.8).toInt()
+            layoutParams.height = android.view.WindowManager.LayoutParams.WRAP_CONTENT
+            window.attributes = layoutParams
+        }
+
+        // Initialize UI elements
+        val rgCategory = dialogView.findViewById<android.widget.RadioGroup>(R.id.rg_category)
+        val rgPriority = dialogView.findViewById<android.widget.RadioGroup>(R.id.rg_priority)
+        val rgDateRange = dialogView.findViewById<android.widget.RadioGroup>(R.id.rg_date_range)
+        val cbFavoritesOnly = dialogView.findViewById<android.widget.CheckBox>(R.id.cb_favorites_only)
+        val cbPinnedOnly = dialogView.findViewById<android.widget.CheckBox>(R.id.cb_pinned_only)
+        val cbWithReminders = dialogView.findViewById<android.widget.CheckBox>(R.id.cb_with_reminders)
+        val cbWithAudio = dialogView.findViewById<android.widget.CheckBox>(R.id.cb_with_audio)
+        val btnClearFilters = dialogView.findViewById<Button>(R.id.btn_clear_filters)
+        val btnApplyFilters = dialogView.findViewById<Button>(R.id.btn_apply_filters)
+
+        // Set current filter state
+        setCurrentFilterState(dialogView)
+
+        // Clear filters button
+        btnClearFilters.setOnClickListener {
+            currentFilterCriteria = FilterCriteria.getDefault()
+            setCurrentFilterState(dialogView)
+        }
+
+        // Apply filters button
+        btnApplyFilters.setOnClickListener {
+            val newCriteria = getFilterCriteriaFromDialog(dialogView)
+            currentFilterCriteria = newCriteria
+            applyAdvancedFilter(newCriteria)
+            dialog.dismiss()
+        }
+
+        dialog.show()
+    }
+
+    private fun setCurrentFilterState(dialogView: View) {
+        val rgCategory = dialogView.findViewById<android.widget.RadioGroup>(R.id.rg_category)
+        val rgPriority = dialogView.findViewById<android.widget.RadioGroup>(R.id.rg_priority)
+        val rgDateRange = dialogView.findViewById<android.widget.RadioGroup>(R.id.rg_date_range)
+        val cbFavoritesOnly = dialogView.findViewById<android.widget.CheckBox>(R.id.cb_favorites_only)
+        val cbPinnedOnly = dialogView.findViewById<android.widget.CheckBox>(R.id.cb_pinned_only)
+        val cbWithReminders = dialogView.findViewById<android.widget.CheckBox>(R.id.cb_with_reminders)
+        val cbWithAudio = dialogView.findViewById<android.widget.CheckBox>(R.id.cb_with_audio)
+
+        // Set category
+        when (currentFilterCriteria.category) {
+            "All" -> rgCategory.check(R.id.rb_all_categories)
+            "Work" -> rgCategory.check(R.id.rb_work)
+            "Personal" -> rgCategory.check(R.id.rb_personal)
+            "Other" -> rgCategory.check(R.id.rb_other)
+        }
+
+        // Set priority
+        when (currentFilterCriteria.priority) {
+            null -> rgPriority.check(R.id.rb_all_priorities)
+            Priority.URGENT -> rgPriority.check(R.id.rb_urgent)
+            Priority.HIGH -> rgPriority.check(R.id.rb_high)
+            Priority.MEDIUM -> rgPriority.check(R.id.rb_medium)
+            Priority.LOW -> rgPriority.check(R.id.rb_low)
+        }
+
+        // Set date range
+        when (currentFilterCriteria.dateRange) {
+            FilterCriteria.DateRange.ALL -> rgDateRange.check(R.id.rb_all_dates)
+            FilterCriteria.DateRange.TODAY -> rgDateRange.check(R.id.rb_today)
+            FilterCriteria.DateRange.THIS_WEEK -> rgDateRange.check(R.id.rb_this_week)
+            FilterCriteria.DateRange.THIS_MONTH -> rgDateRange.check(R.id.rb_this_month)
+        }
+
+        // Set checkboxes
+        cbFavoritesOnly.isChecked = currentFilterCriteria.favoritesOnly
+        cbPinnedOnly.isChecked = currentFilterCriteria.pinnedOnly
+        cbWithReminders.isChecked = currentFilterCriteria.withReminders
+        cbWithAudio.isChecked = currentFilterCriteria.withAudio
+    }
+
+    private fun getFilterCriteriaFromDialog(dialogView: View): FilterCriteria {
+        val rgCategory = dialogView.findViewById<android.widget.RadioGroup>(R.id.rg_category)
+        val rgPriority = dialogView.findViewById<android.widget.RadioGroup>(R.id.rg_priority)
+        val rgDateRange = dialogView.findViewById<android.widget.RadioGroup>(R.id.rg_date_range)
+        val cbFavoritesOnly = dialogView.findViewById<android.widget.CheckBox>(R.id.cb_favorites_only)
+        val cbPinnedOnly = dialogView.findViewById<android.widget.CheckBox>(R.id.cb_pinned_only)
+        val cbWithReminders = dialogView.findViewById<android.widget.CheckBox>(R.id.cb_with_reminders)
+        val cbWithAudio = dialogView.findViewById<android.widget.CheckBox>(R.id.cb_with_audio)
+
+        // Get category
+        val category = when (rgCategory.checkedRadioButtonId) {
+            R.id.rb_work -> "Work"
+            R.id.rb_personal -> "Personal"
+            R.id.rb_other -> "Other"
+            else -> "All"
+        }
+
+        // Get priority
+        val priority = when (rgPriority.checkedRadioButtonId) {
+            R.id.rb_urgent -> Priority.URGENT
+            R.id.rb_high -> Priority.HIGH
+            R.id.rb_medium -> Priority.MEDIUM
+            R.id.rb_low -> Priority.LOW
+            else -> null
+        }
+
+        // Get date range
+        val dateRange = when (rgDateRange.checkedRadioButtonId) {
+            R.id.rb_today -> FilterCriteria.DateRange.TODAY
+            R.id.rb_this_week -> FilterCriteria.DateRange.THIS_WEEK
+            R.id.rb_this_month -> FilterCriteria.DateRange.THIS_MONTH
+            else -> FilterCriteria.DateRange.ALL
+        }
+
+        return FilterCriteria(
+            category = category,
+            priority = priority,
+            favoritesOnly = cbFavoritesOnly.isChecked,
+            pinnedOnly = cbPinnedOnly.isChecked,
+            withReminders = cbWithReminders.isChecked,
+            withAudio = cbWithAudio.isChecked,
+            dateRange = dateRange
+        )
+    }
+
+    private fun applyAdvancedFilter(criteria: FilterCriteria) {
+        android.util.Log.d("MainActivity", "Applying advanced filter: $criteria")
+
+        // Set flag to prevent search interference
+        isFilterChanging = true
+
+        // Clear current filter observer
+        clearCurrentFilterObserver()
+
+        // Update current filter type for compatibility with existing search
+        currentFilterType = criteria.category
+
+        // Get base LiveData based on criteria
+        val baseLiveData = getFilteredLiveData(criteria)
+
+        // Create observer that applies additional filtering
+        val filterObserver = androidx.lifecycle.Observer<List<Note>> { notes ->
+            val filteredNotes = applyAdditionalFilters(notes, criteria)
+
+            // Apply search filter if needed
+            val finalNotes = if (searchEditText.text.toString().isNotEmpty()) {
+                val searchQuery = searchEditText.text.toString()
+                filteredNotes.filter { note ->
+                    note.title.contains(searchQuery, ignoreCase = true) ||
+                    note.content.contains(searchQuery, ignoreCase = true)
+                }
+            } else {
+                filteredNotes
+            }
+
+            noteAdapter.submitList(finalNotes)
+            updateEmptyState(finalNotes.isEmpty())
+            android.util.Log.d("MainActivity", "Applied advanced filter: ${finalNotes.size} notes")
+        }
+
+        // Store references and observe
+        currentFilterLiveData = baseLiveData
+        currentFilterObserver = filterObserver
+        baseLiveData.observe(this, filterObserver)
+
+        // Update filter button states
+        updateFilterButtonStates(criteria)
+
+        // Reset flag
+        isFilterChanging = false
+    }
+
+    private fun getFilteredLiveData(criteria: FilterCriteria): LiveData<List<Note>> {
+        return when {
+            // Priority-specific filters
+            criteria.priority != null && criteria.category != "All" -> {
+                noteViewModel.getNotesByCategoryAndPriority(criteria.category, criteria.priority)
+            }
+            criteria.priority != null -> {
+                noteViewModel.getNotesByPriority(criteria.priority)
+            }
+            // Special filters
+            criteria.pinnedOnly -> {
+                noteViewModel.getPinnedNotes()
+            }
+            criteria.favoritesOnly -> {
+                noteViewModel.getFavoriteNotes()
+            }
+            criteria.withReminders -> {
+                noteViewModel.getNotesWithReminders()
+            }
+            criteria.withAudio -> {
+                noteViewModel.getNotesWithAudio()
+            }
+            // Date range filters
+            criteria.dateRange != FilterCriteria.DateRange.ALL -> {
+                val startDate = FilterCriteria.getDateRangeStart(criteria.dateRange)!!
+                val endDate = FilterCriteria.getDateRangeEnd(criteria.dateRange)!!
+                noteViewModel.getNotesByDateRange(startDate, endDate)
+            }
+            // Category filters
+            criteria.category != "All" -> {
+                noteViewModel.getNotesByCategory(criteria.category)
+            }
+            // Default: all notes
+            else -> {
+                noteViewModel.allNotes
+            }
+        }
+    }
+
+    private fun applyAdditionalFilters(notes: List<Note>, criteria: FilterCriteria): List<Note> {
+        var filteredNotes = notes
+
+        // Apply additional filters that weren't handled by the base query
+        if (criteria.favoritesOnly && !isBasedOnFavorites(criteria)) {
+            filteredNotes = filteredNotes.filter { it.isFavorite }
+        }
+
+        if (criteria.pinnedOnly && !isBasedOnPinned(criteria)) {
+            filteredNotes = filteredNotes.filter { it.isPinned }
+        }
+
+        if (criteria.withReminders && !isBasedOnReminders(criteria)) {
+            filteredNotes = filteredNotes.filter { it.reminderDateTime != null }
+        }
+
+        if (criteria.withAudio && !isBasedOnAudio(criteria)) {
+            filteredNotes = filteredNotes.filter { !it.audioPath.isNullOrEmpty() }
+        }
+
+        return filteredNotes
+    }
+
+    private fun isBasedOnFavorites(criteria: FilterCriteria): Boolean {
+        return criteria.favoritesOnly && criteria.priority == null &&
+               criteria.category == "All" && criteria.dateRange == FilterCriteria.DateRange.ALL &&
+               !criteria.pinnedOnly && !criteria.withReminders && !criteria.withAudio
+    }
+
+    private fun isBasedOnPinned(criteria: FilterCriteria): Boolean {
+        return criteria.pinnedOnly && criteria.priority == null &&
+               criteria.category == "All" && criteria.dateRange == FilterCriteria.DateRange.ALL &&
+               !criteria.favoritesOnly && !criteria.withReminders && !criteria.withAudio
+    }
+
+    private fun isBasedOnReminders(criteria: FilterCriteria): Boolean {
+        return criteria.withReminders && criteria.priority == null &&
+               criteria.category == "All" && criteria.dateRange == FilterCriteria.DateRange.ALL &&
+               !criteria.favoritesOnly && !criteria.pinnedOnly && !criteria.withAudio
+    }
+
+    private fun isBasedOnAudio(criteria: FilterCriteria): Boolean {
+        return criteria.withAudio && criteria.priority == null &&
+               criteria.category == "All" && criteria.dateRange == FilterCriteria.DateRange.ALL &&
+               !criteria.favoritesOnly && !criteria.pinnedOnly && !criteria.withReminders
+    }
+
+    private fun updateFilterButtonStates(criteria: FilterCriteria) {
+        // Update category filter buttons to reflect the current filter
+        when (criteria.category) {
+            "All" -> setActiveFilter(btnFilterAll)
+            "Work" -> setActiveFilter(btnFilterWork)
+            "Personal" -> setActiveFilter(btnFilterPersonal)
+            "Other" -> setActiveFilter(btnFilterOther)
+            else -> {
+                // For dynamic categories, find the button
+                dynamicCategoryButtons[criteria.category]?.let { button ->
+                    setActiveFilter(button)
+                } ?: setActiveFilter(null)
+            }
+        }
+    }
+
+    private fun toggleSearchVisibility() {
+        if (searchContainer.visibility == View.VISIBLE) {
+            // Hide search
+            searchContainer.visibility = View.GONE
+            searchEditText.setText("")
+            // Hide keyboard
+            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            imm.hideSoftInputFromWindow(searchEditText.windowToken, 0)
+        } else {
+            // Show search
+            searchContainer.visibility = View.VISIBLE
+            searchEditText.requestFocus()
+            // Show keyboard
+            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            imm.showSoftInput(searchEditText, InputMethodManager.SHOW_IMPLICIT)
+        }
+    }
+
+    private fun showSortDialog() {
+        val sortOptions = arrayOf(
+            "Date (Newest first)",
+            "Date (Oldest first)",
+            "Title (A-Z)",
+            "Title (Z-A)",
+            "Priority (High to Low)",
+            "Priority (Low to High)"
+        )
+
+        AlertDialog.Builder(this)
+            .setTitle("Sort Notes")
+            .setItems(sortOptions) { _, which ->
+                when (which) {
+                    0 -> applySorting("date_desc")
+                    1 -> applySorting("date_asc")
+                    2 -> applySorting("title_asc")
+                    3 -> applySorting("title_desc")
+                    4 -> applySorting("priority_desc")
+                    5 -> applySorting("priority_asc")
+                }
+            }
+            .show()
+    }
+
+    private fun applySorting(sortType: String) {
+        // Get current notes from adapter
+        val currentNotes = noteAdapter.currentList.toMutableList()
+
+        val sortedNotes = when (sortType) {
+            "date_desc" -> currentNotes.sortedWith(compareByDescending<Note> { it.isPinned }.thenByDescending { it.updatedAt })
+            "date_asc" -> currentNotes.sortedWith(compareByDescending<Note> { it.isPinned }.thenBy { it.updatedAt })
+            "title_asc" -> currentNotes.sortedWith(compareByDescending<Note> { it.isPinned }.thenBy { it.title.lowercase() })
+            "title_desc" -> currentNotes.sortedWith(compareByDescending<Note> { it.isPinned }.thenByDescending { it.title.lowercase() })
+            "priority_desc" -> currentNotes.sortedWith(compareByDescending<Note> { it.isPinned }.thenByDescending { it.priority.value })
+            "priority_asc" -> currentNotes.sortedWith(compareByDescending<Note> { it.isPinned }.thenBy { it.priority.value })
+            else -> currentNotes
+        }
+
+        noteAdapter.submitList(sortedNotes)
+        Toast.makeText(this, "Notes sorted", Toast.LENGTH_SHORT).show()
+    }
+
+
+
+    private fun handleNotificationIntent() {
+        val openNote = intent.getBooleanExtra("open_note", false)
+        val noteId = intent.getLongExtra("note_id", -1L)
+
+        if (openNote && noteId != -1L) {
+            // Open the specific note for editing
+            lifecycleScope.launch {
+                try {
+                    val note = noteViewModel.getNoteByIdSync(noteId)
+                    if (note != null && !note.isDeleted && !note.isArchived) {
+                        val editIntent = Intent(this@MainActivity, AddNoteActivity::class.java).apply {
+                            putExtra("EDIT_MODE", true)
+                            putExtra("NOTE_ID", noteId)
+                        }
+                        startActivity(editIntent)
+                        Toast.makeText(this@MainActivity, "Opening note: ${note.title}", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(this@MainActivity, "Note not found or has been deleted", Toast.LENGTH_SHORT).show()
+                    }
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "Error opening note", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
 }

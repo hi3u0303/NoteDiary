@@ -89,4 +89,12 @@
     <color name="background_primary">#FFFFFF</color>
     <color name="toolbar_background">#2196F3</color>
     <color name="fab_background">#2196F3</color>
+
+    <!-- Widget and Backup Colors -->
+    <color name="primary_color_light">#E3F2FD</color>
+    <color name="success_color">#4CAF50</color>
+    <color name="error_color">#F44336</color>
+
+    <!-- Text hint colors -->
+    <color name="text_hint_light">#80FFFFFF</color>
 </resources>

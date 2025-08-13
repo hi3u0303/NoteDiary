@@ -96,6 +96,11 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
             supportActionBar?.subtitle = if (notes.isNotEmpty()) {
                 "${notes.size} ${if (notes.size == 1) "note" else "notes"}"
             } else null
+
+            // Show hint about long-press functionality when there are notes
+            if (notes.isNotEmpty() && !hasShownLongPressHint()) {
+                showLongPressHint()
+            }
         }
     }
     
@@ -327,15 +332,11 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
 
     override fun onNoteLongClick(note: Note) {
         if (!isSelectionMode) {
-            // Haptic feedback for entering selection mode
+            // Haptic feedback for context menu
             performHapticFeedback()
 
-            // Enter selection mode and select this note
-            enterSelectionMode()
-            selectedNotes.add(note)
-            notesAdapter.selectNote(note)
-            supportActionBar?.title = "${selectedNotes.size} selected"
-            invalidateOptionsMenu()
+            // Show context menu for individual note actions
+            showNoteContextMenu(note)
         } else {
             // In selection mode, long click should also toggle selection
             onNoteClick(note)
@@ -365,6 +366,12 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
                 val popup = PopupMenu(this, anchorView)
                 popup.menuInflater.inflate(R.menu.recycle_bin_context_menu, popup.menu)
 
+                // Add visual feedback - highlight the item temporarily
+                anchorView.alpha = 0.7f
+                val fadeInAnimator = ObjectAnimator.ofFloat(anchorView, "alpha", 0.7f, 1.0f)
+                fadeInAnimator.duration = 200
+                fadeInAnimator.interpolator = DecelerateInterpolator()
+
                 popup.setOnMenuItemClickListener { item ->
                     when (item.itemId) {
                         R.id.action_restore_single -> {
@@ -382,6 +389,12 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
                         else -> false
                     }
                 }
+
+                popup.setOnDismissListener {
+                    // Restore normal appearance when menu is dismissed
+                    fadeInAnimator.start()
+                }
+
                 popup.show()
             }
         }
@@ -519,20 +532,22 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
     private fun restoreNoteWithUndo(note: Note) {
         noteViewModel.restoreFromRecycleBin(note.id)
 
-        Snackbar.make(recyclerViewNotes, "Note restored", Snackbar.LENGTH_LONG)
+        Snackbar.make(recyclerViewNotes, "\"${note.title}\" restored", Snackbar.LENGTH_LONG)
             .setAction("UNDO") {
                 noteViewModel.moveToRecycleBin(note.id)
             }
+            .setActionTextColor(ContextCompat.getColor(this, R.color.primary_color))
             .show()
     }
 
     private fun showDeleteConfirmationDialog(note: Note) {
         AlertDialog.Builder(this)
             .setTitle("Delete permanently")
-            .setMessage("Are you sure you want to permanently delete \"${note.title}\"? This action cannot be undone.")
+            .setMessage("Are you sure you want to permanently delete \"${note.title}\"?\n\nThis action cannot be undone and the note will be lost forever.")
+            .setIcon(R.drawable.ic_delete_forever)
             .setPositiveButton("Delete") { _, _ ->
                 noteViewModel.permanentlyDeleteNote(note.id)
-                Toast.makeText(this, "Note deleted permanently", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "\"${note.title}\" deleted permanently", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Cancel") { _, _ ->
                 // Refresh the adapter to restore the item position
@@ -542,6 +557,21 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
                 // Refresh the adapter to restore the item position
                 notesAdapter.notifyDataSetChanged()
             }
+            .show()
+    }
+
+    private fun hasShownLongPressHint(): Boolean {
+        val prefs = getSharedPreferences("recycle_bin_prefs", MODE_PRIVATE)
+        return prefs.getBoolean("has_shown_long_press_hint", false)
+    }
+
+    private fun showLongPressHint() {
+        val prefs = getSharedPreferences("recycle_bin_prefs", MODE_PRIVATE)
+        prefs.edit().putBoolean("has_shown_long_press_hint", true).apply()
+
+        Snackbar.make(recyclerViewNotes, "💡 Tip: Long press any note for quick actions", Snackbar.LENGTH_LONG)
+            .setAction("GOT IT") { /* Dismiss */ }
+            .setActionTextColor(ContextCompat.getColor(this, R.color.primary_color))
             .show()
     }
 }

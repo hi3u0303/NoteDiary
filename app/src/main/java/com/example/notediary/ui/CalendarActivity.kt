@@ -96,6 +96,13 @@ class CalendarActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
             calendarAdapter = CalendarAdapter(
                 onDayClick = { calendarDay ->
                     selectedDate = calendarDay.getDateInMillis()
+                    // Find and select the clicked day
+                    val position = calendarAdapter.calendarDays.indexOfFirst {
+                        it.getDateInMillis() == selectedDate
+                    }
+                    if (position != -1) {
+                        calendarAdapter.selectDay(position)
+                    }
                     loadNotesForDate(selectedDate)
                 },
                 onDayLongClick = { calendarDay ->
@@ -111,6 +118,11 @@ class CalendarActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
             rvCalendar.layoutManager = GridLayoutManager(this, 7)
             rvCalendar.adapter = calendarAdapter
 
+            // Set initial date
+            calendar.timeInMillis = selectedDate
+            currentYear = calendar.get(Calendar.YEAR)
+            currentMonth = calendar.get(Calendar.MONTH)
+
         } catch (e: Exception) {
             Log.e("CalendarActivity", "Error setting up calendar: ${e.message}")
         }
@@ -118,7 +130,8 @@ class CalendarActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
 
     private fun setupRecyclerView() {
         try {
-            notesAdapter = NotesAdapter(this, isCalendarMode = true)
+            // Use default list item layout (item_note_list)
+            notesAdapter = NotesAdapter(this)
             recyclerViewNotes.apply {
                 adapter = notesAdapter
                 layoutManager = LinearLayoutManager(this@CalendarActivity)
@@ -172,14 +185,14 @@ class CalendarActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
             allNotes = notes
             updateCalendar()
             loadNotesForDate(selectedDate)
+            // Update empty state based on whether there are any notes at all
+            updateGlobalEmptyState(notes.isEmpty())
         }
 
-        // Observe reminder notes
+        // Observe reminder notes for calendar indicators
         noteViewModel.getNotesWithReminders().observe(this) { reminders ->
             reminderNotes = reminders
             updateCalendar()
-            // Update empty state based on whether there are any reminders
-            updateGlobalEmptyState(reminders.isEmpty())
         }
     }
 
@@ -232,6 +245,14 @@ class CalendarActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
     private fun updateCalendar() {
         val calendarDays = CalendarHelper.generateCalendarDaysWithReminders(currentYear, currentMonth, allNotes, reminderNotes)
         calendarAdapter.updateCalendarDays(calendarDays)
+
+        // Auto-select the current selected date if it's in the current month
+        val position = calendarDays.indexOfFirst {
+            it.getDateInMillis() == selectedDate && it.isCurrentMonth
+        }
+        if (position != -1) {
+            calendarAdapter.selectDay(position)
+        }
     }
     
     private fun setupEmptyState() {
@@ -277,12 +298,20 @@ class CalendarActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
         updateMonthYear()
         updateCalendar()
         loadNotesForDate(selectedDate)
+
+        // Auto-select today's date in the calendar
+        val position = calendarAdapter.calendarDays.indexOfFirst {
+            it.getDateInMillis() == selectedDate && it.isCurrentMonth
+        }
+        if (position != -1) {
+            calendarAdapter.selectDay(position)
+        }
     }
 
     override fun onNoteClick(note: Note) {
         // Open note for editing
         val intent = Intent(this, AddNoteActivity::class.java)
-        intent.putExtra("NOTE_ID", note.id)
+        intent.putExtra(AddNoteActivity.EXTRA_NOTE_ID, note.id)
         startActivity(intent)
     }
 

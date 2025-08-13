@@ -1,0 +1,423 @@
+package com.example.notediary.ui
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
+import android.util.Log
+import android.view.View
+import android.widget.EditText
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.PopupMenu
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.ViewModelProvider
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.example.notediary.AddNoteActivity
+import com.example.notediary.R
+import com.example.notediary.adapter.NoteAdapter
+import com.example.notediary.adapter.OnTagsLoadListener
+import com.example.notediary.data.Note
+import com.example.notediary.data.Tag
+import com.example.notediary.ui.RecycleBinActivity
+import com.example.notediary.viewmodel.NoteViewModel
+import com.example.notediary.viewmodel.TagViewModel
+import com.google.android.material.floatingactionbutton.FloatingActionButton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class TagNotesActivity : AppCompatActivity(), OnTagsLoadListener {
+
+    private lateinit var tvTagName: TextView
+    private lateinit var tvNoteCount: TextView
+    private lateinit var btnBack: ImageButton
+    private lateinit var btnViewToggle: ImageButton
+    private lateinit var btnMenu: ImageButton
+    private lateinit var searchContainer: LinearLayout
+    private lateinit var etSearch: EditText
+    private lateinit var btnClearSearch: ImageButton
+    private lateinit var rvNotes: RecyclerView
+    private lateinit var emptyStateLayout: LinearLayout
+    private lateinit var fabAddNote: FloatingActionButton
+
+    private lateinit var noteViewModel: NoteViewModel
+    private lateinit var tagViewModel: TagViewModel
+    private lateinit var noteAdapter: NoteAdapter
+
+    private var currentTag: Tag? = null
+    private var isGridLayout = false
+    private var allNotes = listOf<Note>()
+    private var isSearchVisible = false
+    private var currentSearchQuery = ""
+
+    companion object {
+        const val EXTRA_TAG_ID = "tag_id"
+        const val EXTRA_TAG_NAME = "tag_name"
+        private const val ADD_NOTE_REQUEST_CODE = 1001
+        private const val TAG = "TagNotesActivity"
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_tag_notes)
+
+        initViews()
+        setupViewModels()
+        setupRecyclerView()
+        setupClickListeners()
+        setupSearchFunctionality()
+        loadTagData()
+    }
+
+    private fun initViews() {
+        tvTagName = findViewById(R.id.tv_tag_name)
+        tvNoteCount = findViewById(R.id.tv_note_count)
+        btnBack = findViewById(R.id.btn_back)
+        btnViewToggle = findViewById(R.id.btn_view_toggle)
+        btnMenu = findViewById(R.id.btn_menu)
+        searchContainer = findViewById(R.id.search_container)
+        etSearch = findViewById(R.id.et_search)
+        btnClearSearch = findViewById(R.id.btn_clear_search)
+        rvNotes = findViewById(R.id.rv_notes)
+        emptyStateLayout = findViewById(R.id.empty_state_layout)
+        fabAddNote = findViewById(R.id.fab_add_note)
+    }
+
+    private fun setupViewModels() {
+        noteViewModel = ViewModelProvider(this)[NoteViewModel::class.java]
+        tagViewModel = ViewModelProvider(this)[TagViewModel::class.java]
+    }
+
+    private fun setupRecyclerView() {
+        noteAdapter = NoteAdapter(
+            onNoteClick = { note -> onNoteClick(note) },
+            onFavoriteClick = { note -> onFavoriteClick(note) },
+            onNoteLongClick = { note -> onNoteLongClick(note) },
+            tagViewModel = tagViewModel,
+            onTagsLoadListener = this,
+            coroutineScope = CoroutineScope(Dispatchers.Main)
+        )
+
+        rvNotes.adapter = noteAdapter
+        updateRecyclerViewLayout()
+    }
+
+    private fun setupClickListeners() {
+        btnBack.setOnClickListener {
+            if (isSearchVisible) {
+                hideSearch()
+            } else {
+                finish()
+            }
+        }
+
+        btnViewToggle.setOnClickListener {
+            toggleViewLayout()
+        }
+
+        btnMenu.setOnClickListener { view ->
+            showMenuOptions(view)
+        }
+
+        fabAddNote.setOnClickListener {
+            val intent = Intent(this, AddNoteActivity::class.java)
+            // Pre-select this tag when creating new note
+            currentTag?.let { tag ->
+                intent.putExtra("preselected_tag_id", tag.id)
+                intent.putExtra("preselected_tag_name", tag.name)
+            }
+            startActivityForResult(intent, ADD_NOTE_REQUEST_CODE)
+        }
+    }
+
+    private fun setupSearchFunctionality() {
+        // Search text watcher
+        etSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                currentSearchQuery = s?.toString() ?: ""
+                filterNotes()
+            }
+        })
+
+        // Clear search button
+        btnClearSearch.setOnClickListener {
+            etSearch.text.clear()
+            hideSearch()
+        }
+
+        // Search action on keyboard
+        etSearch.setOnEditorActionListener { _, _, _ ->
+            filterNotes()
+            true
+        }
+    }
+
+    private fun showMenuOptions(view: View) {
+        val popup = PopupMenu(this, view)
+        popup.menuInflater.inflate(R.menu.menu_tag_notes, popup.menu)
+
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.action_search -> {
+                    toggleSearch()
+                    true
+                }
+                R.id.action_recycle_bin -> {
+                    navigateToRecycleBin()
+                    true
+                }
+                else -> false
+            }
+        }
+
+        popup.show()
+    }
+
+    private fun toggleSearch() {
+        if (isSearchVisible) {
+            hideSearch()
+        } else {
+            showSearch()
+        }
+    }
+
+    private fun showSearch() {
+        isSearchVisible = true
+        searchContainer.visibility = View.VISIBLE
+        etSearch.requestFocus()
+
+        // Show keyboard
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+        imm.showSoftInput(etSearch, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+    }
+
+    private fun hideSearch() {
+        isSearchVisible = false
+        searchContainer.visibility = View.GONE
+        currentSearchQuery = ""
+        etSearch.text.clear()
+
+        // Hide keyboard
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+        imm.hideSoftInputFromWindow(etSearch.windowToken, 0)
+
+        // Show all notes
+        filterNotes()
+    }
+
+    private fun filterNotes() {
+        if (currentSearchQuery.isEmpty()) {
+            // Show all notes
+            noteAdapter.submitList(allNotes)
+            updateEmptyState(allNotes.isEmpty())
+        } else {
+            // Filter notes by search query
+            val filteredNotes = allNotes.filter { note ->
+                note.title.contains(currentSearchQuery, ignoreCase = true) ||
+                note.content.contains(currentSearchQuery, ignoreCase = true)
+            }
+            noteAdapter.submitList(filteredNotes)
+            updateEmptyState(filteredNotes.isEmpty())
+        }
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+    private fun navigateToRecycleBin() {
+        val intent = Intent(this, RecycleBinActivity::class.java)
+        startActivity(intent)
+    }
+
+    private fun loadTagData() {
+        val tagId = intent.getLongExtra(EXTRA_TAG_ID, -1L)
+        val tagName = intent.getStringExtra(EXTRA_TAG_NAME)
+
+        Log.d(TAG, "Loading tag data - ID: $tagId, Name: $tagName")
+
+        if (tagId != -1L && !tagName.isNullOrEmpty()) {
+            // Load tag from database
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    val tag = tagViewModel.getTagById(tagId)
+                    withContext(Dispatchers.Main) {
+                        if (tag != null) {
+                            currentTag = tag
+                            updateTagInfo(tag)
+                            observeNotes() // Start observing notes after tag is loaded
+                        } else {
+                            // Fallback to passed tag name
+                            tvTagName.text = "#$tagName"
+                            updateNoteCount(0)
+                            // Try to observe notes with fallback approach
+                            observeNotesWithFallback(tagId)
+                        }
+                    }
+                } catch (e: Exception) {
+                    withContext(Dispatchers.Main) {
+                        tvTagName.text = "#$tagName"
+                        updateNoteCount(0)
+                        // Try to observe notes with fallback approach
+                        observeNotesWithFallback(tagId)
+                    }
+                }
+            }
+        } else {
+            finish() // Invalid data, close activity
+        }
+    }
+
+    private fun updateTagInfo(tag: Tag) {
+        tvTagName.text = "#${tag.name}"
+        
+        // Load note count for this tag
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val count = tagViewModel.getNoteCountForTagSync(tag.id)
+                withContext(Dispatchers.Main) {
+                    updateNoteCount(count)
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    updateNoteCount(0)
+                }
+            }
+        }
+    }
+
+    private fun updateNoteCount(count: Int) {
+        val countText = when (count) {
+            0 -> "No notes"
+            1 -> "1 note"
+            else -> "$count notes"
+        }
+        tvNoteCount.text = countText
+    }
+
+    private fun observeNotes() {
+        currentTag?.let { tag ->
+            Log.d(TAG, "Starting to observe notes for tag: ${tag.name} (ID: ${tag.id})")
+            tagViewModel.getNotesForTag(tag.id).observe(this) { notes ->
+                Log.d(TAG, "Received ${notes.size} notes for tag ${tag.name}")
+                val filteredNotes = notes.filter { !it.isDeleted }
+                Log.d(TAG, "After filtering: ${filteredNotes.size} notes")
+
+                // Store all notes for search functionality
+                allNotes = filteredNotes
+
+                // Apply current search filter
+                filterNotes()
+                updateNoteCount(filteredNotes.size)
+            }
+        }
+    }
+
+    private fun observeNotesWithFallback(tagId: Long) {
+        // Fallback method when tag object is not available but we have tagId
+        tagViewModel.getNotesForTag(tagId).observe(this) { notes ->
+            val filteredNotes = notes.filter { !it.isDeleted }
+
+            // Store all notes for search functionality
+            allNotes = filteredNotes
+
+            // Apply current search filter
+            filterNotes()
+            updateNoteCount(filteredNotes.size)
+        }
+    }
+
+    private fun updateEmptyState(isEmpty: Boolean) {
+        emptyStateLayout.visibility = if (isEmpty) View.VISIBLE else View.GONE
+        rvNotes.visibility = if (isEmpty) View.GONE else View.VISIBLE
+    }
+
+    private fun toggleViewLayout() {
+        isGridLayout = !isGridLayout
+        updateRecyclerViewLayout()
+        
+        // Update button icon
+        val iconRes = if (isGridLayout) R.drawable.ic_view_list else R.drawable.ic_view_grid
+        btnViewToggle.setImageResource(iconRes)
+    }
+
+    private fun updateRecyclerViewLayout() {
+        rvNotes.layoutManager = if (isGridLayout) {
+            GridLayoutManager(this, 2)
+        } else {
+            LinearLayoutManager(this)
+        }
+        noteAdapter.setViewType(if (isGridLayout) NoteAdapter.VIEW_TYPE_GRID else NoteAdapter.VIEW_TYPE_LIST)
+    }
+
+    private fun onNoteClick(note: Note) {
+        val intent = Intent(this, AddNoteActivity::class.java)
+        intent.putExtra("note_id", note.id)
+        intent.putExtra("is_edit_mode", true)
+        startActivityForResult(intent, ADD_NOTE_REQUEST_CODE)
+    }
+
+    private fun onFavoriteClick(note: Note) {
+        noteViewModel.toggleFavorite(note)
+    }
+
+    private fun onNoteLongClick(note: Note) {
+        // Handle long click - could show context menu
+        Toast.makeText(this, "Long clicked: ${note.title}", Toast.LENGTH_SHORT).show()
+    }
+
+    // Implementation of OnTagsLoadListener
+    override suspend fun getTagsForNote(noteId: Long): List<Tag> {
+        return withContext(Dispatchers.IO) {
+            try {
+                tagViewModel.getTagsForNoteSync(noteId)
+            } catch (e: Exception) {
+                emptyList()
+            }
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == ADD_NOTE_REQUEST_CODE && resultCode == RESULT_OK) {
+            // Refresh the list when returning from AddNoteActivity
+            // The LiveData will automatically update, but we can also refresh tag info
+            currentTag?.let { tag ->
+                updateTagInfo(tag)
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Refresh data when returning to this activity
+        currentTag?.let { tag ->
+            updateTagInfo(tag)
+        }
+    }
+
+    override fun onBackPressed() {
+        if (isSearchVisible) {
+            hideSearch()
+        } else {
+            super.onBackPressed()
+        }
+    }
+}

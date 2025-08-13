@@ -83,4 +83,27 @@ interface NoteDao {
 
     @Query("DELETE FROM notes")
     suspend fun deleteAllNotes()
+
+    // Advanced filter methods
+    @Query("SELECT * FROM notes WHERE isArchived = 0 AND isDeleted = 0 AND priority = :priority ORDER BY isPinned DESC, updatedAt DESC")
+    fun getNotesByPriority(priority: Priority): LiveData<List<Note>>
+
+    @Query("SELECT * FROM notes WHERE isArchived = 0 AND isDeleted = 0 AND isPinned = 1 ORDER BY updatedAt DESC")
+    fun getPinnedNotes(): LiveData<List<Note>>
+
+    @Query("SELECT * FROM notes WHERE isArchived = 0 AND isDeleted = 0 AND audioPath IS NOT NULL ORDER BY isPinned DESC, updatedAt DESC")
+    fun getNotesWithAudio(): LiveData<List<Note>>
+
+    @Query("SELECT * FROM notes WHERE isArchived = 0 AND isDeleted = 0 AND createdAt >= :startDate AND createdAt <= :endDate ORDER BY isPinned DESC, updatedAt DESC")
+    fun getNotesByDateRange(startDate: Long, endDate: Long): LiveData<List<Note>>
+
+    @Query("SELECT * FROM notes WHERE isArchived = 0 AND isDeleted = 0 AND category = :category AND priority = :priority ORDER BY isPinned DESC, updatedAt DESC")
+    fun getNotesByCategoryAndPriority(category: String, priority: Priority): LiveData<List<Note>>
+
+    // Sync methods for backup
+    @Query("SELECT * FROM notes ORDER BY updatedAt DESC")
+    suspend fun getAllNotesSync(): List<Note>
+
+    @Query("SELECT * FROM notes WHERE reminderDateTime IS NOT NULL AND isDeleted = 0 AND isArchived = 0 ORDER BY reminderDateTime ASC")
+    suspend fun getNotesWithRemindersSync(): List<Note>
 }

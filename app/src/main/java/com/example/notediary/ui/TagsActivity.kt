@@ -64,9 +64,10 @@ class TagsActivity : AppCompatActivity() {
     private fun setupRecyclerView() {
         tagAdapter = TagListAdapter(
             onTagClick = { tag ->
-                // Navigate to notes with this tag
-                val intent = Intent(this, MainActivity::class.java)
-                intent.putExtra("tag_filter", tag.name)
+                // Navigate to TagNotesActivity to show notes with this tag
+                val intent = Intent(this, TagNotesActivity::class.java)
+                intent.putExtra(TagNotesActivity.EXTRA_TAG_ID, tag.id)
+                intent.putExtra(TagNotesActivity.EXTRA_TAG_NAME, tag.name)
                 startActivity(intent)
             },
             onTagMenuClick = { tag, view ->

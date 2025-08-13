@@ -74,4 +74,12 @@ class TagViewModel(application: Application) : AndroidViewModel(application) {
     suspend fun getNoteCountForTagSync(tagId: Long): Int {
         return repository.getNoteCountForTag(tagId)
     }
+
+    suspend fun getTagById(id: Long): Tag? {
+        return repository.getTagById(id)
+    }
+
+    fun getNotesForTag(tagId: Long): LiveData<List<Note>> {
+        return repository.getNotesForTag(tagId)
+    }
 }

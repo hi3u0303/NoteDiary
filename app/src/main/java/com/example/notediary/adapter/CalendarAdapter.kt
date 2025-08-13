@@ -93,7 +93,6 @@ class CalendarAdapter(
             // Set click listeners
             itemView.setOnClickListener {
                 onDayClick(calendarDay)
-                selectDay(adapterPosition)
             }
 
             itemView.setOnLongClickListener {

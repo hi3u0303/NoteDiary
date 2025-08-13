@@ -34,10 +34,16 @@ android {
     }
     kotlinOptions {
         jvmTarget = "11"
+        freeCompilerArgs += listOf(
+            "-opt-in=kotlin.RequiresOptIn",
+            "-Xjvm-default=all"
+        )
     }
 
     lint {
         abortOnError = false
+        checkReleaseBuilds = false
+        disable += listOf("Deprecation", "UnusedParameter", "UnusedVariable")
     }
 }
 
@@ -70,10 +76,14 @@ dependencies {
     // PDF generation
     implementation("com.itextpdf:itext7-core:7.2.5")
 
+    // Gson for JSON serialization
+    implementation("com.google.code.gson:gson:2.10.1")
+
     testImplementation(libs.junit)
     testImplementation("org.mockito:mockito-core:5.7.0")
     testImplementation("org.mockito:mockito-inline:5.2.0")
     testImplementation("androidx.arch.core:core-testing:2.2.0")
+    testImplementation("org.robolectric:robolectric:4.11.1")
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }

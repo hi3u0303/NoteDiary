@@ -149,6 +149,10 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
         return repository.getNoteByIdLiveData(id)
     }
 
+    suspend fun getNoteByIdSync(id: Long): Note? {
+        return repository.getNoteById(id)
+    }
+
     fun updateNoteArchiveStatus(noteId: Long, isArchived: Boolean) {
         viewModelScope.launch {
             repository.updateNoteArchiveStatus(noteId, isArchived)
@@ -213,5 +217,26 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.deleteAllNotes()
         }
+    }
+
+    // Advanced filter methods
+    fun getNotesByPriority(priority: Priority): LiveData<List<Note>> {
+        return repository.getNotesByPriority(priority)
+    }
+
+    fun getPinnedNotes(): LiveData<List<Note>> {
+        return repository.getPinnedNotes()
+    }
+
+    fun getNotesWithAudio(): LiveData<List<Note>> {
+        return repository.getNotesWithAudio()
+    }
+
+    fun getNotesByDateRange(startDate: Long, endDate: Long): LiveData<List<Note>> {
+        return repository.getNotesByDateRange(startDate, endDate)
+    }
+
+    fun getNotesByCategoryAndPriority(category: String, priority: Priority): LiveData<List<Note>> {
+        return repository.getNotesByCategoryAndPriority(category, priority)
     }
 }

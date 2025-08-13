@@ -70,4 +70,9 @@ class TagRepository(private val tagDao: TagDao) {
     suspend fun getNoteCountForTag(tagId: Long): Int {
         return tagDao.getNoteCountForTag(tagId)
     }
+
+    // Sync methods for backup
+    suspend fun getAllTagsSync(): List<Tag> {
+        return tagDao.getAllTagsSync()
+    }
 }

@@ -41,4 +41,9 @@ class CategoryRepository(private val categoryDao: CategoryDao) {
     suspend fun updateAllCategoryNoteCounts() {
         categoryDao.updateAllCategoryNoteCounts()
     }
+
+    // Sync methods for backup
+    suspend fun getAllCategoriesSync(): List<Category> {
+        return categoryDao.getAllCategoriesSync()
+    }
 }

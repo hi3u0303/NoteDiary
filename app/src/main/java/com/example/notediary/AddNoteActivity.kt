@@ -48,6 +48,8 @@ import com.example.notediary.adapter.TagSelectionAdapter
 import com.example.notediary.adapter.TagsAdapter
 import com.example.notediary.adapter.CompactTagsAdapter
 import com.example.notediary.data.Category
+import com.example.notediary.utils.AlarmScheduler
+import com.example.notediary.utils.NotificationPermissionHelper
 import com.example.notediary.data.ChecklistItem
 import com.example.notediary.data.Note
 import com.example.notediary.data.NoteComponent
@@ -87,7 +89,7 @@ class AddNoteActivity : AppCompatActivity() {
     private lateinit var categoryTag: LinearLayout
     private lateinit var ivCategoryIcon: ImageView
     private lateinit var tvCategory: TextView
-    private lateinit var ivNoteImagePreview: ImageView
+
     private lateinit var btnRemoveCategory: ImageButton
     private lateinit var btnBookmark: ImageButton
     private lateinit var etTitle: EditText
@@ -115,6 +117,9 @@ class AddNoteActivity : AppCompatActivity() {
     private var reminderDateTime: Date? = null
     private var customCreationDate: Date? = null
 
+    // Alarm scheduler for reminders
+    private lateinit var alarmScheduler: AlarmScheduler
+
     // Undo/Redo functionality
     private val undoStack = mutableListOf<List<NoteComponent>>()
     private val redoStack = mutableListOf<List<NoteComponent>>()
@@ -141,6 +146,9 @@ class AddNoteActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_add_note)
 
+        // Initialize alarm scheduler
+        alarmScheduler = AlarmScheduler(this)
+
         setupViews()
         setupClickListeners()
         setupViewModel()
@@ -162,7 +170,7 @@ class AddNoteActivity : AppCompatActivity() {
             btnRemoveCategory = findViewById(R.id.btn_remove_category) ?: throw IllegalStateException("btn_remove_category not found")
             btnBookmark = findViewById(R.id.btn_bookmark) ?: throw IllegalStateException("btn_bookmark not found")
             etTitle = findViewById(R.id.et_title) ?: throw IllegalStateException("et_title not found")
-            ivNoteImagePreview = findViewById(R.id.iv_note_image_preview) ?: throw IllegalStateException("iv_note_image_preview not found")
+
             fabActions = findViewById(R.id.fab_actions) ?: throw IllegalStateException("fab_actions not found")
             rvComponents = findViewById(R.id.rv_components) ?: throw IllegalStateException("rv_components not found")
 
@@ -744,6 +752,12 @@ class AddNoteActivity : AppCompatActivity() {
     }
 
     private fun showReminderDialog() {
+        // Check permissions first
+        if (!NotificationPermissionHelper.checkAllReminderPermissions(this)) {
+            Toast.makeText(this, "Please grant notification and alarm permissions to use reminders", Toast.LENGTH_LONG).show()
+            return
+        }
+
         // Check if there's already a reminder set
         if (reminderDateTime != null) {
             // Show options: Edit reminder or Remove reminder
@@ -818,6 +832,9 @@ class AddNoteActivity : AppCompatActivity() {
             )
             noteViewModel.updateNote(updatedNote)
             editingNote = updatedNote
+
+            // Schedule alarm for the updated note
+            alarmScheduler.scheduleReminder(updatedNote)
         }
 
         val dateFormat = SimpleDateFormat("MMM dd, yyyy 'at' HH:mm", Locale.getDefault())
@@ -831,6 +848,9 @@ class AddNoteActivity : AppCompatActivity() {
 
         // Update the note in database if we're editing an existing note
         if (isEditMode && editingNote != null) {
+            // Cancel existing alarm first
+            alarmScheduler.cancelReminder(editingNote!!.id)
+
             val updatedNote = editingNote!!.copy(
                 reminderDateTime = null,
                 updatedAt = Date()
@@ -1146,7 +1166,7 @@ class AddNoteActivity : AppCompatActivity() {
                 if (resultCode == RESULT_OK && currentPictureComponent != null) {
                     currentPictureComponent!!.imagePath = currentPhotoPath
                     componentAdapter.notifyDataSetChanged()
-                    updateImagePreview(currentPhotoPath)
+                    // Image will be displayed in RecyclerView item, no need for preview
                 }
             }
             REQUEST_IMAGE_GALLERY -> {
@@ -1159,7 +1179,7 @@ class AddNoteActivity : AppCompatActivity() {
                         if (imagePath != null) {
                             currentPictureComponent!!.imagePath = imagePath
                             componentAdapter.notifyDataSetChanged()
-                            updateImagePreview(imagePath)
+                            // Image will be displayed in RecyclerView item, no need for preview
                             Toast.makeText(this, "Image added successfully", Toast.LENGTH_SHORT).show()
                         } else {
                             Toast.makeText(this, "Failed to add image", Toast.LENGTH_SHORT).show()
@@ -1178,17 +1198,9 @@ class AddNoteActivity : AppCompatActivity() {
     }
 
     private fun updateImagePreview(imagePath: String?) {
-        if (imagePath != null && File(imagePath).exists()) {
-            try {
-                val bitmap = BitmapFactory.decodeFile(imagePath)
-                ivNoteImagePreview.setImageBitmap(bitmap)
-                ivNoteImagePreview.visibility = View.VISIBLE
-            } catch (e: Exception) {
-                ivNoteImagePreview.visibility = View.GONE
-            }
-        } else {
-            ivNoteImagePreview.visibility = View.GONE
-        }
+        // Remove the preview image display - images should only show in RecyclerView
+        // Keep the method for backward compatibility but don't show preview
+        // No action needed - images are handled by RecyclerView items
     }
 
     private fun showIconSelectionDialog() {
@@ -1298,6 +1310,20 @@ class AddNoteActivity : AppCompatActivity() {
                     it
                 )
                 takePictureIntent.putExtra(MediaStore.EXTRA_OUTPUT, photoURI)
+                // Ensure the camera app has permission to read/write the FileProvider URI
+                takePictureIntent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                takePictureIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                // Some camera apps require ClipData
+                takePictureIntent.clipData = android.content.ClipData.newUri(contentResolver, "Image", photoURI)
+                // Proactively grant URI permissions to all potential handlers
+                val resInfoList = packageManager.queryIntentActivities(takePictureIntent, PackageManager.MATCH_DEFAULT_ONLY)
+                for (resolveInfo in resInfoList) {
+                    grantUriPermission(
+                        resolveInfo.activityInfo.packageName,
+                        photoURI,
+                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                }
                 startActivityForResult(takePictureIntent, REQUEST_IMAGE_CAPTURE)
             }
         } else {
@@ -1312,6 +1338,9 @@ class AddNoteActivity : AppCompatActivity() {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 type = "image/*"
                 putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/jpeg", "image/png", "image/jpg"))
+                // Grant temporary read access and allow persistable permission on result
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
             }
 
             if (openDocumentIntent.resolveActivity(packageManager) != null) {
@@ -1323,6 +1352,7 @@ class AddNoteActivity : AppCompatActivity() {
             // Fallback to ACTION_PICK
             val pickIntent = Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI).apply {
                 type = "image/*"
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
 
             if (pickIntent.resolveActivity(packageManager) != null) {
@@ -1335,6 +1365,7 @@ class AddNoteActivity : AppCompatActivity() {
             val getContentIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
                 type = "image/*"
                 addCategory(Intent.CATEGORY_OPENABLE)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
 
             if (getContentIntent.resolveActivity(packageManager) != null) {
@@ -1588,16 +1619,8 @@ class AddNoteActivity : AppCompatActivity() {
         saveState()
         updateUndoRedoButtons()
 
-        // Check if note has picture and show preview
-        val pictureComponent = noteComponents.find { it is NoteComponent.PictureComponent } as? NoteComponent.PictureComponent
-        if (pictureComponent != null && !pictureComponent.imagePath.isNullOrEmpty()) {
-            updateImagePreview(pictureComponent.imagePath)
-        } else {
-            // Check if note has audioPath (for backward compatibility with old picture notes)
-            if (note.content == "📷 Picture" && !note.audioPath.isNullOrEmpty()) {
-                updateImagePreview(note.audioPath)
-            }
-        }
+        // Images will be displayed in RecyclerView items, no need for preview
+        // Backward compatibility is handled by RecyclerView adapter
 
         // Apply theme from note
         currentThemeId = note.themeId
@@ -1727,6 +1750,19 @@ class AddNoteActivity : AppCompatActivity() {
             val tagIds = selectedTags.map { it.id }
             tagViewModel.setTagsForNote(updatedNote.id, tagIds)
 
+            // Handle alarm scheduling for updated note
+            if (reminderDateTime != null) {
+                Log.d("AddNote", "📅 Scheduling alarm for updated note: ${updatedNote.title}, reminder: $reminderDateTime")
+                // Cancel existing alarm first, then schedule new one
+                alarmScheduler.cancelReminder(updatedNote.id)
+                alarmScheduler.scheduleReminder(updatedNote)
+                Log.d("AddNote", "✅ Alarm rescheduled for updated note: ${updatedNote.title}")
+            } else {
+                Log.d("AddNote", "🚫 Canceling alarm for updated note: ${updatedNote.title}")
+                // Cancel existing alarm if reminder was removed
+                alarmScheduler.cancelReminder(updatedNote.id)
+            }
+
             Toast.makeText(this, "Note updated successfully!", Toast.LENGTH_SHORT).show()
         } else {
             // Create new note
@@ -1748,6 +1784,39 @@ class AddNoteActivity : AppCompatActivity() {
                 // Save tags for the new note
                 val tagIds = selectedTags.map { it.id }
                 tagViewModel.setTagsForNote(noteId, tagIds)
+
+                // Schedule alarm if reminder is set - do this AFTER note is saved
+                if (reminderDateTime != null) {
+                    Log.d("AddNote", "📅 Scheduling alarm for new note with reminder: $reminderDateTime")
+
+                    // Wait a bit to ensure note is saved to database
+                    lifecycleScope.launch {
+                        try {
+                            // Small delay to ensure database write is complete
+                            kotlinx.coroutines.delay(200)
+
+                            // Get the actual saved note from database
+                            val savedNote = noteViewModel.getNoteByIdSync(noteId)
+                            if (savedNote != null && savedNote.reminderDateTime != null) {
+                                Log.d("AddNote", "📝 Found saved note: ${savedNote.title}, reminder: ${savedNote.reminderDateTime}")
+                                alarmScheduler.scheduleReminder(savedNote)
+                                Log.d("AddNote", "✅ Alarm scheduled for saved note: ${savedNote.title}")
+
+                                runOnUiThread {
+                                    val dateFormat = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault())
+                                    Toast.makeText(this@AddNoteActivity,
+                                        "⏰ Reminder set for ${dateFormat.format(savedNote.reminderDateTime!!)}",
+                                        Toast.LENGTH_LONG).show()
+                                }
+                            } else {
+                                Log.w("AddNote", "❌ Could not find saved note or reminder is null")
+                                Log.w("AddNote", "Note found: ${savedNote != null}, reminder: ${savedNote?.reminderDateTime}")
+                            }
+                        } catch (e: Exception) {
+                            Log.e("AddNote", "❌ Error scheduling alarm for new note", e)
+                        }
+                    }
+                }
 
                 Toast.makeText(this@AddNoteActivity, "Note saved successfully!", Toast.LENGTH_SHORT).show()
                 setResult(RESULT_OK)

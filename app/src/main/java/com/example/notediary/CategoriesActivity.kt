@@ -45,9 +45,10 @@ class CategoriesActivity : AppCompatActivity() {
     private fun setupRecyclerView() {
         categoryAdapter = CategoryAdapter(
             onCategoryClick = { category ->
-                // Navigate to notes with this category
-                val intent = Intent(this, MainActivity::class.java)
-                intent.putExtra("category_filter", category.name)
+                // Navigate to CategoryNotesActivity to show notes with this category
+                val intent = Intent(this, CategoryNotesActivity::class.java)
+                intent.putExtra(CategoryNotesActivity.EXTRA_CATEGORY_ID, category.id)
+                intent.putExtra(CategoryNotesActivity.EXTRA_CATEGORY_NAME, category.name)
                 startActivity(intent)
             },
             onCategoryMenuClick = { category, view ->

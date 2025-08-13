@@ -1,5 +1,9 @@
 <resources>
     <string name="app_name">NoteDiary</string>
+
+    <!-- Widget Strings -->
+    <string name="quick_note_widget_description">Quick access to add notes from home screen</string>
+    <string name="recent_notes_widget_description">View your recent notes on home screen</string>
     <string name="nav_header_desc">Navigation header</string>
     <string name="navigation_drawer_open">Open navigation drawer</string>
     <string name="navigation_drawer_close">Close navigation drawer</string>

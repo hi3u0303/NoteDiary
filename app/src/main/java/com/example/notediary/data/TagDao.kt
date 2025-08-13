@@ -77,4 +77,8 @@ interface TagDao {
         WHERE nt.tagId = :tagId AND n.isDeleted = 0
     """)
     suspend fun getNoteCountForTag(tagId: Long): Int
+
+    // Sync methods for backup
+    @Query("SELECT * FROM tags ORDER BY name ASC")
+    suspend fun getAllTagsSync(): List<Tag>
 }

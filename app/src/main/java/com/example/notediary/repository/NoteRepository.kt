@@ -3,6 +3,7 @@ package com.example.notediary.repository
 import androidx.lifecycle.LiveData
 import com.example.notediary.data.Note
 import com.example.notediary.data.NoteDao
+import com.example.notediary.data.Priority
 
 
 class NoteRepository(private val noteDao: NoteDao) {
@@ -81,4 +82,21 @@ class NoteRepository(private val noteDao: NoteDao) {
     }
 
     suspend fun deleteAllNotes() = noteDao.deleteAllNotes()
+
+    // Advanced filter methods
+    fun getNotesByPriority(priority: Priority): LiveData<List<Note>> =
+        noteDao.getNotesByPriority(priority)
+
+    fun getPinnedNotes(): LiveData<List<Note>> = noteDao.getPinnedNotes()
+
+    fun getNotesWithAudio(): LiveData<List<Note>> = noteDao.getNotesWithAudio()
+
+    fun getNotesByDateRange(startDate: Long, endDate: Long): LiveData<List<Note>> =
+        noteDao.getNotesByDateRange(startDate, endDate)
+
+    fun getNotesByCategoryAndPriority(category: String, priority: Priority): LiveData<List<Note>> =
+        noteDao.getNotesByCategoryAndPriority(category, priority)
+
+    // Sync methods for backup
+    suspend fun getAllNotesSync(): List<Note> = noteDao.getAllNotesSync()
 }

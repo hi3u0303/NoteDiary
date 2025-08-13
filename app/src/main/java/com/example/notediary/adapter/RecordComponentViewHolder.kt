@@ -27,6 +27,7 @@ class RecordComponentViewHolder(itemView: View) : RecyclerView.ViewHolder(itemVi
     private val tvTimer: TextView = itemView.findViewById(R.id.tv_timer)
     private val tvStatus: TextView = itemView.findViewById(R.id.tv_status)
     private val layoutPlayback: LinearLayout = itemView.findViewById(R.id.layout_playback)
+    private val btnDelete: ImageButton = itemView.findViewById(R.id.btn_delete)
     
     fun bind(
         component: NoteComponent.RecordComponent,
@@ -57,6 +58,11 @@ class RecordComponentViewHolder(itemView: View) : RecyclerView.ViewHolder(itemVi
         }
 
         btnDeleteRecorded.setOnClickListener {
+            onComponentDeleted(component)
+        }
+
+        // Delete button for recording interface
+        btnDelete.setOnClickListener {
             onComponentDeleted(component)
         }
 
