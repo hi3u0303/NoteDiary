@@ -32,7 +32,7 @@ import android.os.Vibrator
 import android.os.Build
 
 class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
-    
+
     private lateinit var toolbar: androidx.appcompat.widget.Toolbar
     private lateinit var recyclerViewNotes: androidx.recyclerview.widget.RecyclerView
     private lateinit var emptyStateLayout: android.widget.LinearLayout
@@ -45,7 +45,10 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_recycle_bin)
-        
+        // Edge-to-edge with light status bar (dark icons)
+        com.example.notediary.utils.SystemBars.enableEdgeToEdge(this, lightStatusBar = true)
+
+
         initViews()
         setupViewModel()
         setupToolbar()
@@ -54,9 +57,12 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
         setupEmptyState()
         checkAndCleanupOldNotes()
     }
-    
+
     private fun initViews() {
         toolbar = findViewById(R.id.toolbar)
+        // Apply margin inset to toolbar now that it's initialized
+        com.example.notediary.utils.SystemBars.applyStatusBarMargin(toolbar)
+
         recyclerViewNotes = findViewById(R.id.recyclerViewNotes)
         emptyStateLayout = findViewById(R.id.emptyStateLayout)
     }
@@ -64,7 +70,7 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
     private fun setupViewModel() {
         noteViewModel = ViewModelProvider(this)[NoteViewModel::class.java]
     }
-    
+
     private fun setupToolbar() {
         setSupportActionBar(toolbar)
         supportActionBar?.apply {
@@ -85,7 +91,7 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
         val itemTouchHelper = ItemTouchHelper(SwipeToActionCallback())
         itemTouchHelper.attachToRecyclerView(recyclerViewNotes)
     }
-    
+
     private fun observeNotes() {
         noteViewModel.getDeletedNotes().observe(this) { notes ->
             notesAdapter.submitList(notes)
@@ -103,12 +109,12 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
             }
         }
     }
-    
+
     private fun setupEmptyState() {
         // Empty state content is now defined in layout_empty_state_recycle_bin.xml
         // No need to set content programmatically
     }
-    
+
     private fun updateEmptyState(isEmpty: Boolean) {
         emptyStateLayout.visibility = if (isEmpty) View.VISIBLE else View.GONE
         recyclerViewNotes.visibility = if (isEmpty) View.GONE else View.VISIBLE
@@ -175,18 +181,18 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
         }
         Toast.makeText(this, "${allNotes.size} notes deleted permanently", Toast.LENGTH_SHORT).show()
     }
-    
+
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.menu_recycle_bin, menu)
         updateMenuVisibility(menu)
         return true
     }
-    
+
     override fun onPrepareOptionsMenu(menu: Menu?): Boolean {
         updateMenuVisibility(menu)
         return super.onPrepareOptionsMenu(menu)
     }
-    
+
     private fun updateMenuVisibility(menu: Menu?) {
         menu?.let {
             val hasNotes = notesAdapter.currentList.isNotEmpty()

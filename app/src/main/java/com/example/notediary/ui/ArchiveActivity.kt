@@ -32,7 +32,7 @@ class ArchiveActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
     private var isGridLayout = false
     private var selectedNotes = mutableSetOf<Note>()
     private var isSelectionMode = false
-    
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_archive)
@@ -41,6 +41,10 @@ class ArchiveActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
         setupViewModel()
         setupToolbar()
         setupRecyclerView()
+        // Edge-to-edge with light status bar (dark icons) because background is light
+        com.example.notediary.utils.SystemBars.enableEdgeToEdge(this, lightStatusBar = true)
+        com.example.notediary.utils.SystemBars.applyStatusBarMargin(toolbar)
+
         observeNotes()
         setupEmptyState()
     }
@@ -54,7 +58,7 @@ class ArchiveActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
     private fun setupViewModel() {
         noteViewModel = ViewModelProvider(this)[NoteViewModel::class.java]
     }
-    
+
     private fun setupToolbar() {
         setSupportActionBar(toolbar)
         supportActionBar?.apply {
@@ -63,7 +67,7 @@ class ArchiveActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
             title = "Archive"
         }
     }
-    
+
     private fun setupRecyclerView() {
         notesAdapter = NotesAdapter(this, isArchiveMode = true)
         recyclerViewNotes.apply {
@@ -71,30 +75,30 @@ class ArchiveActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
             layoutManager = LinearLayoutManager(this@ArchiveActivity)
         }
     }
-    
+
     private fun observeNotes() {
         noteViewModel.archivedNotes.observe(this, Observer { notes ->
             notesAdapter.submitList(notes)
             updateEmptyState(notes.isEmpty())
         })
     }
-    
+
     private fun setupEmptyState() {
         // Empty state content is now defined in layout_empty_state_archive.xml
         // No need to set content programmatically
     }
-    
+
     private fun updateEmptyState(isEmpty: Boolean) {
         emptyStateLayout.visibility = if (isEmpty) View.VISIBLE else View.GONE
         recyclerViewNotes.visibility = if (isEmpty) View.GONE else View.VISIBLE
     }
-    
+
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.menu_archive, menu)
         updateMenuVisibility(menu)
         return true
     }
-    
+
     private fun updateMenuVisibility(menu: Menu?) {
         menu?.let {
             val hasNotes = notesAdapter.currentList.isNotEmpty()
@@ -105,7 +109,7 @@ class ArchiveActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
             it.findItem(R.id.action_cancel_selection)?.isVisible = isSelectionMode
         }
     }
-    
+
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
             android.R.id.home -> {
@@ -139,14 +143,14 @@ class ArchiveActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
             else -> super.onOptionsItemSelected(item)
         }
     }
-    
+
     private fun enterSelectionMode() {
         isSelectionMode = true
         notesAdapter.setSelectionMode(true)
         supportActionBar?.title = "Select notes"
         invalidateOptionsMenu()
     }
-    
+
     private fun exitSelectionMode() {
         isSelectionMode = false
         selectedNotes.clear()
@@ -155,19 +159,19 @@ class ArchiveActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
         supportActionBar?.title = "Archive"
         invalidateOptionsMenu()
     }
-    
+
     private fun showSortDialog() {
         val sortDialog = SortDialogFragment()
         sortDialog.show(supportFragmentManager, "SortDialog")
     }
-    
+
     private fun unarchiveSelectedNotes() {
         selectedNotes.forEach { note ->
             noteViewModel.updateNoteArchiveStatus(note.id, false)
         }
         exitSelectionMode()
     }
-    
+
     private fun deleteSelectedNotes() {
         val count = selectedNotes.size
         AlertDialog.Builder(this)
@@ -210,14 +214,14 @@ class ArchiveActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
             startActivity(intent)
         }
     }
-    
+
     override fun onNoteLongClick(note: Note) {
         if (!isSelectionMode) {
             enterSelectionMode()
             toggleNoteSelection(note)
         }
     }
-    
+
     private fun toggleNoteSelection(note: Note) {
         if (selectedNotes.contains(note)) {
             selectedNotes.remove(note)
@@ -226,16 +230,16 @@ class ArchiveActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
             selectedNotes.add(note)
             notesAdapter.selectNote(note)
         }
-        
+
         supportActionBar?.title = if (selectedNotes.isEmpty()) {
             "Select notes"
         } else {
             "${selectedNotes.size} selected"
         }
-        
+
         invalidateOptionsMenu()
     }
-    
+
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (isSelectionMode) {

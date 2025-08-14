@@ -49,7 +49,7 @@
         android:id="@+id/et_content"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Content"
+        android:hint="Content..."
         android:textSize="14sp"
         android:textColor="#000000"
         android:textColorHint="#999999"

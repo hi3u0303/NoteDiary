@@ -48,6 +48,12 @@ import android.view.inputmethod.InputMethodManager
 import androidx.lifecycle.LiveData
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdView
+import com.google.android.gms.ads.MobileAds
+
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : AppCompatActivity(), OnTagsLoadListener {
 
@@ -62,6 +68,8 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
     private lateinit var recyclerView: RecyclerView
     private lateinit var emptyState: LinearLayout
     private lateinit var fabAddNote: FloatingActionButton
+
+    private var adView: AdView? = null
 
     // Filter buttons
     private lateinit var btnFilterAll: Button
@@ -92,6 +100,8 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        enableImmersiveMode()
+
         setupViews()
         setupDrawer()
         setupToolbarButtons()
@@ -99,6 +109,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
         setupRecyclerView()
         setupSearchView()
         setupFAB()
+        setupBannerAd()
         setupViewSwitchButtons()
         setupFilterButtons()
         setupBackPressedCallback()
@@ -127,7 +138,29 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
             searchEditText = findViewById(R.id.search_edit_text) ?: throw IllegalStateException("search_edit_text not found")
             recyclerView = findViewById(R.id.recycler_view_notes) ?: throw IllegalStateException("recycler_view_notes not found")
             emptyState = findViewById(R.id.empty_state) ?: throw IllegalStateException("empty_state not found")
+        // Apply status bar margin to toolbar so its height/content aren't distorted
+        com.example.notediary.utils.SystemBars.applyStatusBarMargin(toolbar)
+
             fabAddNote = findViewById(R.id.fab_add_note) ?: throw IllegalStateException("fab_add_note not found")
+            adView = findViewById(R.id.adViewBanner)
+
+            // Ensure AdMob banner sits above the navigation bar (bottom system inset)
+            adView?.let { banner ->
+                val baseBottomMargin = (banner.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0
+                ViewCompat.setOnApplyWindowInsetsListener(banner) { v, insets ->
+                    val navBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+                    val lp = v.layoutParams as? android.view.ViewGroup.MarginLayoutParams
+                    if (lp != null) {
+                        val newMargin = baseBottomMargin + navBottom
+                        if (lp.bottomMargin != newMargin) {
+                            lp.bottomMargin = newMargin
+                            v.layoutParams = lp
+                        }
+                    }
+                    insets
+                }
+                ViewCompat.requestApplyInsets(banner)
+            }
 
             // Filter buttons
             btnFilterAll = findViewById(R.id.btn_filter_all) ?: throw IllegalStateException("btn_filter_all not found")
@@ -588,16 +621,93 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
                 android.util.Log.d("MainActivity", "Removed existing filter observer")
             }
         }
-
         currentFilterObserver = null
         currentFilterLiveData = null
         android.util.Log.d("MainActivity", "Cleared filter observer references")
     }
 
+    override fun onPause() {
+        // Pause AdView to save resources
+        adView?.pause()
+        super.onPause()
+    }
+
+    private fun adjustFabForAd() {
+        val ad = adView ?: return
+        val params = fabAddNote.layoutParams as? androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams
+            ?: return
+        val density = resources.displayMetrics.density
+        val adHeightPx = if (ad.height > 0) ad.height else (50 * density).toInt()
+        val adLp = ad.layoutParams as? android.view.ViewGroup.MarginLayoutParams
+        val adBottomMargin = adLp?.bottomMargin ?: 0
+        val spacingPx = (16 * density).toInt()
+
+        // Also include navigation bar inset if available
+        val navBottom = androidx.core.view.ViewCompat.getRootWindowInsets(fabAddNote)
+            ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+
+        val totalBottom = adBottomMargin + adHeightPx + spacingPx
+        val desired = navBottom + totalBottom - adBottomMargin // navBottom is already inside adBottomMargin via listener; keep safe by adding navBottom just in case
+
+        params.bottomMargin = desired
+        fabAddNote.layoutParams = params
+    }
+
+    private fun setupBannerAd() {
+        // Initialize Mobile Ads SDK if not already
+        try { MobileAds.initialize(this) } catch (_: Exception) {}
+        adView?.adListener = object : com.google.android.gms.ads.AdListener() {
+            override fun onAdLoaded() {
+                adjustFabForAd()
+            }
+            override fun onAdFailedToLoad(error: com.google.android.gms.ads.LoadAdError) {
+                resetFabMargin()
+            }
+        }
+        // Also adjust after layout in case height becomes known later
+        adView?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            adjustFabForAd()
+        }
+        // Load banner ad
+        adView?.loadAd(AdRequest.Builder().build())
+    }
+
+    private fun resetFabMargin() {
+        val params = fabAddNote.layoutParams as? androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams
+            ?: return
+        val density = resources.displayMetrics.density
+        params.bottomMargin = (16 * density).toInt()
+        fabAddNote.layoutParams = params
+    }
+
     override fun onDestroy() {
+        // Destroy AdView to avoid memory leaks
+        adView?.destroy()
+        adView = null
+
         super.onDestroy()
         // Clean up filter observer to prevent memory leaks
         clearCurrentFilterObserver()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) enableImmersiveMode()
+    }
+
+    private fun enableImmersiveMode() {
+        val window = window
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            // Edge-to-edge: draw behind system bars but keep them visible
+            window.setDecorFitsSystemWindows(false)
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = (
+                android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+            )
+        }
     }
 
     companion object {
@@ -614,6 +724,8 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
 
     override fun onResume() {
         super.onResume()
+        // Resume AdView
+        adView?.resume()
         // Refresh data when returning to MainActivity while maintaining filter state
         refreshCurrentView()
     }

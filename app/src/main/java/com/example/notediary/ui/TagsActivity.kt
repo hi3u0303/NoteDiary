@@ -145,8 +145,50 @@ class TagsActivity : AppCompatActivity() {
     }
 
     private fun editTag(tag: Tag) {
-        // Implement edit tag functionality
-        Toast.makeText(this, "Edit tag: ${tag.name}", Toast.LENGTH_SHORT).show()
+        // Open dialog to rename tag quickly
+        val input = android.widget.EditText(this).apply {
+            setText(tag.name)
+            setSelection(text.length)
+            hint = "Nhập tên tag"
+        }
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Sửa tên tag")
+            .setView(input)
+            .setNegativeButton("Hủy", null)
+            .setPositiveButton("Lưu", null)
+            .create()
+
+        dialog.setOnShowListener {
+            val btn = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            btn.setOnClickListener {
+                val newName = input.text.toString().trim()
+                when {
+                    newName.isEmpty() -> {
+                        input.error = "Tên không được để trống"
+                    }
+                    newName == tag.name -> {
+                        dialog.dismiss()
+                    }
+                    else -> {
+                        CoroutineScope(Dispatchers.IO).launch {
+                            val existing = tagViewModel.getTagByName(newName)
+                            withContext(Dispatchers.Main) {
+                                if (existing != null && existing.id != tag.id) {
+                                    input.error = "Tag này đã tồn tại"
+                                } else {
+                                    tagViewModel.updateTag(tag.copy(name = newName))
+                                    Toast.makeText(this@TagsActivity, "Đã cập nhật tag", Toast.LENGTH_SHORT).show()
+                                    dialog.dismiss()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        dialog.show()
     }
 
     private fun showDeleteTagDialog(tag: Tag) {

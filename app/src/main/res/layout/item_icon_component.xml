@@ -56,12 +56,13 @@
         android:layout_marginBottom="8dp" />
 
     <!-- Select Icon Button -->
-    <Button
+    <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/btn_select_icon"
         android:layout_width="wrap_content"
-        android:layout_height="36dp"
+        android:layout_height="24dp"
         android:text="Select"
         android:textSize="12sp"
+        android:background="@drawable/button_add_item"
         android:shadowRadius="20"
         android:layout_gravity="center"
         android:paddingHorizontal="16dp" />

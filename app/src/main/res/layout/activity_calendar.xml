@@ -12,7 +12,6 @@
         android:id="@+id/header_layout"
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:background="#2196F3"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingStart="16dp"
@@ -25,8 +24,8 @@
             android:layout_height="24dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_arrow_back"
-            android:tint="@color/white"
-            android:contentDescription="Back" />
+            android:contentDescription="Back"
+            app:tint="@color/white" />
 
         <!-- Title -->
         <TextView
@@ -47,8 +46,8 @@
             android:layout_height="24dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_more_vert"
-            android:tint="@color/white"
-            android:contentDescription="Menu" />
+            android:contentDescription="Menu"
+            app:tint="@color/white" />
 
     </LinearLayout>
 
@@ -64,8 +63,7 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:padding="16dp"
-            android:gravity="center_vertical"
-            android:background="#2196F3">
+            android:gravity="center_vertical">
 
             <ImageButton
                 android:id="@+id/buttonPrevMonth"
@@ -73,8 +71,8 @@
                 android:layout_height="32dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/ic_chevron_left"
-                android:tint="@color/white"
-                android:contentDescription="Previous month" />
+                android:contentDescription="Previous month"
+                app:tint="@color/white" />
 
             <TextView
                 android:id="@+id/monthYearText"
@@ -100,8 +98,8 @@
                 android:layout_height="32dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/ic_chevron_right"
-                android:tint="@color/white"
-                android:contentDescription="Next month" />
+                android:contentDescription="Next month"
+                app:tint="@color/white" />
 
         </LinearLayout>
 

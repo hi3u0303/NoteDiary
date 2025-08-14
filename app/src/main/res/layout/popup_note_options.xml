@@ -28,20 +28,20 @@
             android:padding="8dp">
 
             <ImageView
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:src="@drawable/ic_pin"
                 android:background="@drawable/circle_green_background"
-                android:padding="12dp"
+                android:padding="10dp"
                 app:tint="@android:color/white" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
                 android:text="Pin"
-                android:textSize="10sp"
                 android:textColor="#333333"
-                android:layout_marginTop="4dp" />
+                android:textSize="9sp" />
 
         </LinearLayout>
 
@@ -57,18 +57,18 @@
             android:padding="8dp">
 
             <ImageView
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:src="@drawable/ic_alarm"
                 android:background="@drawable/circle_green_background"
-                android:padding="12dp"
+                android:padding="10dp"
                 app:tint="@android:color/white" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Reminders"
-                android:textSize="10sp"
+                android:textSize="9sp"
                 android:textColor="#333333"
                 android:layout_marginTop="4dp" />
 
@@ -86,18 +86,18 @@
             android:padding="8dp">
 
             <ImageView
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:src="@drawable/ic_lock"
                 android:background="@drawable/circle_green_background"
-                android:padding="12dp"
+                android:padding="10dp"
                 app:tint="@android:color/white" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Lock"
-                android:textSize="10sp"
+                android:textSize="9sp"
                 android:textColor="#333333"
                 android:layout_marginTop="4dp" />
 
@@ -120,7 +120,7 @@
         <ImageView
             android:layout_width="24dp"
             android:layout_height="24dp"
-            android:src="@drawable/ic_label"
+            android:src="@drawable/ic_tag"
             android:layout_marginEnd="16dp"
             app:tint="#666666" />
 
@@ -258,32 +258,6 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Add to archive"
-            android:textSize="16sp"
-            android:textColor="#333333" />
-
-    </LinearLayout>
-
-    <!-- Search -->
-    <LinearLayout
-        android:id="@+id/option_search"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:background="?attr/selectableItemBackground"
-        android:paddingHorizontal="16dp">
-
-        <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:src="@drawable/ic_search"
-            android:layout_marginEnd="16dp"
-            app:tint="#666666" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Search"
             android:textSize="16sp"
             android:textColor="#333333" />
 

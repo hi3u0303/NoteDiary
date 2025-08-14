@@ -56,6 +56,7 @@ dependencies {
     // Room Database
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
+    implementation(libs.google.material)
     ksp("androidx.room:room-compiler:2.6.1")
 
     // RecyclerView
@@ -79,6 +80,9 @@ dependencies {
     // Gson for JSON serialization
     implementation("com.google.code.gson:gson:2.10.1")
 
+
+    // Google Mobile Ads (AdMob)
+    implementation("com.google.android.gms:play-services-ads:22.6.0")
     testImplementation(libs.junit)
     testImplementation("org.mockito:mockito-core:5.7.0")
     testImplementation("org.mockito:mockito-inline:5.2.0")

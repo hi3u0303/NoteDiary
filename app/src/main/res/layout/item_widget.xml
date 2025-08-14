@@ -65,14 +65,14 @@
         </LinearLayout>
 
         <!-- Add Button -->
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btn_add_widget"
             android:layout_width="wrap_content"
             android:layout_height="36dp"
             android:layout_marginStart="8dp"
             android:background="@color/green"
             android:text="Add to Home"
-            android:textColor="@android:color/white"
+            android:textColor="@color/black"
             android:textSize="12sp"
             android:textStyle="bold"
             android:paddingHorizontal="16dp"

@@ -88,6 +88,7 @@
             android:minHeight="0dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
+            android:textSize="10dp"
             app:cornerRadius="20dp"
             app:strokeColor="#E0E0E0"
             app:strokeWidth="1dp"
@@ -100,13 +101,12 @@
             android:text="Create Tag"
             android:backgroundTint="#4CAF50"
             android:textColor="#FFFFFF"
-            android:minWidth="0dp"
-            android:minHeight="0dp"
+            android:textSize="10dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             app:cornerRadius="20dp"
             app:icon="@drawable/ic_check"
-            app:iconSize="16dp"
+            app:iconSize="20dp"
             app:iconTint="#FFFFFF"
             style="@style/Widget.Material3.Button.Icon" />
 

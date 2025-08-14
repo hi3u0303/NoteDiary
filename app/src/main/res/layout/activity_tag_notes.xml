@@ -4,14 +4,13 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/background_primary">
+    android:background="@drawable/main_background">
 
     <!-- Toolbar -->
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/toolbar_background"
         android:elevation="4dp"
         app:titleTextColor="@android:color/white">
 
@@ -27,8 +26,8 @@
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/ic_arrow_back"
-                android:tint="@android:color/white"
-                android:contentDescription="Back" />
+                android:contentDescription="Back"
+                app:tint="@android:color/white" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -64,8 +63,8 @@
                 android:layout_marginEnd="8dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/ic_view_grid"
-                android:tint="@android:color/white"
-                android:contentDescription="Toggle view" />
+                android:contentDescription="Toggle view"
+                app:tint="@android:color/white" />
 
             <ImageButton
                 android:id="@+id/btn_menu"
@@ -74,8 +73,8 @@
                 android:layout_marginEnd="8dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/ic_more_vert"
-                android:tint="@android:color/white"
-                android:contentDescription="Menu" />
+                android:contentDescription="Menu"
+                app:tint="@android:color/white" />
 
         </LinearLayout>
 
@@ -116,8 +115,8 @@
             android:layout_marginStart="8dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_close"
-            android:tint="@color/text_secondary"
-            android:contentDescription="Clear search" />
+            android:contentDescription="Clear search"
+            app:tint="@color/text_secondary" />
 
     </LinearLayout>
 

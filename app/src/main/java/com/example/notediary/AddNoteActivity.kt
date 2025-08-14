@@ -41,6 +41,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.flexbox.FlexboxLayout
 import com.example.notediary.adapter.NoteComponentAdapter
@@ -139,15 +142,41 @@ class AddNoteActivity : AppCompatActivity() {
     private lateinit var noteViewModel: NoteViewModel
     private lateinit var categoryViewModel: CategoryViewModel
     private lateinit var tagViewModel: TagViewModel
-    
 
+
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) enableImmersiveMode()
+    }
+
+    private fun enableImmersiveMode() {
+        val window = window
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            // Edge-to-edge: draw behind system bars but keep them visible
+            window.setDecorFitsSystemWindows(false)
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = (
+                android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+            )
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_add_note)
 
+        enableImmersiveMode()
+
         // Initialize alarm scheduler
         alarmScheduler = AlarmScheduler(this)
+
+        // Apply status bar margin to the custom toolbar so it sits below status bar without stretching
+        val customToolbar = findViewById<View>(R.id.custom_toolbar)
+        com.example.notediary.utils.SystemBars.applyStatusBarMargin(customToolbar)
 
         setupViews()
         setupClickListeners()
@@ -170,6 +199,15 @@ class AddNoteActivity : AppCompatActivity() {
             btnRemoveCategory = findViewById(R.id.btn_remove_category) ?: throw IllegalStateException("btn_remove_category not found")
             btnBookmark = findViewById(R.id.btn_bookmark) ?: throw IllegalStateException("btn_bookmark not found")
             etTitle = findViewById(R.id.et_title) ?: throw IllegalStateException("et_title not found")
+        // Also apply insets to main content if needed so first content block isn't hidden on some devices
+        val mainAddNote = findViewById<View>(R.id.main_add_note)
+        ViewCompat.setOnApplyWindowInsetsListener(mainAddNote) { v, insets ->
+            val top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            // Keep only top padding addition once; content already has 16dp padding
+            v.setPadding(v.paddingLeft, v.paddingTop + 0, v.paddingRight, v.paddingBottom)
+            insets
+        }
+
 
             fabActions = findViewById(R.id.fab_actions) ?: throw IllegalStateException("fab_actions not found")
             rvComponents = findViewById(R.id.rv_components) ?: throw IllegalStateException("rv_components not found")
@@ -342,6 +380,10 @@ class AddNoteActivity : AppCompatActivity() {
 
     private fun handleDrawingAction(drawingComponent: NoteComponent.DrawingComponent) {
         val intent = Intent(this, DrawActivity::class.java)
+        // If there is an existing drawing path, pass it so DrawActivity can load and edit
+        drawingComponent.drawingPath?.let { path ->
+            intent.putExtra("existing_drawing_path", path)
+        }
         currentDrawingComponent = drawingComponent
         startActivityForResult(intent, REQUEST_DRAW_ACTIVITY)
     }
@@ -360,7 +402,7 @@ class AddNoteActivity : AppCompatActivity() {
         // Update the note's theme
         currentThemeId = themeId
 
-        // Apply theme to the activity background
+        // Apply theme to the main_add_note container background
         applyThemeToActivity(themeId)
 
         // Update component adapter to refresh all views
@@ -371,9 +413,16 @@ class AddNoteActivity : AppCompatActivity() {
 
     private fun applyThemeToActivity(themeId: Int) {
         try {
+            // Prefer applying theme only to the main_add_note container
+            val mainAddNote = findViewById<View>(R.id.main_add_note)
+            if (mainAddNote != null) {
+                applyThemeToView(mainAddNote, themeId)
+                return
+            }
+
+            // Fallbacks: root layout or content view
             val rootLayout = findViewById<View>(R.id.root_layout)
             if (rootLayout == null) {
-                // If root_layout not found, try to get the content view
                 val contentView = findViewById<View>(android.R.id.content)
                 applyThemeToView(contentView, themeId)
                 return
@@ -680,7 +729,9 @@ class AddNoteActivity : AppCompatActivity() {
         // Insert widget option
         popupView.findViewById<LinearLayout>(R.id.option_insert_widget).setOnClickListener {
             popupWindow.dismiss()
-            Toast.makeText(this, "Insert widget feature coming soon!", Toast.LENGTH_SHORT).show()
+            // Open WidgetsActivity to let user add NoteDiary widgets to the home screen
+            val intent = Intent(this, com.example.notediary.ui.WidgetsActivity::class.java)
+            startActivity(intent)
         }
 
         // View note details option
@@ -705,12 +756,6 @@ class AddNoteActivity : AppCompatActivity() {
         popupView.findViewById<LinearLayout>(R.id.option_add_archive).setOnClickListener {
             popupWindow.dismiss()
             addToArchive()
-        }
-
-        // Search option
-        popupView.findViewById<LinearLayout>(R.id.option_search).setOnClickListener {
-            popupWindow.dismiss()
-            Toast.makeText(this, "Search feature coming soon!", Toast.LENGTH_SHORT).show()
         }
 
         // Remove option
@@ -871,12 +916,21 @@ class AddNoteActivity : AppCompatActivity() {
     private fun showNoteDetailsDialog() {
         val note = editingNote
         if (note != null) {
+            val tagNames = if (selectedTags.isNotEmpty()) {
+                selectedTags.map { it.name }.sorted().joinToString(", ")
+            } else {
+                "None"
+            }
+
             val details = buildString {
+                appendLine("ID: ${note.id}")
                 appendLine("Created: ${DateFormat.format("dd/MM/yyyy HH:mm", note.createdAt)}")
                 appendLine("Modified: ${DateFormat.format("dd/MM/yyyy HH:mm", note.updatedAt)}")
                 appendLine("Category: ${note.category}")
+                appendLine("Title length: ${note.title.length}")
                 appendLine("Characters: ${note.content.length}")
                 appendLine("Words: ${note.content.split("\\s+".toRegex()).size}")
+                appendLine("Tags: $tagNames")
             }
 
             AlertDialog.Builder(this)

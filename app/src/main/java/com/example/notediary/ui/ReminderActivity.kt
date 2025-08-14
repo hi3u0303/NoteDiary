@@ -2,8 +2,7 @@ package com.example.notediary.ui
 
 import android.content.Intent
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuItem
+
 import android.view.View
 import android.widget.ImageButton
 import android.widget.LinearLayout
@@ -26,7 +25,6 @@ import java.util.*
 
 class ReminderActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
 
-    private lateinit var toolbar: androidx.appcompat.widget.Toolbar
     private lateinit var rvCalendar: RecyclerView
     private lateinit var recyclerViewNotes: RecyclerView
     private lateinit var emptyStateLayout: LinearLayout
@@ -37,6 +35,7 @@ class ReminderActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
     private lateinit var noteViewModel: NoteViewModel
     private lateinit var notesAdapter: NotesAdapter
     private lateinit var calendarAdapter: CalendarAdapter
+    private lateinit var btnBack: ImageButton
 
     private var selectedDate: Long = System.currentTimeMillis()
     private val calendar = Calendar.getInstance()
@@ -48,43 +47,48 @@ class ReminderActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_reminder)
-        
+        // Edge-to-edge with light status bar (dark icons)
+        com.example.notediary.utils.SystemBars.enableEdgeToEdge(this, lightStatusBar = true)
+
+
         initViews()
         setupViewModel()
-        setupToolbar()
         setupCalendar()
         setupRecyclerView()
         setupFab()
         setupMonthNavigation()
+        setupHeader()
         observeNotes()
         setupEmptyState()
         updateMonthYear()
         updateCalendar()
     }
-    
+
     private fun initViews() {
-        toolbar = findViewById(R.id.toolbar)
         rvCalendar = findViewById(R.id.rv_calendar)
         recyclerViewNotes = findViewById(R.id.recyclerViewNotes)
         emptyStateLayout = findViewById(R.id.emptyStateLayout)
         monthYearText = findViewById(R.id.monthYearText)
         buttonPrevMonth = findViewById(R.id.buttonPrevMonth)
+        // Apply insets to both header bars so they sit below the status bar
+        com.example.notediary.utils.SystemBars.applyStatusBarInsets(findViewById(R.id.header_layoutt))
+
         buttonNextMonth = findViewById(R.id.buttonNextMonth)
         fabAddNote = findViewById(R.id.fabAddNote)
+        btnBack = findViewById(R.id.btn_back)
     }
 
     private fun setupViewModel() {
         noteViewModel = ViewModelProvider(this)[NoteViewModel::class.java]
     }
-    
-    private fun setupToolbar() {
-        setSupportActionBar(toolbar)
-        supportActionBar?.apply {
-            setDisplayHomeAsUpEnabled(true)
-            setDisplayShowHomeEnabled(true)
-            title = "Reminder"
+
+    private fun setupHeader() {
+        btnBack.setOnClickListener {
+            finish()
         }
     }
+
+
 
     private fun setupCalendar() {
         // Setup calendar adapter
@@ -126,7 +130,7 @@ class ReminderActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
             layoutManager = LinearLayoutManager(this@ReminderActivity)
         }
     }
-    
+
     private fun observeNotes() {
         // Observe all notes for calendar display
         noteViewModel.allNotes.observe(this) { notes ->
@@ -145,7 +149,7 @@ class ReminderActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
         // Observe notes for selected date
         observeNotesForSelectedDate()
     }
-    
+
     private fun observeNotesForSelectedDate() {
         noteViewModel.getNotesByReminderDate(selectedDate).observe(this) { notes ->
             notesAdapter.submitList(notes)
@@ -153,7 +157,7 @@ class ReminderActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
             // Empty state is only shown when no reminders exist globally
         }
     }
-    
+
     private fun setupFab() {
         fabAddNote.setOnClickListener {
             val intent = Intent(this, AddNoteActivity::class.java)
@@ -199,7 +203,7 @@ class ReminderActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
         emptyStateLayout.visibility = if (noReminders) View.VISIBLE else View.GONE
         recyclerViewNotes.visibility = if (noReminders) View.GONE else View.VISIBLE
     }
-    
+
     private fun updateMonthYear() {
         val month = CalendarHelper.getMonthName(currentMonth)
         monthYearText.text = "$month $currentYear"
@@ -217,26 +221,9 @@ class ReminderActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
             calendarAdapter.selectDay(position)
         }
     }
-    
-    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
-        menuInflater.inflate(R.menu.menu_reminder, menu)
-        return true
-    }
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        return when (item.itemId) {
-            android.R.id.home -> {
-                finish()
-                true
-            }
-            R.id.action_today -> {
-                goToToday()
-                true
-            }
-            else -> super.onOptionsItemSelected(item)
-        }
-    }
-    
+
+
     private fun goToToday() {
         selectedDate = System.currentTimeMillis()
         calendar.timeInMillis = selectedDate

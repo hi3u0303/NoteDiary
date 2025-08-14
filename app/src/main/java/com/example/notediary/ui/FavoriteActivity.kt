@@ -36,14 +36,18 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
     private lateinit var notesAdapter: NoteAdapter
 
     private var isGridLayout = false
-    
+
     companion object {
         private const val ADD_NOTE_REQUEST_CODE = 1001
     }
-    
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_favorite)
+        // Edge-to-edge with light status bar (dark icons)
+        com.example.notediary.utils.SystemBars.enableEdgeToEdge(this, lightStatusBar = true)
+        com.example.notediary.utils.SystemBars.applyStatusBarMargin(toolbar)
+
 
         initViews()
         setupViewModel()
@@ -64,7 +68,7 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
         noteViewModel = ViewModelProvider(this)[NoteViewModel::class.java]
         tagViewModel = ViewModelProvider(this)[TagViewModel::class.java]
     }
-    
+
     private fun setupToolbar() {
         setSupportActionBar(toolbar)
         supportActionBar?.apply {
@@ -73,7 +77,7 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
             title = "Favorites"
         }
     }
-    
+
     private fun setupRecyclerView() {
         notesAdapter = NoteAdapter(
             onNoteClick = { note -> onNoteClick(note) },
@@ -83,21 +87,21 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
             onTagsLoadListener = this,
             coroutineScope = lifecycleScope
         )
-        
+
         recyclerViewNotes.apply {
             adapter = notesAdapter
             layoutManager = LinearLayoutManager(this@FavoriteActivity)
         }
     }
-    
 
-    
+
+
     private fun observeNotes() {
         noteViewModel.allNotes.observe(this) { notes ->
             applyCurrentFilter()
         }
     }
-    
+
     private fun applyCurrentFilter() {
         noteViewModel.allNotes.value?.let { allNotes ->
             // Only show favorite notes
@@ -115,23 +119,23 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
         val title = if (count == 0) "Favorite" else "Favorite"
         supportActionBar?.title = title
     }
-    
+
     private fun setupEmptyState() {
         // Empty state is now handled in layout_empty_state_favorite.xml
         // No need to set default values here as they are defined in the layout
     }
-    
+
     private fun updateEmptyState(isEmpty: Boolean) {
         emptyStateLayout.visibility = if (isEmpty) View.VISIBLE else View.GONE
         recyclerViewNotes.visibility = if (isEmpty) View.GONE else View.VISIBLE
     }
-    
+
     private fun onNoteClick(note: Note) {
         val intent = Intent(this, AddNoteActivity::class.java)
         intent.putExtra(AddNoteActivity.EXTRA_NOTE_ID, note.id)
         startActivityForResult(intent, ADD_NOTE_REQUEST_CODE)
     }
-    
+
     private fun onFavoriteClick(note: Note) {
         noteViewModel.toggleFavorite(note)
         val message = if (note.isFavorite) {
@@ -144,14 +148,14 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
         // Refresh the list immediately to update the view
         applyCurrentFilter()
     }
-    
+
     private fun onNoteLongClick(note: Note) {
         // Handle long click - could show context menu
         Toast.makeText(this, "Long clicked: ${note.title}", Toast.LENGTH_SHORT).show()
     }
-    
 
-    
+
+
     // Implementation of OnTagsLoadListener
     override suspend fun getTagsForNote(noteId: Long): List<Tag> {
         return try {
@@ -160,7 +164,7 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
             emptyList<Tag>()
         }
     }
-    
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == ADD_NOTE_REQUEST_CODE && resultCode == RESULT_OK) {

@@ -19,6 +19,9 @@
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             android:background="@android:color/transparent"
+            android:paddingTop="0dp"
+            android:clipToPadding="false"
+            android:fitsSystemWindows="false"
             app:popupTheme="@style/ThemeOverlay.AppCompat.Light"
             app:title="Archive"
             app:titleTextColor="@android:color/white" />
@@ -33,8 +36,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="@drawable/border_background">
+            android:orientation="vertical">
 
             <!-- RecyclerView for notes -->
             <androidx.recyclerview.widget.RecyclerView

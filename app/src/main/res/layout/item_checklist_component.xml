@@ -18,10 +18,10 @@
         android:layout_marginBottom="8dp">
 
         <ImageView
-            android:layout_width="20dp"
-            android:layout_height="20dp"
-            android:src="@drawable/ic_checklist"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
+            android:src="@drawable/ic_checklist"
             app:tint="#666666" />
 
         <TextView
@@ -55,14 +55,15 @@
     <!-- Add Item Button -->
     <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/btn_add_item"
-        style="@style/Button.Outline"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="+ Add Item"
-        android:textSize="12sp"
-        android:minHeight="36dp"
+        android:layout_marginTop="8dp"
+        android:minHeight="26dp"
         android:paddingHorizontal="16dp"
         android:paddingVertical="8dp"
-        android:layout_marginTop="8dp" />
+        android:text="+ Add Item"
+        android:textColor="@color/black"
+        android:background="@drawable/button_add_item"
+        android:textSize="12sp" />
 
 </LinearLayout>

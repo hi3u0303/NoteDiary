@@ -45,144 +45,144 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-    <!-- Create new tag section -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:layout_marginBottom="16dp"
-        android:background="@drawable/edit_text_background"
-        android:padding="4dp">
+            <!-- Create new tag section -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/edit_text_background"
+                android:padding="4dp">
 
-        <EditText
-            android:id="@+id/et_tag_search"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_weight="1"
-            android:hint="Nhập tên tag mới"
-            android:textSize="14sp"
-            android:background="@android:color/transparent"
-            android:padding="8dp"
-            android:maxLines="1" />
+                <EditText
+                    android:id="@+id/et_tag_search"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_weight="1"
+                    android:hint="Nhập tên tag mới"
+                    android:textSize="14sp"
+                    android:background="@android:color/transparent"
+                    android:padding="8dp"
+                    android:maxLines="1" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_add_new_tag"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:text="Tạo"
-            android:textSize="12sp"
-            android:backgroundTint="#4CAF50"
-            android:textColor="#FFFFFF"
-            android:minWidth="0dp"
-            android:minHeight="0dp"
-            android:enabled="false"
-            app:cornerRadius="20dp"
-            style="@style/Widget.Material3.Button" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_add_new_tag"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:text="Tạo"
+                    android:textSize="12sp"
+                    android:backgroundTint="#4CAF50"
+                    android:textColor="#FFFFFF"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:enabled="false"
+                    app:cornerRadius="20dp"
+                    style="@style/Widget.Material3.Button" />
 
-    </LinearLayout>
+            </LinearLayout>
 
-    <!-- Error message -->
-    <TextView
-        android:id="@+id/tv_tag_error"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textSize="12sp"
-        android:textColor="#F44336"
-        android:layout_marginBottom="8dp"
-        android:visibility="gone" />
+            <!-- Error message -->
+            <TextView
+                android:id="@+id/tv_tag_error"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="12sp"
+                android:textColor="#F44336"
+                android:layout_marginBottom="8dp"
+                android:visibility="gone" />
 
-    <!-- Tag preview -->
-    <LinearLayout
-        android:id="@+id/ll_tag_preview"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:background="@drawable/hashtag_background"
-        android:paddingHorizontal="10dp"
-        android:paddingVertical="6dp"
-        android:layout_marginBottom="16dp"
-        android:visibility="gone">
+            <!-- Tag preview -->
+            <LinearLayout
+                android:id="@+id/ll_tag_preview"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/hashtag_background"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="6dp"
+                android:layout_marginBottom="16dp"
+                android:visibility="gone">
 
-        <TextView
-            android:id="@+id/tv_tag_preview"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="#preview"
-            android:textSize="12sp"
-            android:textColor="#4A90E2"
-            android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/tv_tag_preview"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="#preview"
+                    android:textSize="12sp"
+                    android:textColor="#4A90E2"
+                    android:textStyle="bold" />
 
-    </LinearLayout>
+            </LinearLayout>
 
-    <!-- Available tags -->
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Tags có sẵn:"
-        android:textSize="14sp"
-        android:textStyle="bold"
-        android:textColor="#333333"
-        android:layout_marginBottom="8dp" />
+            <!-- Available tags -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Tags có sẵn:"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="#333333"
+                android:layout_marginBottom="8dp" />
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rv_available_tags"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:maxHeight="150dp"
-        android:layout_marginBottom="16dp" />
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_available_tags"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxHeight="150dp"
+                android:layout_marginBottom="16dp"/>
 
-    <!-- Selected tags -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:layout_marginBottom="8dp">
+            <!-- Selected tags -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="8dp">
 
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Tags đã chọn:"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:textColor="#333333" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Tags đã chọn:"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="#333333" />
 
-        <TextView
-            android:id="@+id/tv_selected_count"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="0"
-            android:textSize="12sp"
-            android:textColor="#FFFFFF"
-            android:textStyle="bold"
-            android:background="@drawable/circle_background_green"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="2dp"
-            android:minWidth="20dp"
-            android:gravity="center" />
+                <TextView
+                    android:id="@+id/tv_selected_count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textSize="12sp"
+                    android:textColor="#FFFFFF"
+                    android:textStyle="bold"
+                    android:background="@drawable/circle_background_green"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="2dp"
+                    android:minWidth="20dp"
+                    android:gravity="center" />
 
-    </LinearLayout>
+            </LinearLayout>
 
-    <!-- Limit hint -->
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Tối đa 3 tags cho mỗi note"
-        android:textSize="11sp"
-        android:textColor="#666666"
-        android:textStyle="italic"
-        android:layout_marginBottom="8dp"
-        android:gravity="center" />
+            <!-- Limit hint -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Tối đa 3 tags cho mỗi note"
+                android:textSize="11sp"
+                android:textColor="#666666"
+                android:textStyle="italic"
+                android:layout_marginBottom="8dp"
+                android:gravity="center" />
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/selected_tags_recycler_view"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:maxHeight="100dp"
-        android:layout_marginBottom="20dp" />
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/selected_tags_recycler_view"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxHeight="100dp"
+                android:layout_marginBottom="20dp"/>
 
         </LinearLayout>
     </ScrollView>
@@ -196,10 +196,10 @@
         android:padding="16dp"
         android:layout_marginTop="8dp">
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btn_cancel"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="40dp"
             android:layout_weight="1"
             android:text="Hủy"
             android:textColor="#666666"
@@ -211,10 +211,10 @@
             android:focusable="true"
             android:elevation="2dp" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btn_confirm"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="40dp"
             android:layout_weight="1"
             android:text="Xong"
             android:textColor="#FFFFFF"
