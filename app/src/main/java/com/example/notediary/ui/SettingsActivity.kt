@@ -13,6 +13,12 @@ import com.example.notediary.R
 
 class SettingsActivity : AppCompatActivity() {
 
+    companion object {
+        private const val REQUEST_PIN_SETUP = 1001
+        private const val REQUEST_PIN_CHANGE = 1002
+        private const val REQUEST_PIN_DISABLE = 1003
+    }
+
     private lateinit var toolbar: Toolbar
     private lateinit var languageItem: LinearLayout
     private lateinit var notificationItem: LinearLayout
@@ -33,7 +39,10 @@ class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
-        
+
+        // Enable edge-to-edge with dark icons disabled (light icons like MainActivity)
+        com.example.notediary.utils.SystemBars.enableEdgeToEdge(this, lightStatusBar = false)
+
         initViews()
         setupToolbar()
         setupPreferences()
@@ -43,6 +52,10 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun initViews() {
         toolbar = findViewById(R.id.toolbar)
+
+        // Apply status bar margin to toolbar so it sits below status bar
+        com.example.notediary.utils.SystemBars.applyStatusBarMargin(toolbar)
+
         languageItem = findViewById(R.id.language_item)
         notificationItem = findViewById(R.id.notification_item)
         lockItem = findViewById(R.id.lock_item)
@@ -52,7 +65,7 @@ class SettingsActivity : AppCompatActivity() {
         privacyPolicyItem = findViewById(R.id.privacy_policy_item)
         shareAppItem = findViewById(R.id.share_app_item)
         versionItem = findViewById(R.id.version_item)
-        
+
         languageText = findViewById(R.id.language_text)
         notificationSwitch = findViewById(R.id.notification_switch)
         versionText = findViewById(R.id.version_text)
@@ -153,12 +166,101 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun openLockSettings() {
-        // TODO: Implement lock settings (PIN, Pattern, Fingerprint)
+        val pinManager = com.example.notediary.utils.PinManager.getInstance(this)
+
+        if (pinManager.isPinEnabled()) {
+            // PIN is already enabled, show options to change or disable
+            showPinOptionsDialog(pinManager)
+        } else {
+            // PIN is not enabled, show option to enable
+            showEnablePinDialog(pinManager)
+        }
+    }
+
+    private fun showEnablePinDialog(pinManager: com.example.notediary.utils.PinManager) {
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Lock Settings")
-            .setMessage("Lock settings feature will be available in the next update.")
-            .setPositiveButton("OK", null)
+            .setTitle(getString(R.string.pin_settings))
+            .setMessage("Enable PIN lock to secure your notes?")
+            .setPositiveButton(getString(R.string.pin_enable)) { _, _ ->
+                startPinSetup()
+            }
+            .setNegativeButton(getString(R.string.pin_cancel), null)
             .show()
+    }
+
+    private fun showPinOptionsDialog(pinManager: com.example.notediary.utils.PinManager) {
+        val options = arrayOf(
+            getString(R.string.pin_change),
+            getString(R.string.pin_disable)
+        )
+
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(getString(R.string.pin_settings))
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> startPinChange()
+                    1 -> showDisablePinDialog(pinManager)
+                }
+            }
+            .setNegativeButton(getString(R.string.pin_cancel), null)
+            .show()
+    }
+
+    private fun showDisablePinDialog(pinManager: com.example.notediary.utils.PinManager) {
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(getString(R.string.pin_disable))
+            .setMessage("Are you sure you want to disable PIN lock?")
+            .setPositiveButton(getString(R.string.pin_ok)) { _, _ ->
+                startPinDisable()
+            }
+            .setNegativeButton(getString(R.string.pin_cancel), null)
+            .show()
+    }
+
+    private fun startPinSetup() {
+        val intent = android.content.Intent(this, com.example.notediary.PinLockActivity::class.java)
+        intent.putExtra(com.example.notediary.PinLockActivity.EXTRA_PIN_MODE,
+                       com.example.notediary.PinLockActivity.MODE_SETUP)
+        startActivityForResult(intent, REQUEST_PIN_SETUP)
+    }
+
+    private fun startPinChange() {
+        val intent = android.content.Intent(this, com.example.notediary.PinLockActivity::class.java)
+        intent.putExtra(com.example.notediary.PinLockActivity.EXTRA_PIN_MODE,
+                       com.example.notediary.PinLockActivity.MODE_CHANGE)
+        startActivityForResult(intent, REQUEST_PIN_CHANGE)
+    }
+
+    private fun startPinDisable() {
+        val intent = android.content.Intent(this, com.example.notediary.PinLockActivity::class.java)
+        intent.putExtra(com.example.notediary.PinLockActivity.EXTRA_PIN_MODE,
+                       com.example.notediary.PinLockActivity.MODE_VERIFY)
+        startActivityForResult(intent, REQUEST_PIN_DISABLE)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+
+        if (resultCode == RESULT_OK) {
+            val pinManager = com.example.notediary.utils.PinManager.getInstance(this)
+
+            when (requestCode) {
+                REQUEST_PIN_SETUP -> {
+                    android.widget.Toast.makeText(this, getString(R.string.pin_setup_success),
+                                                 android.widget.Toast.LENGTH_SHORT).show()
+                }
+                REQUEST_PIN_CHANGE -> {
+                    android.widget.Toast.makeText(this, getString(R.string.pin_changed_success),
+                                                 android.widget.Toast.LENGTH_SHORT).show()
+                }
+                REQUEST_PIN_DISABLE -> {
+                    // Disable PIN after successful verification
+                    pinManager.setPinEnabled(false)
+                    android.widget.Toast.makeText(this, getString(R.string.pin_lock_disabled),
+                                                 android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
     }
 
     private fun openPlayStore() {

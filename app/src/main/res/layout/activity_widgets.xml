@@ -37,10 +37,9 @@
 
         <ImageButton
             android:id="@+id/btn_menu"
+            style="@style/btn_popup_menu"
             android:layout_width="24dp"
             android:layout_height="24dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_more_vert"
             app:tint="@android:color/white"
             android:contentDescription="Menu" />
 

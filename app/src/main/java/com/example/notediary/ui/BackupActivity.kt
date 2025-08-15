@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import android.widget.ImageButton
 import android.widget.LinearLayout
@@ -60,6 +61,9 @@ class BackupActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_backup)
 
+        // Enable edge-to-edge with dark icons disabled (light icons like MainActivity)
+        com.example.notediary.utils.SystemBars.enableEdgeToEdge(this, lightStatusBar = false)
+
         initViews()
         setupBackupManager()
         setupRecyclerView()
@@ -75,6 +79,10 @@ class BackupActivity : AppCompatActivity() {
         rvBackups = findViewById(R.id.rv_backups)
         emptyStateLayout = findViewById(R.id.empty_state_layout)
         tvBackupInfo = findViewById(R.id.tv_backup_info)
+
+        // Apply status bar margin to the custom toolbar so it sits below status bar
+        val customToolbar = findViewById<View>(R.id.custom_toolbar)
+        com.example.notediary.utils.SystemBars.applyStatusBarMargin(customToolbar)
     }
 
     private fun setupBackupManager() {

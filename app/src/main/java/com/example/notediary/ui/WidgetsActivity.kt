@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import android.widget.Button
 import android.widget.ImageButton
@@ -17,6 +18,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.notediary.R
 import com.example.notediary.adapter.WidgetAdapter
 import com.example.notediary.data.WidgetInfo
+import com.example.notediary.data.ThemeManager
 
 class WidgetsActivity : AppCompatActivity() {
 
@@ -27,6 +29,7 @@ class WidgetsActivity : AppCompatActivity() {
     private lateinit var widgetAdapter: WidgetAdapter
 
     private val widgetList = mutableListOf<WidgetInfo>()
+    private var currentThemeId: Int = 0
 
     private val widgetPickerLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -42,10 +45,19 @@ class WidgetsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_widgets)
 
+        // Enable edge-to-edge with dark icons disabled (light icons like MainActivity)
+        com.example.notediary.utils.SystemBars.enableEdgeToEdge(this, lightStatusBar = false)
+
+        // Get current theme from intent or use default
+        currentThemeId = intent.getIntExtra("theme_id", 0)
+
         initViews()
         setupRecyclerView()
         setupClickListeners()
         loadAvailableWidgets()
+
+        // Apply theme to activity
+        applyThemeToActivity()
     }
 
     private fun initViews() {
@@ -53,15 +65,20 @@ class WidgetsActivity : AppCompatActivity() {
         btnAddWidget = findViewById(R.id.btn_add_widget)
         rvWidgets = findViewById(R.id.rv_widgets)
         emptyStateLayout = findViewById(R.id.empty_state_layout)
+
+        // Apply status bar margin to the custom toolbar so it sits below status bar
+        val customToolbar = findViewById<android.view.View>(R.id.custom_toolbar)
+        com.example.notediary.utils.SystemBars.applyStatusBarMargin(customToolbar)
     }
 
     private fun setupRecyclerView() {
         widgetAdapter = WidgetAdapter(
             widgets = widgetList,
             onWidgetClick = { widget -> onWidgetClick(widget) },
-            onAddToHomeScreen = { widget -> addWidgetToHomeScreen(widget) }
+            onAddToHomeScreen = { widget -> addWidgetToHomeScreen(widget) },
+            currentThemeId = currentThemeId
         )
-        
+
         rvWidgets.apply {
             adapter = widgetAdapter
             layoutManager = LinearLayoutManager(this@WidgetsActivity)
@@ -205,6 +222,45 @@ class WidgetsActivity : AppCompatActivity() {
         } else {
             rvWidgets.visibility = android.view.View.VISIBLE
             emptyStateLayout.visibility = android.view.View.GONE
+        }
+    }
+
+    /**
+     * Apply theme to the activity background
+     */
+    private fun applyThemeToActivity() {
+        try {
+            val rootLayout = findViewById<View>(android.R.id.content)
+
+            if (currentThemeId == 0) {
+                // Default theme - white background
+                rootLayout.setBackgroundColor(getColor(R.color.white))
+            } else {
+                // Theme with background image
+                val backgroundRes = ThemeManager.getBackgroundResource(currentThemeId)
+                try {
+                    rootLayout.setBackgroundResource(backgroundRes)
+                } catch (e: Exception) {
+                    // Fallback to white background if theme resource not found
+                    rootLayout.setBackgroundColor(getColor(R.color.white))
+                }
+            }
+        } catch (e: Exception) {
+            // Log error and continue without applying theme
+            android.util.Log.e("WidgetsActivity", "Error applying theme: ${e.message}")
+        }
+    }
+
+    /**
+     * Update theme for the activity and all widget items
+     */
+    fun updateTheme(themeId: Int) {
+        currentThemeId = themeId
+        applyThemeToActivity()
+
+        // Update theme for all widget items
+        if (::widgetAdapter.isInitialized) {
+            widgetAdapter.updateTheme(themeId)
         }
     }
 

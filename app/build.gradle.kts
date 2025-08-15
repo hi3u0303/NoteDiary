@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.google.services) // Temporary file created, replace with real Firebase config later
 }
 
 android {
@@ -80,6 +81,10 @@ dependencies {
     // Gson for JSON serialization
     implementation("com.google.code.gson:gson:2.10.1")
 
+    // Firebase BoM (Bill of Materials)
+    implementation(platform(libs.firebase.bom))
+    // Firebase Analytics
+    implementation("com.google.firebase:firebase-analytics-ktx")
 
     // Google Mobile Ads (AdMob)
     implementation("com.google.android.gms:play-services-ads:22.6.0")

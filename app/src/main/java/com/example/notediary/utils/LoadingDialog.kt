@@ -38,7 +38,7 @@ object LoadingDialog {
             this.text = message
             textSize = 16f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(Color.WHITE)
+            setTextColor(Color.BLACK)
             setPadding(0, spacing, 0, 0)
         }
         container.addView(progress)

@@ -9,6 +9,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -17,13 +18,15 @@ import com.example.notediary.R
 import com.example.notediary.adapter.CalendarAdapter
 import com.example.notediary.data.CalendarDay
 import com.example.notediary.data.Note
-import com.example.notediary.ui.adapters.NotesAdapter
+import com.example.notediary.adapter.NoteAdapter
+import com.example.notediary.adapter.OnTagsLoadListener
 import com.example.notediary.utils.CalendarHelper
 import com.example.notediary.viewmodel.NoteViewModel
+import com.example.notediary.viewmodel.TagViewModel
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import java.util.*
 
-class ReminderActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
+class ReminderActivity : AppCompatActivity(), OnTagsLoadListener {
 
     private lateinit var rvCalendar: RecyclerView
     private lateinit var recyclerViewNotes: RecyclerView
@@ -33,7 +36,8 @@ class ReminderActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
     private lateinit var buttonNextMonth: ImageButton
     private lateinit var fabAddNote: FloatingActionButton
     private lateinit var noteViewModel: NoteViewModel
-    private lateinit var notesAdapter: NotesAdapter
+    private var tagViewModel: TagViewModel? = null
+    private lateinit var noteAdapter: NoteAdapter
     private lateinit var calendarAdapter: CalendarAdapter
     private lateinit var btnBack: ImageButton
 
@@ -47,8 +51,8 @@ class ReminderActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_reminder)
-        // Edge-to-edge with light status bar (dark icons)
-        com.example.notediary.utils.SystemBars.enableEdgeToEdge(this, lightStatusBar = true)
+        // Edge-to-edge with light icons (match MainActivity background)
+        com.example.notediary.utils.SystemBars.enableEdgeToEdge(this, lightStatusBar = false)
 
 
         initViews()
@@ -124,9 +128,22 @@ class ReminderActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
     }
 
     private fun setupRecyclerView() {
-        notesAdapter = NotesAdapter(this, isReminderMode = true)
+        noteAdapter = NoteAdapter(
+            onNoteClick = { note ->
+                val intent = Intent(this, AddNoteActivity::class.java)
+                intent.putExtra("NOTE_ID", note.id)
+                startActivity(intent)
+            },
+            onFavoriteClick = { note ->
+                noteViewModel.toggleFavorite(note)
+            },
+            onNoteLongClick = { _ -> /* no-op */ },
+            tagViewModel = tagViewModel,
+            onTagsLoadListener = this,
+            coroutineScope = lifecycleScope
+        )
         recyclerViewNotes.apply {
-            adapter = notesAdapter
+            adapter = noteAdapter
             layoutManager = LinearLayoutManager(this@ReminderActivity)
         }
     }
@@ -152,7 +169,7 @@ class ReminderActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
 
     private fun observeNotesForSelectedDate() {
         noteViewModel.getNotesByReminderDate(selectedDate).observe(this) { notes ->
-            notesAdapter.submitList(notes)
+            noteAdapter.submitList(notes)
             // Don't show empty state for date-specific filtering
             // Empty state is only shown when no reminders exist globally
         }
@@ -234,13 +251,12 @@ class ReminderActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
         observeNotesForSelectedDate()
     }
 
-    override fun onNoteClick(note: Note) {
-        val intent = Intent(this, AddNoteActivity::class.java)
-        intent.putExtra("NOTE_ID", note.id)
-        startActivity(intent)
-    }
-
-    override fun onNoteLongClick(note: Note) {
-        // Handle long click if needed
+    // OnTagsLoadListener
+    override suspend fun getTagsForNote(noteId: Long): List<com.example.notediary.data.Tag> {
+        return try {
+            tagViewModel?.getTagsForNoteSync(noteId) ?: emptyList()
+        } catch (e: Exception) {
+            emptyList()
+        }
     }
 }

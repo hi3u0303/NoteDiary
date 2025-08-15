@@ -10,6 +10,7 @@ import android.widget.ImageButton
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -18,14 +19,16 @@ import com.example.notediary.R
 import com.example.notediary.adapter.CalendarAdapter
 import com.example.notediary.data.CalendarDay
 import com.example.notediary.data.Note
-import com.example.notediary.ui.adapters.NotesAdapter
+import com.example.notediary.adapter.NoteAdapter
+import com.example.notediary.adapter.OnTagsLoadListener
 import com.example.notediary.utils.CalendarHelper
 import com.example.notediary.viewmodel.NoteViewModel
+import com.example.notediary.viewmodel.TagViewModel
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import java.text.SimpleDateFormat
 import java.util.*
 
-class CalendarActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
+class CalendarActivity : AppCompatActivity(), OnTagsLoadListener {
 
     private lateinit var rvCalendar: RecyclerView
     private lateinit var recyclerViewNotes: RecyclerView
@@ -37,9 +40,10 @@ class CalendarActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
     private lateinit var btnMenu: ImageButton
     private lateinit var fabAddNote: FloatingActionButton
     private lateinit var noteViewModel: NoteViewModel
-    private lateinit var notesAdapter: NotesAdapter
+    private var tagViewModel: TagViewModel? = null
+    private lateinit var noteAdapter: NoteAdapter
     private lateinit var calendarAdapter: CalendarAdapter
-    
+
     private var selectedDate: Long = System.currentTimeMillis()
     private val calendar = Calendar.getInstance()
     private var currentYear: Int = calendar.get(Calendar.YEAR)
@@ -50,7 +54,9 @@ class CalendarActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_calendar)
-        
+        // Edge-to-edge with light icons (same as MainActivity)
+        com.example.notediary.utils.SystemBars.enableEdgeToEdge(this, lightStatusBar = false)
+
         initViews()
         setupViewModel()
         setupHeader()
@@ -74,6 +80,9 @@ class CalendarActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
         btnBack = findViewById(R.id.btn_back) ?: throw IllegalStateException("Back button not found")
         btnMenu = findViewById(R.id.btn_menu) ?: throw IllegalStateException("Menu button not found")
         fabAddNote = findViewById(R.id.fabAddNote) ?: throw IllegalStateException("FAB not found")
+
+        // Apply status bar margin to the custom header
+        com.example.notediary.utils.SystemBars.applyStatusBarMargin(findViewById(R.id.header_layout))
     }
 
     private fun setupViewModel() {
@@ -130,10 +139,20 @@ class CalendarActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
 
     private fun setupRecyclerView() {
         try {
-            // Use default list item layout (item_note_list)
-            notesAdapter = NotesAdapter(this)
+            noteAdapter = NoteAdapter(
+                onNoteClick = { note ->
+                    val intent = Intent(this, AddNoteActivity::class.java)
+                    intent.putExtra(AddNoteActivity.EXTRA_NOTE_ID, note.id)
+                    startActivity(intent)
+                },
+                onFavoriteClick = { note -> noteViewModel.toggleFavorite(note) },
+                onNoteLongClick = { _ -> /* no-op */ },
+                tagViewModel = tagViewModel,
+                onTagsLoadListener = this,
+                coroutineScope = lifecycleScope
+            )
             recyclerViewNotes.apply {
-                adapter = notesAdapter
+                adapter = noteAdapter
                 layoutManager = LinearLayoutManager(this@CalendarActivity)
             }
         } catch (e: Exception) {
@@ -201,7 +220,7 @@ class CalendarActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
             val notesForDate = filterNotesForDate(allNotes, selectedDate)
             Log.d("CalendarActivity", "Selected date: ${SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(selectedDate)}")
             Log.d("CalendarActivity", "Total notes: ${allNotes.size}, Filtered notes: ${notesForDate.size}")
-            notesAdapter.submitList(notesForDate)
+            noteAdapter.submitList(notesForDate)
             // Don't show empty state for date-specific filtering
             // Empty state is only shown when no reminders exist globally
         }
@@ -308,16 +327,16 @@ class CalendarActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
         }
     }
 
-    override fun onNoteClick(note: Note) {
-        // Open note for editing
-        val intent = Intent(this, AddNoteActivity::class.java)
-        intent.putExtra(AddNoteActivity.EXTRA_NOTE_ID, note.id)
-        startActivity(intent)
+    // OnTagsLoadListener
+    override suspend fun getTagsForNote(noteId: Long): List<com.example.notediary.data.Tag> {
+        return try {
+            tagViewModel?.getTagsForNoteSync(noteId) ?: emptyList()
+        } catch (e: Exception) {
+            emptyList()
+        }
     }
 
-    override fun onNoteLongClick(note: Note) {
-        // Handle long click if needed
-    }
+
     
     override fun onResume() {
         super.onResume()

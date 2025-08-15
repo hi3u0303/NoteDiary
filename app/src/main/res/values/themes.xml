@@ -116,4 +116,30 @@
         <item name="android:stateListAnimator">@null</item>
     </style>
 
+    <!-- Item Category Theme -->
+    <style name="item_category" parent="Widget.MaterialComponents.CardView">
+        <item name="android:layout_margin">8dp</item>
+        <item name="cardCornerRadius">12dp</item>
+        <item name="cardElevation">2dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:foreground">?attr/selectableItemBackground</item>
+        <item name="cardBackgroundColor">@android:color/white</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">120dp</item>
+    </style>
+
+    <!-- Popup Menu Button Theme -->
+    <style name="btn_popup_menu" parent="Widget.AppCompat.ImageButton">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">39dp</item>
+        <item name="android:layout_marginEnd">8dp</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:src">@drawable/ic_more_vert</item>
+        <item name="android:contentDescription">More options</item>
+        <item name="android:scaleType">centerInside</item>
+        <item name="android:padding">8dp</item>
+        <item name="android:tint">#666666</item>
+    </style>
+
 </resources>

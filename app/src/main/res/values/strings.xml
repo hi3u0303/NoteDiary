@@ -1,6 +1,46 @@
 <resources>
     <string name="app_name">NoteDiary</string>
 
+    <!-- PIN Lock Strings -->
+    <string name="pin_lock_title">Enter PIN</string>
+    <string name="pin_setup_title">Set up PIN</string>
+    <string name="pin_confirm_title">Confirm PIN</string>
+    <string name="pin_enter_current">Enter current PIN</string>
+    <string name="pin_enter_new">Enter new PIN</string>
+    <string name="pin_enter_4_digits">Enter 4-digit PIN</string>
+    <string name="pin_confirm_4_digits">Confirm 4-digit PIN</string>
+    <string name="pin_incorrect">Incorrect PIN. Try again.</string>
+    <string name="pin_mismatch">PINs don\'t match. Try again.</string>
+    <string name="pin_setup_success">PIN set up successfully</string>
+    <string name="pin_changed_success">PIN changed successfully</string>
+    <string name="pin_removed_success">PIN removed successfully</string>
+    <string name="pin_lock_enabled">PIN lock enabled</string>
+    <string name="pin_lock_disabled">PIN lock disabled</string>
+    <string name="pin_forgot">Forgot PIN?</string>
+    <string name="pin_reset_warning">This will reset your PIN. Continue?</string>
+    <string name="pin_delete">Delete</string>
+    <string name="pin_cancel">Cancel</string>
+    <string name="pin_ok">OK</string>
+    <string name="pin_settings">PIN Settings</string>
+    <string name="pin_enable">Enable PIN Lock</string>
+    <string name="pin_change">Change PIN</string>
+    <string name="pin_disable">Disable PIN Lock</string>
+
+    <!-- Note Lock Strings -->
+    <string name="note_lock_title">Lock Note</string>
+    <string name="note_unlock_title">Unlock Note</string>
+    <string name="note_locked_message">This note is protected with a PIN</string>
+    <string name="note_lock_success">Note locked successfully</string>
+    <string name="note_unlock_success">Note unlocked successfully</string>
+    <string name="note_pin_changed_success">Note PIN changed successfully</string>
+    <string name="note_save_first">Please save the note first before locking it</string>
+    <string name="unlock_note">Unlock Note</string>
+    <string name="change_note_pin">Change PIN</string>
+    <string name="set_note_pin">Set PIN</string>
+    <string name="confirm_note_pin">Confirm PIN</string>
+    <string name="enter_note_pin">Enter PIN to unlock</string>
+    <string name="enter_new_note_pin">Enter new PIN</string>
+
     <!-- Widget Strings -->
     <string name="quick_note_widget_description">Quick access to add notes from home screen</string>
     <string name="recent_notes_widget_description">View your recent notes on home screen</string>

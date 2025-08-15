@@ -8,14 +8,7 @@ import android.os.Handler
 import android.os.Looper
 
 import androidx.appcompat.app.AppCompatActivity
-import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.MobileAds
-import com.google.android.gms.common.ConnectionResult
-import com.google.android.gms.common.GoogleApiAvailability
-
-import com.google.android.gms.ads.appopen.AppOpenAd
-import com.google.android.gms.ads.FullScreenContentCallback
-import com.google.android.gms.ads.LoadAdError
+import com.example.notediary.ads.AdManager
 
 class SplashActivity : AppCompatActivity() {
 
@@ -23,13 +16,14 @@ class SplashActivity : AppCompatActivity() {
     private var hasNavigated = false
     private val handler = Handler(Looper.getMainLooper())
     private var timeoutRunnable: Runnable? = null
-    private var appOpenAd: AppOpenAd? = null
-    private var isAppOpenShowing = false
+    private lateinit var adManager: AdManager
+    private lateinit var pinManager: com.example.notediary.utils.PinManager
 
 
     companion object {
         const val PREF_NAME = "app_preferences"
         const val KEY_FIRST_TIME = "is_first_time"
+        const val REQUEST_PIN_VERIFY = 2001
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,20 +36,18 @@ class SplashActivity : AppCompatActivity() {
         // Initialize SharedPreferences
         sharedPreferences = getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
 
-        // Initialize AdMob SDK only if Google Play services is available
-        if (isGooglePlayServicesAvailable()) {
-            try {
-                MobileAds.initialize(this)
-            } catch (e: Exception) {
-                // Ignore MobileAds init errors (e.g., measurement service not available)
-            }
-        }
+        // Initialize PinManager
+        pinManager = com.example.notediary.utils.PinManager.getInstance(this)
 
-        // Preload App Open ad now
-        preloadAppOpenAd()
+        // Initialize AdManager
+        adManager = AdManager.getInstance(application)
+
+        // Load and show App Open ad
+        loadAppOpenAd()
+
         // After 10 seconds, if no ad has been shown yet, proceed
         timeoutRunnable = Runnable {
-            if (!isAppOpenShowing) {
+            if (!adManager.isAppOpenAdShowing()) {
                 proceedAfterSplash()
             }
         }
@@ -82,55 +74,59 @@ class SplashActivity : AppCompatActivity() {
         if (isFirstTime) {
             val intent = Intent(this, OnboardingActivity::class.java)
             startActivity(intent)
+            finish()
         } else {
-            val intent = Intent(this, MainActivity::class.java)
-            startActivity(intent)
+            // Check if PIN is enabled before going to MainActivity
+            if (pinManager.isPinEnabled()) {
+                showPinVerification()
+            } else {
+                val intent = Intent(this, MainActivity::class.java)
+                startActivity(intent)
+                finish()
+            }
         }
-        finish()
     }
 
-    private fun isGooglePlayServicesAvailable(): Boolean {
-        val availability = GoogleApiAvailability.getInstance()
-        val result = availability.isGooglePlayServicesAvailable(this)
-        return result == ConnectionResult.SUCCESS
+    private fun showPinVerification() {
+        val intent = Intent(this, com.example.notediary.PinLockActivity::class.java)
+        intent.putExtra(com.example.notediary.PinLockActivity.EXTRA_PIN_MODE,
+                       com.example.notediary.PinLockActivity.MODE_VERIFY)
+        startActivityForResult(intent, REQUEST_PIN_VERIFY)
     }
 
-    private fun preloadAppOpenAd() {
-        val request = AdRequest.Builder().build()
-        AppOpenAd.load(
-            this,
-            "ca-app-pub-3940256099942544/9257395921", // Test App Open unit
-            request,
-            AppOpenAd.APP_OPEN_AD_ORIENTATION_PORTRAIT,
-            object : AppOpenAd.AppOpenAdLoadCallback() {
-                override fun onAdLoaded(ad: AppOpenAd) {
-                    if (hasNavigated) return
-                    appOpenAd = ad
-                    // Cancel timeout and show ad; wait for user to dismiss
-                    timeoutRunnable?.let { handler.removeCallbacks(it) }
-                    isAppOpenShowing = true
-                    ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-                        override fun onAdDismissedFullScreenContent() {
-                            isAppOpenShowing = false
-                            proceedAfterSplash()
-                        }
-                        override fun onAdFailedToShowFullScreenContent(adError: com.google.android.gms.ads.AdError) {
-                            isAppOpenShowing = false
-                            proceedAfterSplash()
-                        }
-                    }
-                    ad.show(this@SplashActivity)
-                }
-                override fun onAdFailedToLoad(loadAdError: LoadAdError) {
-                    // Fail fast: don't wait full timeout if load fails
-                    proceedAfterSplash()
-                }
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+
+        if (requestCode == REQUEST_PIN_VERIFY) {
+            if (resultCode == RESULT_OK) {
+                // PIN verified successfully, proceed to MainActivity
+                val intent = Intent(this, MainActivity::class.java)
+                startActivity(intent)
+                finish()
+            } else {
+                // PIN verification failed or cancelled, close app
+                finishAffinity()
+            }
+        }
+    }
+
+    private fun loadAppOpenAd() {
+        adManager.loadAndShowAppOpenAd(
+            activity = this,
+            onAdShown = {
+                // Cancel timeout when ad is shown
+                timeoutRunnable?.let { handler.removeCallbacks(it) }
+            },
+            onAdDismissed = {
+                proceedAfterSplash()
+            },
+            onAdFailedToLoad = {
+                // Fail fast: don't wait full timeout if load fails
+                proceedAfterSplash()
+            },
+            onAdFailedToShow = {
+                proceedAfterSplash()
             }
         )
-    }
-
-    private fun showAppOpenOrProceed() {
-        // If an ad is loaded, we already show it in onAdLoaded. If not shown yet by 10s, proceed.
-        proceedAfterSplash()
     }
 }

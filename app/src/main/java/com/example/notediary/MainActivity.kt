@@ -48,9 +48,8 @@ import android.view.inputmethod.InputMethodManager
 import androidx.lifecycle.LiveData
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
-import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdView
-import com.google.android.gms.ads.MobileAds
+import com.example.notediary.ads.AdManager
 
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -70,6 +69,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
     private lateinit var fabAddNote: FloatingActionButton
 
     private var adView: AdView? = null
+    private lateinit var adManager: AdManager
 
     // Filter buttons
     private lateinit var btnFilterAll: Button
@@ -100,6 +100,10 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        // Log app open event
+        com.example.notediary.utils.AnalyticsUtil.logAppOpen()
+        com.example.notediary.utils.AnalyticsUtil.logScreenView("Main", "MainActivity")
+
         enableImmersiveMode()
 
         setupViews()
@@ -109,7 +113,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
         setupRecyclerView()
         setupSearchView()
         setupFAB()
-        setupBannerAd()
+        setupAds()
         setupViewSwitchButtons()
         setupFilterButtons()
         setupBackPressedCallback()
@@ -144,23 +148,8 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
             fabAddNote = findViewById(R.id.fab_add_note) ?: throw IllegalStateException("fab_add_note not found")
             adView = findViewById(R.id.adViewBanner)
 
-            // Ensure AdMob banner sits above the navigation bar (bottom system inset)
-            adView?.let { banner ->
-                val baseBottomMargin = (banner.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0
-                ViewCompat.setOnApplyWindowInsetsListener(banner) { v, insets ->
-                    val navBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-                    val lp = v.layoutParams as? android.view.ViewGroup.MarginLayoutParams
-                    if (lp != null) {
-                        val newMargin = baseBottomMargin + navBottom
-                        if (lp.bottomMargin != newMargin) {
-                            lp.bottomMargin = newMargin
-                            v.layoutParams = lp
-                        }
-                    }
-                    insets
-                }
-                ViewCompat.requestApplyInsets(banner)
-            }
+            // Initialize AdManager
+            adManager = AdManager.getInstance(application)
 
             // Filter buttons
             btnFilterAll = findViewById(R.id.btn_filter_all) ?: throw IllegalStateException("btn_filter_all not found")
@@ -627,62 +616,20 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
     }
 
     override fun onPause() {
-        // Pause AdView to save resources
-        adView?.pause()
         super.onPause()
     }
 
-    private fun adjustFabForAd() {
-        val ad = adView ?: return
-        val params = fabAddNote.layoutParams as? androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams
-            ?: return
-        val density = resources.displayMetrics.density
-        val adHeightPx = if (ad.height > 0) ad.height else (50 * density).toInt()
-        val adLp = ad.layoutParams as? android.view.ViewGroup.MarginLayoutParams
-        val adBottomMargin = adLp?.bottomMargin ?: 0
-        val spacingPx = (16 * density).toInt()
+    private fun setupAds() {
+        // Setup banner ad with navigation bar insets
+        adManager.setupBannerAdWithInsets(adView)
 
-        // Also include navigation bar inset if available
-        val navBottom = androidx.core.view.ViewCompat.getRootWindowInsets(fabAddNote)
-            ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
-
-        val totalBottom = adBottomMargin + adHeightPx + spacingPx
-        val desired = navBottom + totalBottom - adBottomMargin // navBottom is already inside adBottomMargin via listener; keep safe by adding navBottom just in case
-
-        params.bottomMargin = desired
-        fabAddNote.layoutParams = params
-    }
-
-    private fun setupBannerAd() {
-        // Initialize Mobile Ads SDK if not already
-        try { MobileAds.initialize(this) } catch (_: Exception) {}
-        adView?.adListener = object : com.google.android.gms.ads.AdListener() {
-            override fun onAdLoaded() {
-                adjustFabForAd()
-            }
-            override fun onAdFailedToLoad(error: com.google.android.gms.ads.LoadAdError) {
-                resetFabMargin()
-            }
-        }
-        // Also adjust after layout in case height becomes known later
-        adView?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            adjustFabForAd()
-        }
-        // Load banner ad
-        adView?.loadAd(AdRequest.Builder().build())
-    }
-
-    private fun resetFabMargin() {
-        val params = fabAddNote.layoutParams as? androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams
-            ?: return
-        val density = resources.displayMetrics.density
-        params.bottomMargin = (16 * density).toInt()
-        fabAddNote.layoutParams = params
+        // Setup banner ad with FAB adjustment
+        adManager.setupBannerAd(this, adView, fabAddNote)
     }
 
     override fun onDestroy() {
         // Destroy AdView to avoid memory leaks
-        adView?.destroy()
+        adManager.destroyBannerAd(adView)
         adView = null
 
         super.onDestroy()
@@ -725,7 +672,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
     override fun onResume() {
         super.onResume()
         // Resume AdView
-        adView?.resume()
+        adManager.resumeBannerAd(adView)
         // Refresh data when returning to MainActivity while maintaining filter state
         refreshCurrentView()
     }
@@ -1094,6 +1041,38 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
     }
 
     private fun onNoteClick(note: Note) {
+        // Check if note is locked
+        if (com.example.notediary.utils.NoteLockManager.isNoteLocked(note)) {
+            // Note is locked, show PIN dialog
+            showNotePinDialog(note)
+        } else {
+            // Note is not locked, open directly
+            openNoteForEditing(note)
+        }
+    }
+
+    private fun showNotePinDialog(note: Note) {
+        val pinDialog = com.example.notediary.utils.NotePinDialog(
+            context = this,
+            mode = com.example.notediary.utils.NotePinDialog.PinDialogMode.VERIFY_PIN,
+            onPinEntered = { pin ->
+                if (com.example.notediary.utils.NoteLockManager.verifyNotePin(note, pin)) {
+                    // PIN correct, open the note
+                    openNoteForEditing(note)
+                } else {
+                    // PIN incorrect, show error and try again
+                    Toast.makeText(this, "Incorrect PIN", Toast.LENGTH_SHORT).show()
+                    showNotePinDialog(note) // Show dialog again
+                }
+            },
+            onCancel = {
+                // User cancelled, do nothing
+            }
+        )
+        pinDialog.show()
+    }
+
+    private fun openNoteForEditing(note: Note) {
         // Navigate to AddNoteActivity in edit mode
         val intent = Intent(this, AddNoteActivity::class.java)
         intent.putExtra(AddNoteActivity.EXTRA_NOTE_ID, note.id)
@@ -1235,6 +1214,8 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
             "nav_widgets" -> {
                 // Navigate to Widgets Activity
                 val intent = Intent(this, com.example.notediary.ui.WidgetsActivity::class.java)
+                // Pass default theme (MainActivity doesn't track themes currently)
+                intent.putExtra("theme_id", 0)
                 startActivity(intent)
             }
             "nav_backup" -> {

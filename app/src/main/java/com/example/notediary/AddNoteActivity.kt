@@ -504,7 +504,7 @@ class AddNoteActivity : AppCompatActivity() {
 
         popupView.findViewById<LinearLayout>(R.id.category_add_new).setOnClickListener {
             popupWindow.dismiss()
-            showCategoryListDialog()
+            showAddCategoryDialog()
         }
 
         // Show popup to the right of category tag
@@ -552,6 +552,57 @@ class AddNoteActivity : AppCompatActivity() {
 
     private fun clearCategorySelection() {
         setDefaultCategoryPlaceholder()
+    }
+
+    private fun showAddCategoryDialog() {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_add_category, null)
+        val etCategoryName = dialogView.findViewById<EditText>(R.id.et_category_name)
+        val btnCancel = dialogView.findViewById<Button>(R.id.btn_cancel)
+        val btnConfirm = dialogView.findViewById<Button>(R.id.btn_confirm)
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(dialogView)
+            .create()
+
+        // Setup suggestion chips
+        setupSuggestionChips(dialogView, etCategoryName)
+
+        btnCancel.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnConfirm.setOnClickListener {
+            val categoryName = etCategoryName.text.toString().trim()
+            if (categoryName.isNotEmpty()) {
+                addNewCategoryInAddNote(categoryName)
+                dialog.dismiss()
+            } else {
+                Toast.makeText(this, "Please enter a category name", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        dialog.show()
+    }
+
+    private fun setupSuggestionChips(dialogView: View, etCategoryName: EditText) {
+        val chipWork = dialogView.findViewById<TextView>(R.id.chip_work)
+        val chipPersonal = dialogView.findViewById<TextView>(R.id.chip_personal)
+        val chipOthers = dialogView.findViewById<TextView>(R.id.chip_others)
+
+        chipWork.setOnClickListener {
+            etCategoryName.setText("Work")
+            etCategoryName.setSelection(etCategoryName.text.length)
+        }
+
+        chipPersonal.setOnClickListener {
+            etCategoryName.setText("Personal")
+            etCategoryName.setSelection(etCategoryName.text.length)
+        }
+
+        chipOthers.setOnClickListener {
+            etCategoryName.setText("Others")
+            etCategoryName.setSelection(etCategoryName.text.length)
+        }
     }
 
     private fun showAddNewCategoryDialog() {
@@ -717,7 +768,7 @@ class AddNoteActivity : AppCompatActivity() {
         // Lock option
         popupView.findViewById<LinearLayout>(R.id.option_lock).setOnClickListener {
             popupWindow.dismiss()
-            Toast.makeText(this, "Lock note feature coming soon!", Toast.LENGTH_SHORT).show()
+            handleNoteLock()
         }
 
         // Add label option
@@ -731,6 +782,8 @@ class AddNoteActivity : AppCompatActivity() {
             popupWindow.dismiss()
             // Open WidgetsActivity to let user add NoteDiary widgets to the home screen
             val intent = Intent(this, com.example.notediary.ui.WidgetsActivity::class.java)
+            // Pass current theme to WidgetsActivity
+            intent.putExtra("theme_id", currentThemeId)
             startActivity(intent)
         }
 
@@ -913,6 +966,145 @@ class AddNoteActivity : AppCompatActivity() {
 
 
 
+    private fun handleNoteLock() {
+        if (isEditMode && editingNote != null) {
+            val note = editingNote!!
+
+            if (com.example.notediary.utils.NoteLockManager.isNoteLocked(note)) {
+                // Note is already locked, show options to unlock or change PIN
+                showLockedNoteOptions(note)
+            } else {
+                // Note is not locked, show option to set PIN
+                showSetNotePinDialog(note)
+            }
+        } else {
+            // For new notes, we can't lock them until they're saved
+            Toast.makeText(this, "Please save the note first before locking it", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun showLockedNoteOptions(note: Note) {
+        val options = arrayOf("Unlock Note", "Change PIN", "Cancel")
+
+        AlertDialog.Builder(this)
+            .setTitle("Note is Locked")
+            .setMessage("This note is protected with a PIN")
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> showUnlockNoteDialog(note)
+                    1 -> showChangeNotePinDialog(note)
+                    // 2 is cancel, do nothing
+                }
+            }
+            .show()
+    }
+
+    private fun showSetNotePinDialog(note: Note) {
+        val setPinDialog = com.example.notediary.utils.NotePinDialog(
+            context = this,
+            mode = com.example.notediary.utils.NotePinDialog.PinDialogMode.SET_PIN,
+            onPinEntered = { pin ->
+                showConfirmNotePinDialog(note, pin)
+            },
+            onCancel = {
+                // User cancelled
+            }
+        )
+        setPinDialog.show()
+    }
+
+    private fun showConfirmNotePinDialog(note: Note, originalPin: String) {
+        val confirmDialog = com.example.notediary.utils.NotePinDialog(
+            context = this,
+            mode = com.example.notediary.utils.NotePinDialog.PinDialogMode.CONFIRM_PIN,
+            onPinEntered = { confirmPin ->
+                if (originalPin == confirmPin) {
+                    // PINs match, lock the note
+                    try {
+                        val lockedNote = com.example.notediary.utils.NoteLockManager.setNotePin(note, originalPin)
+                        noteViewModel.updateNote(lockedNote)
+                        editingNote = lockedNote
+                        Toast.makeText(this, "Note locked successfully", Toast.LENGTH_SHORT).show()
+                    } catch (e: Exception) {
+                        Toast.makeText(this, "Failed to lock note: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    Toast.makeText(this, "PINs don't match. Please try again.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        )
+        confirmDialog.show()
+    }
+
+    private fun showUnlockNoteDialog(note: Note) {
+        val unlockDialog = com.example.notediary.utils.NotePinDialog(
+            context = this,
+            mode = com.example.notediary.utils.NotePinDialog.PinDialogMode.VERIFY_PIN,
+            onPinEntered = { pin ->
+                if (com.example.notediary.utils.NoteLockManager.verifyNotePin(note, pin)) {
+                    // PIN correct, unlock the note
+                    val unlockedNote = com.example.notediary.utils.NoteLockManager.removeNotePin(note)
+                    noteViewModel.updateNote(unlockedNote)
+                    editingNote = unlockedNote
+                    Toast.makeText(this, "Note unlocked successfully", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, "Incorrect PIN", Toast.LENGTH_SHORT).show()
+                }
+            }
+        )
+        unlockDialog.show()
+    }
+
+    private fun showChangeNotePinDialog(note: Note) {
+        // First verify current PIN
+        val verifyDialog = com.example.notediary.utils.NotePinDialog(
+            context = this,
+            mode = com.example.notediary.utils.NotePinDialog.PinDialogMode.VERIFY_PIN,
+            onPinEntered = { currentPin ->
+                if (com.example.notediary.utils.NoteLockManager.verifyNotePin(note, currentPin)) {
+                    // Current PIN correct, now set new PIN
+                    showSetNewNotePinDialog(note)
+                } else {
+                    Toast.makeText(this, "Incorrect current PIN", Toast.LENGTH_SHORT).show()
+                }
+            }
+        )
+        verifyDialog.show()
+    }
+
+    private fun showSetNewNotePinDialog(note: Note) {
+        val setNewPinDialog = com.example.notediary.utils.NotePinDialog(
+            context = this,
+            mode = com.example.notediary.utils.NotePinDialog.PinDialogMode.CHANGE_PIN,
+            onPinEntered = { pin ->
+                showConfirmNewNotePinDialog(note, pin)
+            }
+        )
+        setNewPinDialog.show()
+    }
+
+    private fun showConfirmNewNotePinDialog(note: Note, newPin: String) {
+        val confirmDialog = com.example.notediary.utils.NotePinDialog(
+            context = this,
+            mode = com.example.notediary.utils.NotePinDialog.PinDialogMode.CONFIRM_PIN,
+            onPinEntered = { confirmPin ->
+                if (newPin == confirmPin) {
+                    // PINs match, update the note
+                    try {
+                        val updatedNote = com.example.notediary.utils.NoteLockManager.setNotePin(note, newPin)
+                        noteViewModel.updateNote(updatedNote)
+                        editingNote = updatedNote
+                        Toast.makeText(this, "PIN changed successfully", Toast.LENGTH_SHORT).show()
+                    } catch (e: Exception) {
+                        Toast.makeText(this, "Failed to change PIN: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    Toast.makeText(this, "PINs don't match. Please try again.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        )
+        confirmDialog.show()
+    }
     private fun showNoteDetailsDialog() {
         val note = editingNote
         if (note != null) {

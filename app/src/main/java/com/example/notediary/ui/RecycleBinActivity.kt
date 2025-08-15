@@ -8,15 +8,18 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.example.notediary.AddNoteActivity
 import com.example.notediary.R
 import com.example.notediary.data.Note
-import com.example.notediary.ui.adapters.NotesAdapter
+import com.example.notediary.adapter.NoteAdapter
+import com.example.notediary.adapter.OnTagsLoadListener
 import com.example.notediary.ui.dialogs.SortDialogFragment
 import com.example.notediary.viewmodel.NoteViewModel
+import com.example.notediary.viewmodel.TagViewModel
 import android.content.Intent
 import android.graphics.*
 import android.graphics.drawable.ColorDrawable
@@ -31,22 +34,28 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.Build
 
-class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
+class RecycleBinActivity : AppCompatActivity(), OnTagsLoadListener {
+    override suspend fun getTagsForNote(noteId: Long): List<com.example.notediary.data.Tag> {
+        return try {
+            tagViewModel?.getTagsForNoteSync(noteId) ?: emptyList()
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
 
     private lateinit var toolbar: androidx.appcompat.widget.Toolbar
     private lateinit var recyclerViewNotes: androidx.recyclerview.widget.RecyclerView
     private lateinit var emptyStateLayout: android.widget.LinearLayout
     private lateinit var noteViewModel: NoteViewModel
-    private lateinit var notesAdapter: NotesAdapter
+    private var tagViewModel: TagViewModel? = null
+    private lateinit var noteAdapter: NoteAdapter
     private var isGridLayout = false
-    private var selectedNotes = mutableSetOf<Note>()
-    private var isSelectionMode = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_recycle_bin)
-        // Edge-to-edge with light status bar (dark icons)
-        com.example.notediary.utils.SystemBars.enableEdgeToEdge(this, lightStatusBar = true)
+        // Edge-to-edge with light icons (match MainActivity background)
+        com.example.notediary.utils.SystemBars.enableEdgeToEdge(this, lightStatusBar = false)
 
 
         initViews()
@@ -69,6 +78,7 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
 
     private fun setupViewModel() {
         noteViewModel = ViewModelProvider(this)[NoteViewModel::class.java]
+        tagViewModel = ViewModelProvider(this)[com.example.notediary.viewmodel.TagViewModel::class.java]
     }
 
     private fun setupToolbar() {
@@ -81,9 +91,22 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
     }
 
     private fun setupRecyclerView() {
-        notesAdapter = NotesAdapter(this, isRecycleBinMode = true)
+        noteAdapter = NoteAdapter(
+            onNoteClick = { note ->
+                // Open in view mode
+                val intent = Intent(this, AddNoteActivity::class.java)
+                intent.putExtra("NOTE_ID", note.id)
+                intent.putExtra("IS_VIEW_MODE", true)
+                startActivity(intent)
+            },
+            onFavoriteClick = { note -> /* probably not used in bin */ },
+            onNoteLongClick = { _ -> /* no-op */ },
+            tagViewModel = tagViewModel,
+            onTagsLoadListener = this,
+            coroutineScope = lifecycleScope
+        )
         recyclerViewNotes.apply {
-            adapter = notesAdapter
+            adapter = noteAdapter
             layoutManager = LinearLayoutManager(this@RecycleBinActivity)
         }
 
@@ -94,7 +117,7 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
 
     private fun observeNotes() {
         noteViewModel.getDeletedNotes().observe(this) { notes ->
-            notesAdapter.submitList(notes)
+            noteAdapter.submitList(notes)
             updateEmptyState(notes.isEmpty())
             invalidateOptionsMenu()
 
@@ -162,7 +185,7 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
     }
 
     private fun showEmptyRecycleBinDialog() {
-        val noteCount = notesAdapter.currentList.size
+        val noteCount = noteAdapter.currentList.size
         AlertDialog.Builder(this)
             .setTitle("Empty Recycle Bin")
             .setMessage("Are you sure you want to permanently delete all $noteCount notes in the recycle bin? This action cannot be undone.")
@@ -175,7 +198,7 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
     }
 
     private fun emptyRecycleBin() {
-        val allNotes = notesAdapter.currentList.toList()
+        val allNotes = noteAdapter.currentList.toList()
         allNotes.forEach { note ->
             noteViewModel.permanentlyDeleteNote(note.id)
         }
@@ -195,44 +218,25 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
 
     private fun updateMenuVisibility(menu: Menu?) {
         menu?.let {
-            val hasNotes = notesAdapter.currentList.isNotEmpty()
-            it.findItem(R.id.action_select)?.isVisible = !isSelectionMode && hasNotes
-            it.findItem(R.id.action_sort)?.isVisible = !isSelectionMode && hasNotes
-            it.findItem(R.id.action_empty_recycle_bin)?.isVisible = !isSelectionMode && hasNotes
-            it.findItem(R.id.action_restore)?.isVisible = isSelectionMode && selectedNotes.isNotEmpty()
-            it.findItem(R.id.action_delete_permanently)?.isVisible = isSelectionMode && selectedNotes.isNotEmpty()
-            it.findItem(R.id.action_cancel_selection)?.isVisible = isSelectionMode
+            val hasNotes = (noteAdapter.currentList?.isNotEmpty() ?: false)
+            // Disable selection-related items for unified NoteAdapter UI
+            it.findItem(R.id.action_select)?.isVisible = false
+            it.findItem(R.id.action_sort)?.isVisible = hasNotes
+            it.findItem(R.id.action_empty_recycle_bin)?.isVisible = hasNotes
+            it.findItem(R.id.action_restore)?.isVisible = false
+            it.findItem(R.id.action_delete_permanently)?.isVisible = false
+            it.findItem(R.id.action_cancel_selection)?.isVisible = false
         }
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
             android.R.id.home -> {
-                if (isSelectionMode) {
-                    exitSelectionMode()
-                } else {
-                    finish()
-                }
-                true
-            }
-            R.id.action_select -> {
-                enterSelectionMode()
+                finish()
                 true
             }
             R.id.action_sort -> {
                 showSortDialog()
-                true
-            }
-            R.id.action_restore -> {
-                restoreSelectedNotes()
-                true
-            }
-            R.id.action_delete_permanently -> {
-                showDeletePermanentlyDialog()
-                true
-            }
-            R.id.action_cancel_selection -> {
-                exitSelectionMode()
                 true
             }
             R.id.action_empty_recycle_bin -> {
@@ -243,24 +247,9 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
         }
     }
 
-    private fun enterSelectionMode() {
-        isSelectionMode = true
-        notesAdapter.setSelectionMode(true)
-
-        // Sync any existing selections with the adapter
-        selectedNotes.forEach { note ->
-            notesAdapter.selectNote(note)
-        }
-
-        supportActionBar?.title = if (selectedNotes.isEmpty()) "Select notes" else "${selectedNotes.size} selected"
-        invalidateOptionsMenu()
-    }
-
+    // Selection mode removed for unified NoteAdapter UI
+    private fun enterSelectionMode() {}
     private fun exitSelectionMode() {
-        isSelectionMode = false
-        selectedNotes.clear()
-        notesAdapter.setSelectionMode(false)
-        notesAdapter.clearSelection()
         supportActionBar?.title = "Recycle bin"
         invalidateOptionsMenu()
     }
@@ -270,84 +259,8 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
         sortDialog.show(supportFragmentManager, "SortDialog")
     }
 
-    private fun restoreSelectedNotes() {
-        val count = selectedNotes.size
-        val notesToRestore = selectedNotes.toList() // Create a copy
+    // Selection-related actions removed
 
-        selectedNotes.forEach { note ->
-            noteViewModel.restoreFromRecycleBin(note.id)
-        }
-
-        Snackbar.make(recyclerViewNotes, "$count notes restored", Snackbar.LENGTH_LONG)
-            .setAction("UNDO") {
-                notesToRestore.forEach { note ->
-                    noteViewModel.moveToRecycleBin(note.id)
-                }
-            }
-            .show()
-
-        exitSelectionMode()
-    }
-
-    private fun showDeletePermanentlyDialog() {
-        val count = selectedNotes.size
-        val message = if (count == 1) {
-            "Are you sure you want to permanently delete \"${selectedNotes.first().title}\"? This action cannot be undone."
-        } else {
-            "Are you sure you want to permanently delete $count notes? This action cannot be undone."
-        }
-
-        AlertDialog.Builder(this)
-            .setTitle("Delete permanently")
-            .setMessage(message)
-            .setIcon(R.drawable.ic_delete_forever)
-            .setPositiveButton("Delete") { _, _ ->
-                deletePermanentlySelectedNotes()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    private fun deletePermanentlySelectedNotes() {
-        selectedNotes.forEach { note ->
-            noteViewModel.permanentlyDeleteNote(note.id)
-        }
-        Toast.makeText(this, "${selectedNotes.size} notes deleted permanently", Toast.LENGTH_SHORT).show()
-        exitSelectionMode()
-    }
-
-    override fun onNoteClick(note: Note) {
-        if (isSelectionMode) {
-            if (selectedNotes.contains(note)) {
-                selectedNotes.remove(note)
-                notesAdapter.deselectNote(note)
-            } else {
-                selectedNotes.add(note)
-                notesAdapter.selectNote(note)
-            }
-            supportActionBar?.title = if (selectedNotes.isEmpty()) "Select notes" else "${selectedNotes.size} selected"
-            invalidateOptionsMenu()
-        } else {
-            // Open note in view mode (read-only)
-            val intent = Intent(this, AddNoteActivity::class.java)
-            intent.putExtra("NOTE_ID", note.id)
-            intent.putExtra("IS_VIEW_MODE", true)
-            startActivity(intent)
-        }
-    }
-
-    override fun onNoteLongClick(note: Note) {
-        if (!isSelectionMode) {
-            // Haptic feedback for context menu
-            performHapticFeedback()
-
-            // Show context menu for individual note actions
-            showNoteContextMenu(note)
-        } else {
-            // In selection mode, long click should also toggle selection
-            onNoteClick(note)
-        }
-    }
 
     private fun performHapticFeedback() {
         try {
@@ -365,7 +278,7 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
 
     private fun showNoteContextMenu(note: Note) {
         // Find the view holder for this note to anchor the popup menu
-        val position = notesAdapter.currentList.indexOf(note)
+        val position = noteAdapter.currentList.indexOf(note)
         if (position != -1) {
             val viewHolder = recyclerViewNotes.findViewHolderForAdapterPosition(position)
             viewHolder?.itemView?.let { anchorView ->
@@ -408,20 +321,20 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
 
     private fun showNoteDetails(note: Note) {
         val details = buildString {
-            append("Title: ${note.title}\n\n")
-            append("Content: ${note.content}\n\n")
-            append("Category: ${note.category}\n")
-            append("Created: ${android.text.format.DateFormat.format("dd/MM/yyyy HH:mm", note.createdAt)}\n")
-            append("Updated: ${android.text.format.DateFormat.format("dd/MM/yyyy HH:mm", note.updatedAt)}\n")
+            append("Title: "); append(note.title); append("\n\n")
+            append("Content: "); append(note.content); append("\n\n")
+            append("Category: "); append(note.category); append("\n")
+            append("Created: "); append(android.text.format.DateFormat.format("dd/MM/yyyy HH:mm", note.createdAt)); append("\n")
+            append("Updated: "); append(android.text.format.DateFormat.format("dd/MM/yyyy HH:mm", note.updatedAt)); append("\n")
             note.deletedAt?.let {
-                append("Deleted: ${android.text.format.DateFormat.format("dd/MM/yyyy HH:mm", it)}\n")
+                append("Deleted: "); append(android.text.format.DateFormat.format("dd/MM/yyyy HH:mm", it)); append("\n")
             }
-            append("Priority: ${note.priority}\n")
+            append("Priority: "); append(note.priority.toString()); append("\n")
             if (note.isFavorite) append("⭐ Favorite\n")
             if (note.isPinned) append("📌 Pinned\n")
             note.audioPath?.let { append("🎤 Has audio recording\n") }
             note.reminderDateTime?.let {
-                append("⏰ Reminder: ${android.text.format.DateFormat.format("dd/MM/yyyy HH:mm", it)}\n")
+                append("⏰ Reminder: "); append(android.text.format.DateFormat.format("dd/MM/yyyy HH:mm", it)); append("\n")
             }
         }
 
@@ -437,11 +350,7 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (isSelectionMode) {
-            exitSelectionMode()
-        } else {
-            super.onBackPressed()
-        }
+        super.onBackPressed()
     }
 
     // Swipe gesture callback for restore and delete actions
@@ -461,7 +370,7 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
 
         override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
             val position = viewHolder.adapterPosition
-            val note = notesAdapter.currentList[position]
+            val note = noteAdapter.currentList[position]
 
             when (direction) {
                 ItemTouchHelper.LEFT -> {
@@ -557,11 +466,11 @@ class RecycleBinActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener
             }
             .setNegativeButton("Cancel") { _, _ ->
                 // Refresh the adapter to restore the item position
-                notesAdapter.notifyDataSetChanged()
+                noteAdapter.notifyDataSetChanged()
             }
             .setOnCancelListener {
                 // Refresh the adapter to restore the item position
-                notesAdapter.notifyDataSetChanged()
+                noteAdapter.notifyDataSetChanged()
             }
             .show()
     }

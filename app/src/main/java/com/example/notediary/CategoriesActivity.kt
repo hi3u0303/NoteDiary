@@ -29,6 +29,9 @@ class CategoriesActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_categories)
 
+        // Enable edge-to-edge with dark icons disabled (light icons like MainActivity)
+        com.example.notediary.utils.SystemBars.enableEdgeToEdge(this, lightStatusBar = false)
+
         initViews()
         setupRecyclerView()
         setupClickListeners()
@@ -40,6 +43,10 @@ class CategoriesActivity : AppCompatActivity() {
         btnCreateCategory = findViewById(R.id.btn_create_category)
         btnBack = findViewById(R.id.btn_back)
         btnMenu = findViewById(R.id.btn_menu)
+
+        // Apply status bar margin to the custom toolbar so it sits below status bar
+        val customToolbar = findViewById<View>(R.id.custom_toolbar)
+        com.example.notediary.utils.SystemBars.applyStatusBarMargin(customToolbar)
     }
 
     private fun setupRecyclerView() {

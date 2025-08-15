@@ -27,6 +27,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
                 android:background="@android:color/transparent"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
                 android:paddingTop="0dp"
                 android:clipToPadding="false"
                 android:fitsSystemWindows="false"
@@ -100,12 +102,7 @@
                     <!-- Popup Menu Button -->
                     <ImageButton
                         android:id="@+id/btn_popup_menu"
-                        android:layout_width="48dp"
-                        android:layout_height="39dp"
-                        android:layout_marginEnd="8dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="More options"
-                        android:src="@drawable/ic_more_vert" />
+                        style="@style/btn_popup_menu" />
 
                 </LinearLayout>
 
@@ -125,7 +122,7 @@
                         android:id="@+id/search_filter_wrapper"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="48dp"
+                        android:layout_marginTop="36dp"
                         android:layout_marginLeft="16dp"
                         android:layout_marginRight="16dp"
                         android:layout_marginBottom="12dp"

@@ -35,6 +35,9 @@ class TagsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_tags)
 
+        // Enable edge-to-edge with light icons (match MainActivity background)
+        com.example.notediary.utils.SystemBars.enableEdgeToEdge(this, lightStatusBar = false)
+
         initViews()
         setupViewModel()
         setupRecyclerView()
@@ -46,6 +49,10 @@ class TagsActivity : AppCompatActivity() {
         rvTags = findViewById(R.id.rv_tags)
         emptyStateLayout = findViewById(R.id.empty_state_layout)
         fabCreateTag = findViewById(R.id.fab_create_tag)
+
+        // Apply status bar margin to toolbar so it sits below status bar
+        val toolbar = findViewById<View>(R.id.toolbar)
+        com.example.notediary.utils.SystemBars.applyStatusBarMargin(toolbar)
 
         // Setup toolbar
         findViewById<View>(R.id.btn_back).setOnClickListener {

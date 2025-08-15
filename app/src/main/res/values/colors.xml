@@ -54,6 +54,8 @@
     <color name="background_color">#EEEEEE</color>
     <color name="text_primary">#212121</color>
     <color name="text_secondary">#757575</color>
+    <color name="text_color">#212121</color>
+    <color name="text_color_secondary">#757575</color>
     <color name="divider_color">#E0E0E0</color>
 
     <!-- Filter tabs now use overridden theme colors:

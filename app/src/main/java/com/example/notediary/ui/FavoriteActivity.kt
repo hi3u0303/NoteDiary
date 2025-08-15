@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.PopupMenu
+import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -19,40 +20,33 @@ import com.example.notediary.adapter.NoteAdapter
 import com.example.notediary.adapter.OnTagsLoadListener
 import com.example.notediary.data.Note
 import com.example.notediary.data.Tag
+import com.example.notediary.ui.dialogs.SortDialogFragment
 import com.example.notediary.viewmodel.NoteViewModel
 import com.example.notediary.viewmodel.TagViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+
 
 class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
 
     private lateinit var toolbar: androidx.appcompat.widget.Toolbar
-    private lateinit var recyclerViewNotes: RecyclerView
-    private lateinit var emptyStateLayout: LinearLayout
-    private lateinit var popupAnchor: View
-
+    private lateinit var recyclerViewNotes: androidx.recyclerview.widget.RecyclerView
+    private lateinit var emptyStateLayout: android.widget.LinearLayout
     private lateinit var noteViewModel: NoteViewModel
-    private lateinit var tagViewModel: TagViewModel
-    private lateinit var notesAdapter: NoteAdapter
-
+    private var tagViewModel: TagViewModel? = null
+    private lateinit var noteAdapter: NoteAdapter
     private var isGridLayout = false
-
-    companion object {
-        private const val ADD_NOTE_REQUEST_CODE = 1001
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_favorite)
-        // Edge-to-edge with light status bar (dark icons)
-        com.example.notediary.utils.SystemBars.enableEdgeToEdge(this, lightStatusBar = true)
-        com.example.notediary.utils.SystemBars.applyStatusBarMargin(toolbar)
-
 
         initViews()
         setupViewModel()
         setupToolbar()
         setupRecyclerView()
+        // Edge-to-edge with dark icons disabled (light icons like MainActivity)
+        com.example.notediary.utils.SystemBars.enableEdgeToEdge(this, lightStatusBar = false)
+        com.example.notediary.utils.SystemBars.applyStatusBarMargin(toolbar)
+
         observeNotes()
         setupEmptyState()
     }
@@ -61,12 +55,12 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
         toolbar = findViewById(R.id.toolbar)
         recyclerViewNotes = findViewById(R.id.recyclerViewNotes)
         emptyStateLayout = findViewById(R.id.emptyStateLayout)
-        popupAnchor = findViewById(R.id.popup_anchor)
     }
 
     private fun setupViewModel() {
         noteViewModel = ViewModelProvider(this)[NoteViewModel::class.java]
-        tagViewModel = ViewModelProvider(this)[TagViewModel::class.java]
+        // TagViewModel may be used by NoteAdapter for tags
+        tagViewModel = ViewModelProvider(this)[com.example.notediary.viewmodel.TagViewModel::class.java]
     }
 
     private fun setupToolbar() {
@@ -79,17 +73,20 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
     }
 
     private fun setupRecyclerView() {
-        notesAdapter = NoteAdapter(
-            onNoteClick = { note -> onNoteClick(note) },
-            onFavoriteClick = { note -> onFavoriteClick(note) },
-            onNoteLongClick = { note -> onNoteLongClick(note) },
+        noteAdapter = NoteAdapter(
+            onNoteClick = { note ->
+                val intent = Intent(this, AddNoteActivity::class.java)
+                intent.putExtra(AddNoteActivity.EXTRA_NOTE_ID, note.id)
+                startActivity(intent)
+            },
+            onFavoriteClick = { note -> noteViewModel.toggleFavorite(note) },
+            onNoteLongClick = { _ -> /* no-op */ },
             tagViewModel = tagViewModel,
             onTagsLoadListener = this,
             coroutineScope = lifecycleScope
         )
-
         recyclerViewNotes.apply {
-            adapter = notesAdapter
+            adapter = noteAdapter
             layoutManager = LinearLayoutManager(this@FavoriteActivity)
         }
     }
@@ -97,61 +94,21 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
 
 
     private fun observeNotes() {
-        noteViewModel.allNotes.observe(this) { notes ->
-            applyCurrentFilter()
-        }
+        noteViewModel.getFavoriteNotes().observe(this, Observer { notes ->
+            noteAdapter.submitList(notes)
+            updateEmptyState(notes.isEmpty())
+        })
     }
 
-    private fun applyCurrentFilter() {
-        noteViewModel.allNotes.value?.let { allNotes ->
-            // Only show favorite notes
-            val favoriteNotes = allNotes.filter {
-                it.isFavorite && !it.isArchived && !it.isDeleted
-            }.sortedWith(compareByDescending<Note> { it.isPinned }.thenByDescending { it.updatedAt })
-
-            notesAdapter.submitList(favoriteNotes)
-            updateEmptyState(favoriteNotes.isEmpty())
-            updateToolbarTitle(favoriteNotes.size)
-        }
-    }
-
-    private fun updateToolbarTitle(count: Int) {
-        val title = if (count == 0) "Favorite" else "Favorite"
-        supportActionBar?.title = title
-    }
 
     private fun setupEmptyState() {
-        // Empty state is now handled in layout_empty_state_favorite.xml
-        // No need to set default values here as they are defined in the layout
+        // Empty state content is now defined in layout_empty_state_favorite.xml
+        // No need to set content programmatically
     }
 
     private fun updateEmptyState(isEmpty: Boolean) {
         emptyStateLayout.visibility = if (isEmpty) View.VISIBLE else View.GONE
         recyclerViewNotes.visibility = if (isEmpty) View.GONE else View.VISIBLE
-    }
-
-    private fun onNoteClick(note: Note) {
-        val intent = Intent(this, AddNoteActivity::class.java)
-        intent.putExtra(AddNoteActivity.EXTRA_NOTE_ID, note.id)
-        startActivityForResult(intent, ADD_NOTE_REQUEST_CODE)
-    }
-
-    private fun onFavoriteClick(note: Note) {
-        noteViewModel.toggleFavorite(note)
-        val message = if (note.isFavorite) {
-            "Added to favorites"
-        } else {
-            "Removed from favorites"
-        }
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-
-        // Refresh the list immediately to update the view
-        applyCurrentFilter()
-    }
-
-    private fun onNoteLongClick(note: Note) {
-        // Handle long click - could show context menu
-        Toast.makeText(this, "Long clicked: ${note.title}", Toast.LENGTH_SHORT).show()
     }
 
 
@@ -165,13 +122,7 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
         }
     }
 
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == ADD_NOTE_REQUEST_CODE && resultCode == RESULT_OK) {
-            // Refresh the list when returning from AddNoteActivity
-            applyCurrentFilter()
-        }
-    }
+
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.menu_favorite, menu)
@@ -193,7 +144,7 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
     }
 
     private fun showPopupMenu() {
-        val popupMenu = PopupMenu(this, popupAnchor)
+        val popupMenu = PopupMenu(this, toolbar)
         popupMenu.menuInflater.inflate(R.menu.popup_menu_favorite, popupMenu.menu)
 
         // Đặt popup menu hiển thị ở góc phải
@@ -201,20 +152,8 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
 
         popupMenu.setOnMenuItemClickListener { item ->
             when (item.itemId) {
-                R.id.action_search -> {
-                    showSearchDialog()
-                    true
-                }
                 R.id.action_sort -> {
                     showSortDialog()
-                    true
-                }
-                R.id.action_filter -> {
-                    showFilterDialog()
-                    true
-                }
-                R.id.action_toggle_layout -> {
-                    toggleLayout()
                     true
                 }
                 else -> false
@@ -224,30 +163,25 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
         popupMenu.show()
     }
 
-    private fun showSearchDialog() {
-        Toast.makeText(this, "Search functionality", Toast.LENGTH_SHORT).show()
-        // TODO: Implement search functionality
+    // Selection mode removed in NoteAdapter-unified UI
+    private fun enterSelectionMode() {}
+    private fun exitSelectionMode() {
+        supportActionBar?.title = "Favorites"
+        invalidateOptionsMenu()
     }
 
     private fun showSortDialog() {
-        Toast.makeText(this, "Sort functionality", Toast.LENGTH_SHORT).show()
-        // TODO: Implement sort functionality
+        val sortDialog = SortDialogFragment()
+        sortDialog.show(supportFragmentManager, "SortDialog")
     }
 
-    private fun showFilterDialog() {
-        Toast.makeText(this, "Filter functionality", Toast.LENGTH_SHORT).show()
-        // TODO: Implement filter functionality
-    }
 
-    private fun toggleLayout() {
-        isGridLayout = !isGridLayout
-        if (isGridLayout) {
-            notesAdapter.setViewType(NoteAdapter.VIEW_TYPE_GRID)
-            recyclerViewNotes.layoutManager = StaggeredGridLayoutManager(2, StaggeredGridLayoutManager.VERTICAL)
-        } else {
-            notesAdapter.setViewType(NoteAdapter.VIEW_TYPE_LIST)
-            recyclerViewNotes.layoutManager = LinearLayoutManager(this)
-        }
-        Toast.makeText(this, if (isGridLayout) "Grid view" else "List view", Toast.LENGTH_SHORT).show()
+
+    // Note click now handled inline in NoteAdapter lambda
+
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        super.onBackPressed()
     }
 }

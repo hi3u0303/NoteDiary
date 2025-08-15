@@ -2,8 +2,6 @@ package com.example.notediary
 
 import android.content.Context
 import android.content.Intent
-import androidx.test.core.app.ApplicationProvider
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.notediary.data.Note
 import com.example.notediary.data.Priority
 import com.example.notediary.receiver.ReminderBroadcastReceiver
@@ -11,20 +9,22 @@ import com.example.notediary.utils.AlarmScheduler
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.util.*
 
-@RunWith(AndroidJUnit4::class)
+@RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
 class ReminderNotificationTest {
-    
+
     private lateinit var context: Context
     private lateinit var alarmScheduler: AlarmScheduler
     private lateinit var reminderReceiver: ReminderBroadcastReceiver
-    
+
     @Before
     fun setup() {
-        context = ApplicationProvider.getApplicationContext()
+        context = RuntimeEnvironment.getApplication()
         alarmScheduler = AlarmScheduler(context)
         reminderReceiver = ReminderBroadcastReceiver()
     }

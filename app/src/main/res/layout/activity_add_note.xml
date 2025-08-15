@@ -261,9 +261,13 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
-        android:layout_margin="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="80dp"
+        android:contentDescription="Additional actions"
+        android:elevation="8dp"
         android:src="@drawable/ic_add"
         app:backgroundTint="#E3FF91"
-        android:contentDescription="Additional actions" />
+        app:fabCustomSize="@dimen/fab_actions_size" />
+
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

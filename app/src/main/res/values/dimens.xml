@@ -19,4 +19,7 @@
     <dimen name="bookmark_button_margin_top">2dp</dimen>
     <dimen name="bookmark_button_corner_radius">18dp</dimen>
 
+    <!-- FAB custom size: status bar height (24dp) + additional space (16dp) -->
+    <dimen name="fab_actions_size">40dp</dimen>
+
 </resources>

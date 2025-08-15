@@ -29,7 +29,6 @@ class DrawActivity : AppCompatActivity() {
     private lateinit var btnBack: ImageButton
     private lateinit var btnUndo: ImageButton
     private lateinit var btnRedo: ImageButton
-    private lateinit var btnPen: ImageButton
     private lateinit var btnEraser: ImageButton
     private lateinit var btnPalette: ImageButton
 
@@ -41,18 +40,8 @@ class DrawActivity : AppCompatActivity() {
     }
 
     private fun enableImmersiveMode() {
-        val window = window
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-            // Edge-to-edge: draw behind system bars but keep them visible
-            window.setDecorFitsSystemWindows(false)
-        } else {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility = (
-                android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-                android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-            )
-        }
+        // Enable edge-to-edge with transparent status bar
+        com.example.notediary.utils.SystemBars.enableEdgeToEdge(this, lightStatusBar = false)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,9 +50,9 @@ class DrawActivity : AppCompatActivity() {
 
         enableImmersiveMode()
 
-        // Apply status bar margin to the custom top toolbar
-        val topToolbar = findViewById<View>(R.id.top_toolbar)
-        com.example.notediary.utils.SystemBars.applyStatusBarMargin(topToolbar)
+        // Apply status bar margin to the main toolbar container
+        val mainToolbar = findViewById<View>(R.id.main_toolbar)
+        com.example.notediary.utils.SystemBars.applyStatusBarMargin(mainToolbar)
 
         // Read existing drawing path if provided
         existingDrawingPath = intent.getStringExtra("existing_drawing_path")
@@ -79,7 +68,6 @@ class DrawActivity : AppCompatActivity() {
         btnBack = findViewById(R.id.btn_back_drawing)
         btnUndo = findViewById(R.id.btn_undo_drawing)
         btnRedo = findViewById(R.id.btn_redo_drawing)
-        btnPen = findViewById(R.id.btn_pen)
         btnEraser = findViewById(R.id.btn_eraser)
         btnPalette = findViewById(R.id.btn_palette)
 
@@ -101,6 +89,10 @@ class DrawActivity : AppCompatActivity() {
             btnUndo.alpha = if (canUndo) 1.0f else 0.5f
             btnRedo.alpha = if (canRedo) 1.0f else 0.5f
         }
+
+        // Set draw mode as default and highlight draw button
+        drawingView.setEraserMode(false)
+        updateToolTints(active = btnPalette)
     }
 
     private fun setupClickListeners() {
@@ -110,18 +102,17 @@ class DrawActivity : AppCompatActivity() {
         btnUndo.setOnClickListener { drawingView.undo() }
         btnRedo.setOnClickListener { drawingView.redo() }
 
-        // Pen: set to draw mode with last selected color
-        btnPen.setOnClickListener {
-            drawingView.setEraserMode(false)
-            updateToolTints(active = btnPen)
-        }
         // Eraser: set paint color to background (white)
         btnEraser.setOnClickListener {
             drawingView.setEraserMode(true)
             updateToolTints(active = btnEraser)
         }
-        // Palette: open simple color chooser (quick preset)
-        btnPalette.setOnClickListener { showColorPaletteDialog() }
+        // Draw/Palette: set to draw mode and open color chooser
+        btnPalette.setOnClickListener {
+            drawingView.setEraserMode(false)
+            updateToolTints(active = btnPalette)
+            showColorPaletteDialog()
+        }
     }
 
     private fun saveDrawing() {
@@ -169,7 +160,7 @@ class DrawActivity : AppCompatActivity() {
             .setItems(labels) { dialog, which ->
                 drawingView.setEraserMode(false)
                 drawingView.setColor(colors[which])
-                updateToolTints(active = btnPen)
+                updateToolTints(active = btnPalette)
                 dialog.dismiss()
             }
         builder.show()
@@ -178,7 +169,7 @@ class DrawActivity : AppCompatActivity() {
     private fun updateToolTints(active: ImageButton) {
         val activeAlpha = 1.0f
         val inactiveAlpha = 0.6f
-        listOf(btnPen, btnEraser, btnPalette).forEach { btn ->
+        listOf(btnEraser, btnPalette).forEach { btn ->
             btn.alpha = if (btn == active) activeAlpha else inactiveAlpha
         }
     }

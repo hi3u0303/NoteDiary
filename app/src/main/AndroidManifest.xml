@@ -145,6 +145,12 @@
             android:exported="false"
             android:parentActivityName=".MainActivity" />
 
+        <!-- PIN Lock Activity -->
+        <activity
+            android:name=".PinLockActivity"
+            android:exported="false"
+            android:theme="@style/Theme.NoteDiary"
+            android:screenOrientation="portrait" />
 
 
 
@@ -201,6 +207,12 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+
+        <!-- Fix for AdMob and Firebase Analytics conflict -->
+        <property
+            android:name="android.adservices.AD_SERVICES_CONFIG"
+            android:resource="@xml/gma_ad_services_config"
+            tools:replace="android:resource" />
 
     </application>
 

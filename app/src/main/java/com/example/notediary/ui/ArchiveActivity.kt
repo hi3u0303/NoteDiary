@@ -14,24 +14,33 @@ import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import com.example.notediary.AddNoteActivity
 import com.example.notediary.R
 import com.example.notediary.data.Note
-import com.example.notediary.ui.adapters.NotesAdapter
+import com.example.notediary.adapter.NoteAdapter
+import com.example.notediary.adapter.OnTagsLoadListener
 import com.example.notediary.ui.dialogs.SortDialogFragment
 import com.example.notediary.viewmodel.NoteViewModel
+import com.example.notediary.viewmodel.TagViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
 import androidx.core.content.ContextCompat
 import android.widget.Toast
 
-class ArchiveActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
+class ArchiveActivity : AppCompatActivity(), OnTagsLoadListener {
+    override suspend fun getTagsForNote(noteId: Long): List<com.example.notediary.data.Tag> {
+        return try {
+            tagViewModel?.getTagsForNoteSync(noteId) ?: emptyList()
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
 
     private lateinit var toolbar: androidx.appcompat.widget.Toolbar
     private lateinit var recyclerViewNotes: androidx.recyclerview.widget.RecyclerView
     private lateinit var emptyStateLayout: android.widget.LinearLayout
     private lateinit var noteViewModel: NoteViewModel
-    private lateinit var notesAdapter: NotesAdapter
+    private var tagViewModel: TagViewModel? = null
+    private lateinit var noteAdapter: NoteAdapter
     private var isGridLayout = false
-    private var selectedNotes = mutableSetOf<Note>()
-    private var isSelectionMode = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,8 +50,8 @@ class ArchiveActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
         setupViewModel()
         setupToolbar()
         setupRecyclerView()
-        // Edge-to-edge with light status bar (dark icons) because background is light
-        com.example.notediary.utils.SystemBars.enableEdgeToEdge(this, lightStatusBar = true)
+        // Edge-to-edge with dark icons disabled (light icons like MainActivity)
+        com.example.notediary.utils.SystemBars.enableEdgeToEdge(this, lightStatusBar = false)
         com.example.notediary.utils.SystemBars.applyStatusBarMargin(toolbar)
 
         observeNotes()
@@ -57,6 +66,8 @@ class ArchiveActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
 
     private fun setupViewModel() {
         noteViewModel = ViewModelProvider(this)[NoteViewModel::class.java]
+        // TagViewModel may be used by NoteAdapter for tags
+        tagViewModel = ViewModelProvider(this)[com.example.notediary.viewmodel.TagViewModel::class.java]
     }
 
     private fun setupToolbar() {
@@ -69,16 +80,27 @@ class ArchiveActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
     }
 
     private fun setupRecyclerView() {
-        notesAdapter = NotesAdapter(this, isArchiveMode = true)
+        noteAdapter = NoteAdapter(
+            onNoteClick = { note ->
+                val intent = Intent(this, AddNoteActivity::class.java)
+                intent.putExtra(AddNoteActivity.EXTRA_NOTE_ID, note.id)
+                startActivity(intent)
+            },
+            onFavoriteClick = { note -> noteViewModel.toggleFavorite(note) },
+            onNoteLongClick = { _ -> /* no-op */ },
+            tagViewModel = tagViewModel,
+            onTagsLoadListener = this,
+            coroutineScope = lifecycleScope
+        )
         recyclerViewNotes.apply {
-            adapter = notesAdapter
+            adapter = noteAdapter
             layoutManager = LinearLayoutManager(this@ArchiveActivity)
         }
     }
 
     private fun observeNotes() {
         noteViewModel.archivedNotes.observe(this, Observer { notes ->
-            notesAdapter.submitList(notes)
+            noteAdapter.submitList(notes)
             updateEmptyState(notes.isEmpty())
         })
     }
@@ -101,61 +123,33 @@ class ArchiveActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
 
     private fun updateMenuVisibility(menu: Menu?) {
         menu?.let {
-            val hasNotes = notesAdapter.currentList.isNotEmpty()
-            it.findItem(R.id.action_select)?.isVisible = !isSelectionMode && hasNotes
-            it.findItem(R.id.action_sort)?.isVisible = !isSelectionMode && hasNotes
-            it.findItem(R.id.action_unarchive)?.isVisible = isSelectionMode && selectedNotes.isNotEmpty()
-            it.findItem(R.id.action_delete)?.isVisible = isSelectionMode && selectedNotes.isNotEmpty()
-            it.findItem(R.id.action_cancel_selection)?.isVisible = isSelectionMode
+            val hasNotes = noteAdapter.currentList.isNotEmpty()
+            // Selection mode removed for consistency with MainActivity
+            it.findItem(R.id.action_select)?.isVisible = false
+            it.findItem(R.id.action_sort)?.isVisible = hasNotes
+            it.findItem(R.id.action_unarchive)?.isVisible = false
+            it.findItem(R.id.action_delete)?.isVisible = false
+            it.findItem(R.id.action_cancel_selection)?.isVisible = false
         }
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
             android.R.id.home -> {
-                if (isSelectionMode) {
-                    exitSelectionMode()
-                } else {
-                    finish()
-                }
-                true
-            }
-            R.id.action_select -> {
-                enterSelectionMode()
+                finish()
                 true
             }
             R.id.action_sort -> {
                 showSortDialog()
                 true
             }
-            R.id.action_unarchive -> {
-                unarchiveSelectedNotes()
-                true
-            }
-            R.id.action_delete -> {
-                deleteSelectedNotes()
-                true
-            }
-            R.id.action_cancel_selection -> {
-                exitSelectionMode()
-                true
-            }
             else -> super.onOptionsItemSelected(item)
         }
     }
 
-    private fun enterSelectionMode() {
-        isSelectionMode = true
-        notesAdapter.setSelectionMode(true)
-        supportActionBar?.title = "Select notes"
-        invalidateOptionsMenu()
-    }
-
+    // Selection mode removed in NoteAdapter-unified UI
+    private fun enterSelectionMode() {}
     private fun exitSelectionMode() {
-        isSelectionMode = false
-        selectedNotes.clear()
-        notesAdapter.setSelectionMode(false)
-        notesAdapter.clearSelection()
         supportActionBar?.title = "Archive"
         invalidateOptionsMenu()
     }
@@ -165,87 +159,13 @@ class ArchiveActivity : AppCompatActivity(), NotesAdapter.OnNoteClickListener {
         sortDialog.show(supportFragmentManager, "SortDialog")
     }
 
-    private fun unarchiveSelectedNotes() {
-        selectedNotes.forEach { note ->
-            noteViewModel.updateNoteArchiveStatus(note.id, false)
-        }
-        exitSelectionMode()
-    }
 
-    private fun deleteSelectedNotes() {
-        val count = selectedNotes.size
-        AlertDialog.Builder(this)
-            .setTitle(R.string.move_to_bin_title)
-            .setMessage(getString(R.string.move_notes_to_bin_message, count))
-            .setIcon(R.drawable.ic_delete)
-            .setPositiveButton(R.string.move_to_bin) { _, _ ->
-                selectedNotes.forEach { note ->
-                    noteViewModel.moveToRecycleBin(note.id)
-                }
-                showUndoSnackbar(count)
-                exitSelectionMode()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
 
-    private fun showUndoSnackbar(count: Int) {
-        val message = if (count == 1) {
-            getString(R.string.note_moved_to_bin)
-        } else {
-            getString(R.string.notes_moved_to_bin, count)
-        }
-        Snackbar.make(recyclerViewNotes, message, Snackbar.LENGTH_LONG)
-            .setAction(R.string.undo) {
-                // Note: We can't easily undo multiple notes here since we don't have the note objects anymore
-                // But we can show a message to go to recycle bin to restore
-                Toast.makeText(this, R.string.go_to_recycle_bin_to_restore, Toast.LENGTH_LONG).show()
-            }
-            .setActionTextColor(ContextCompat.getColor(this, R.color.primary_blue))
-            .show()
-    }
+    // Note click now handled inline in NoteAdapter lambda
 
-    override fun onNoteClick(note: Note) {
-        if (isSelectionMode) {
-            toggleNoteSelection(note)
-        } else {
-            val intent = Intent(this, AddNoteActivity::class.java)
-            intent.putExtra(AddNoteActivity.EXTRA_NOTE_ID, note.id)
-            startActivity(intent)
-        }
-    }
-
-    override fun onNoteLongClick(note: Note) {
-        if (!isSelectionMode) {
-            enterSelectionMode()
-            toggleNoteSelection(note)
-        }
-    }
-
-    private fun toggleNoteSelection(note: Note) {
-        if (selectedNotes.contains(note)) {
-            selectedNotes.remove(note)
-            notesAdapter.deselectNote(note)
-        } else {
-            selectedNotes.add(note)
-            notesAdapter.selectNote(note)
-        }
-
-        supportActionBar?.title = if (selectedNotes.isEmpty()) {
-            "Select notes"
-        } else {
-            "${selectedNotes.size} selected"
-        }
-
-        invalidateOptionsMenu()
-    }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (isSelectionMode) {
-            exitSelectionMode()
-        } else {
-            super.onBackPressed()
-        }
+        super.onBackPressed()
     }
 }
