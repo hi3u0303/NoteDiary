@@ -3,15 +3,13 @@ package com.example.notediary.adapter
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageButton
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.example.notediary.R
 import com.example.notediary.data.Tag
 
 class TagListAdapter(
-    private val onTagClick: (Tag) -> Unit,
-    private val onTagMenuClick: (Tag, View) -> Unit
+    private val onTagClick: (Tag) -> Unit
 ) : RecyclerView.Adapter<TagListAdapter.TagViewHolder>() {
 
     private val tags = mutableListOf<Tag>()
@@ -20,7 +18,6 @@ class TagListAdapter(
     class TagViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val tagName: TextView = itemView.findViewById(R.id.tv_tag_name)
         val noteCount: TextView = itemView.findViewById(R.id.tv_note_count)
-        val menuButton: ImageButton = itemView.findViewById(R.id.btn_tag_menu)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): TagViewHolder {
@@ -48,10 +45,6 @@ class TagListAdapter(
         holder.itemView.setOnClickListener {
             onTagClick(tag)
         }
-
-        holder.menuButton.setOnClickListener {
-            onTagMenuClick(tag, it)
-        }
     }
 
     override fun getItemCount(): Int = tags.size
@@ -68,12 +61,5 @@ class TagListAdapter(
         notifyDataSetChanged()
     }
 
-    fun removeTag(tag: Tag) {
-        val position = tags.indexOf(tag)
-        if (position != -1) {
-            tags.removeAt(position)
-            tagNoteCounts.remove(tag.id)
-            notifyItemRemoved(position)
-        }
-    }
+
 }

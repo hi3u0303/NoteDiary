@@ -3,27 +3,23 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="4dp"
-    app:cardCornerRadius="12dp"
-    app:cardElevation="2dp"
-    android:foreground="?attr/selectableItemBackground"
-    android:clickable="true"
-    android:focusable="true">
+    android:backgroundTint="@color/white"
+    android:layout_marginBottom="10dp"
+    app:cardCornerRadius="20dp"
+    app:cardElevation="8dp">
 
     <LinearLayout
-        android:layout_width="match_parent"
+        android:layout_width="400dp"
         android:layout_height="wrap_content"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="16dp"
-        android:gravity="center_vertical">
+        android:padding="6dp">
 
         <!-- Tag Icon -->
         <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            style="@style/TagIcon"
             android:src="@drawable/ic_tag"
-            android:layout_marginEnd="16dp"
-            app:tint="@color/green" />
+            app:tint="@color/primary_blue" />
 
         <!-- Tag Content -->
         <LinearLayout
@@ -35,34 +31,18 @@
             <!-- Tag Name -->
             <TextView
                 android:id="@+id/tv_tag_name"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="#sample_tag"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                android:textColor="@color/text_primary" />
+                style="@style/TagNameText"
+                android:text="#sample_tag" />
 
             <!-- Note Count -->
             <TextView
                 android:id="@+id/tv_note_count"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="5 notes"
-                android:textSize="12sp"
-                android:textColor="@color/text_secondary"
-                android:layout_marginTop="4dp" />
+                style="@style/TagNoteCountText"
+                android:text="5 notes" />
 
         </LinearLayout>
 
-        <!-- Menu Button -->
-        <ImageButton
-            android:id="@+id/btn_tag_menu"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_more_vert"
-            android:contentDescription="Tag menu"
-            app:tint="@color/text_secondary" />
+
 
     </LinearLayout>
 

@@ -12,8 +12,6 @@
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         android:elevation="4dp"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
         app:titleTextColor="@android:color/white">
 
         <LinearLayout
@@ -172,17 +170,5 @@
         </LinearLayout>
 
     </FrameLayout>
-
-    <!-- Add Note FAB -->
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fab_add_note"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_margin="16dp"
-        android:layout_gravity="bottom|end"
-        android:src="@drawable/ic_add"
-        app:tint="@android:color/white"
-        app:backgroundTint="@color/fab_background"
-        android:contentDescription="Add new note" />
 
 </LinearLayout>

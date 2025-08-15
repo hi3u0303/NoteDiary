@@ -4,7 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.PopupMenu
+
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -16,7 +16,7 @@ import com.example.notediary.R
 import com.example.notediary.adapter.TagListAdapter
 import com.example.notediary.data.Tag
 import com.example.notediary.viewmodel.TagViewModel
-import com.google.android.material.floatingactionbutton.FloatingActionButton
+
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -26,7 +26,6 @@ class TagsActivity : AppCompatActivity() {
 
     private lateinit var rvTags: RecyclerView
     private lateinit var emptyStateLayout: LinearLayout
-    private lateinit var fabCreateTag: FloatingActionButton
 
     private lateinit var tagViewModel: TagViewModel
     private lateinit var tagAdapter: TagListAdapter
@@ -48,7 +47,6 @@ class TagsActivity : AppCompatActivity() {
     private fun initViews() {
         rvTags = findViewById(R.id.rv_tags)
         emptyStateLayout = findViewById(R.id.empty_state_layout)
-        fabCreateTag = findViewById(R.id.fab_create_tag)
 
         // Apply status bar margin to toolbar so it sits below status bar
         val toolbar = findViewById<View>(R.id.toolbar)
@@ -76,9 +74,6 @@ class TagsActivity : AppCompatActivity() {
                 intent.putExtra(TagNotesActivity.EXTRA_TAG_ID, tag.id)
                 intent.putExtra(TagNotesActivity.EXTRA_TAG_NAME, tag.name)
                 startActivity(intent)
-            },
-            onTagMenuClick = { tag, view ->
-                showTagContextMenu(tag, view)
             }
         )
 
@@ -89,9 +84,7 @@ class TagsActivity : AppCompatActivity() {
     }
 
     private fun setupClickListeners() {
-        fabCreateTag.setOnClickListener {
-            showCreateTagDialog()
-        }
+        // No click listeners needed for now
     }
 
     private fun observeTags() {
@@ -124,104 +117,5 @@ class TagsActivity : AppCompatActivity() {
         rvTags.visibility = if (isEmpty) View.GONE else View.VISIBLE
     }
 
-    private fun showCreateTagDialog() {
-        // This will be implemented similar to the existing tag creation dialog
-        // For now, show a simple toast
-        Toast.makeText(this, "Create tag dialog will be implemented", Toast.LENGTH_SHORT).show()
-    }
 
-    private fun showTagContextMenu(tag: Tag, view: View) {
-        val popup = PopupMenu(this, view)
-        popup.menuInflater.inflate(R.menu.menu_tag_context, popup.menu)
-        
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                R.id.action_edit_tag -> {
-                    editTag(tag)
-                    true
-                }
-                R.id.action_delete_tag -> {
-                    showDeleteTagDialog(tag)
-                    true
-                }
-                else -> false
-            }
-        }
-        
-        popup.show()
-    }
-
-    private fun editTag(tag: Tag) {
-        // Open dialog to rename tag quickly
-        val input = android.widget.EditText(this).apply {
-            setText(tag.name)
-            setSelection(text.length)
-            hint = "Nhập tên tag"
-        }
-
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("Sửa tên tag")
-            .setView(input)
-            .setNegativeButton("Hủy", null)
-            .setPositiveButton("Lưu", null)
-            .create()
-
-        dialog.setOnShowListener {
-            val btn = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-            btn.setOnClickListener {
-                val newName = input.text.toString().trim()
-                when {
-                    newName.isEmpty() -> {
-                        input.error = "Tên không được để trống"
-                    }
-                    newName == tag.name -> {
-                        dialog.dismiss()
-                    }
-                    else -> {
-                        CoroutineScope(Dispatchers.IO).launch {
-                            val existing = tagViewModel.getTagByName(newName)
-                            withContext(Dispatchers.Main) {
-                                if (existing != null && existing.id != tag.id) {
-                                    input.error = "Tag này đã tồn tại"
-                                } else {
-                                    tagViewModel.updateTag(tag.copy(name = newName))
-                                    Toast.makeText(this@TagsActivity, "Đã cập nhật tag", Toast.LENGTH_SHORT).show()
-                                    dialog.dismiss()
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        dialog.show()
-    }
-
-    private fun showDeleteTagDialog(tag: Tag) {
-        AlertDialog.Builder(this)
-            .setTitle("Delete Tag")
-            .setMessage("Are you sure you want to delete the tag \"${tag.name}\"? This action cannot be undone.")
-            .setPositiveButton("Delete") { _, _ ->
-                deleteTag(tag)
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    private fun deleteTag(tag: Tag) {
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                tagViewModel.deleteTag(tag)
-                withContext(Dispatchers.Main) {
-                    tagAdapter.removeTag(tag)
-                    Toast.makeText(this@TagsActivity, "Tag deleted successfully", Toast.LENGTH_SHORT).show()
-                }
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@TagsActivity, "Error deleting tag", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-    }
 }

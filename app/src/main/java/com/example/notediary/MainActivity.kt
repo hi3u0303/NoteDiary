@@ -61,7 +61,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
     private lateinit var toolbar: Toolbar
     private lateinit var btnViewGrid: ImageButton
     private lateinit var btnViewList: ImageButton
-    private lateinit var btnPopupMenu: ImageButton
+    private lateinit var btnPopupMenu: androidx.appcompat.widget.AppCompatButton
     private lateinit var searchContainer: android.widget.LinearLayout
     private lateinit var searchEditText: EditText
     private lateinit var recyclerView: RecyclerView
@@ -870,6 +870,10 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
                     generateTestData()
                     true
                 }
+                R.id.menu_delete_all -> {
+                    showDeleteAllConfirmationDialog()
+                    true
+                }
                 else -> false
             }
         }
@@ -1152,6 +1156,45 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
             }
             .setNegativeButton("Cancel", null)
             .show()
+    }
+
+    private fun showDeleteAllConfirmationDialog() {
+        // Get current note count for the dialog message
+        val currentNotes = noteAdapter.currentList
+        val noteCount = currentNotes.size
+
+        if (noteCount == 0) {
+            Toast.makeText(this, "No notes to delete", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Delete All Notes")
+            .setMessage("Are you sure you want to move all $noteCount notes to recycle bin?\n\nThis action will move all notes to the recycle bin where they can be restored or permanently deleted.")
+            .setIcon(R.drawable.ic_delete_forever)
+            .setPositiveButton("Delete All") { _, _ ->
+                deleteAllNotes()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun deleteAllNotes() {
+        val currentNotes = noteAdapter.currentList.toList()
+        val noteCount = currentNotes.size
+
+        // Move all notes to recycle bin using coroutines for better performance
+        lifecycleScope.launch {
+            currentNotes.forEach { note ->
+                noteViewModel.moveToRecycleBin(note.id)
+            }
+
+            // Show success message on main thread
+            Toast.makeText(this@MainActivity, "$noteCount notes moved to recycle bin", Toast.LENGTH_LONG).show()
+
+            // Refresh current view to show empty state
+            refreshCurrentView()
+        }
     }
 
     private fun showUndoSnackbar(note: Note) {

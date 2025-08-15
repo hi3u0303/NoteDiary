@@ -142,4 +142,92 @@
         <item name="android:tint">#666666</item>
     </style>
 
+    <!-- Tags RecyclerView Theme -->
+    <style name="TagsRecyclerView">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:padding">16dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">24dp</item>
+        <item name="android:clipToPadding">false</item>
+        <item name="android:clipChildren">false</item>
+        <item name="android:scrollbars">vertical</item>
+        <item name="android:scrollbarStyle">outsideOverlay</item>
+        <item name="android:scrollbarThumbVertical">@drawable/scrollbar_thumb</item>
+        <item name="android:scrollbarTrackVertical">@drawable/scrollbar_track</item>
+        <item name="android:fadeScrollbars">true</item>
+        <item name="android:scrollbarFadeDuration">1200</item>
+        <item name="android:scrollbarDefaultDelayBeforeFade">2500</item>
+        <item name="android:overScrollMode">ifContentScrolls</item>
+        <item name="android:nestedScrollingEnabled">true</item>
+        <item name="android:background">@android:color/transparent</item>
+        <item name="android:layoutAnimation">@anim/layout_animation_slide_from_bottom</item>
+    </style>
+
+    <!-- Tag List Item Theme -->
+    <style name="TagListItem" parent="Widget.MaterialComponents.CardView">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_margin">8dp</item>
+        <item name="cardCornerRadius">16dp</item>
+        <item name="cardElevation">4dp</item>
+        <item name="cardMaxElevation">8dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:foreground">@drawable/tag_item_ripple</item>
+        <item name="cardBackgroundColor">@color/tag_card_background</item>
+        <item name="android:stateListAnimator">@animator/tag_item_animator</item>
+        <item name="rippleColor">@color/tag_ripple_color</item>
+        <item name="cardPreventCornerOverlap">true</item>
+        <item name="cardUseCompatPadding">true</item>
+    </style>
+
+    <!-- Tag Icon Theme -->
+    <style name="TagIcon">
+        <item name="android:layout_width">28dp</item>
+        <item name="android:layout_height">28dp</item>
+        <item name="android:layout_marginEnd">16dp</item>
+        <item name="android:scaleType">centerInside</item>
+        <item name="android:background">@drawable/tag_icon_background</item>
+        <item name="android:padding">6dp</item>
+        <item name="android:elevation">1dp</item>
+    </style>
+
+    <!-- Tag Name Text Theme -->
+    <style name="TagNameText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.01</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <!-- Tag Note Count Text Theme -->
+    <style name="TagNoteCountText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:alpha">0.8</item>
+    </style>
+
+    <!-- Tag Menu Button Theme -->
+    <style name="TagMenuButton" parent="Widget.AppCompat.ImageButton">
+        <item name="android:layout_width">40dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:src">@drawable/ic_more_vert</item>
+        <item name="android:contentDescription">Tag options</item>
+        <item name="android:scaleType">centerInside</item>
+        <item name="android:padding">8dp</item>
+        <item name="android:alpha">0.7</item>
+        <item name="android:layout_marginStart">8dp</item>
+    </style>
+
 </resources>

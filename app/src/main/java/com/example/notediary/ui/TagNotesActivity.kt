@@ -27,7 +27,7 @@ import com.example.notediary.data.Tag
 import com.example.notediary.ui.RecycleBinActivity
 import com.example.notediary.viewmodel.NoteViewModel
 import com.example.notediary.viewmodel.TagViewModel
-import com.google.android.material.floatingactionbutton.FloatingActionButton
+
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -45,7 +45,6 @@ class TagNotesActivity : AppCompatActivity(), OnTagsLoadListener {
     private lateinit var btnClearSearch: ImageButton
     private lateinit var rvNotes: RecyclerView
     private lateinit var emptyStateLayout: LinearLayout
-    private lateinit var fabAddNote: FloatingActionButton
 
     private lateinit var noteViewModel: NoteViewModel
     private lateinit var tagViewModel: TagViewModel
@@ -87,7 +86,6 @@ class TagNotesActivity : AppCompatActivity(), OnTagsLoadListener {
         btnClearSearch = findViewById(R.id.btn_clear_search)
         rvNotes = findViewById(R.id.rv_notes)
         emptyStateLayout = findViewById(R.id.empty_state_layout)
-        fabAddNote = findViewById(R.id.fab_add_note)
     }
 
     private fun setupViewModels() {
@@ -124,16 +122,6 @@ class TagNotesActivity : AppCompatActivity(), OnTagsLoadListener {
 
         btnMenu.setOnClickListener { view ->
             showMenuOptions(view)
-        }
-
-        fabAddNote.setOnClickListener {
-            val intent = Intent(this, AddNoteActivity::class.java)
-            // Pre-select this tag when creating new note
-            currentTag?.let { tag ->
-                intent.putExtra("preselected_tag_id", tag.id)
-                intent.putExtra("preselected_tag_name", tag.name)
-            }
-            startActivityForResult(intent, ADD_NOTE_REQUEST_CODE)
         }
     }
 

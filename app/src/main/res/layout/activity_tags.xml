@@ -13,8 +13,6 @@
         android:layout_height="?attr/actionBarSize"
         android:background="@android:color/transparent"
         android:elevation="0dp"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
         app:titleTextColor="@android:color/white">
 
         <LinearLayout
@@ -63,10 +61,7 @@
         <!-- Tags RecyclerView -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rv_tags"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:padding="16dp"
-            android:clipToPadding="false" />
+            style="@style/TagsRecyclerView" />
 
         <!-- Empty State -->
         <LinearLayout
@@ -81,17 +76,5 @@
         </LinearLayout>
 
     </LinearLayout>
-
-    <!-- Create Tag Button -->
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fab_create_tag"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_margin="16dp"
-        android:layout_gravity="bottom|end"
-        android:src="@drawable/ic_add"
-        app:tint="@android:color/white"
-        app:backgroundTint="@color/fab_background"
-        android:contentDescription="Create new tag" />
 
 </LinearLayout>

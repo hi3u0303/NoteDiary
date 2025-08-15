@@ -209,14 +209,15 @@
             android:orientation="horizontal">
 
             <Button
-                android:id="@+id/btnForgotPin"
+                android:id="@+id/btnEnter"
                 android:layout_width="80dp"
                 android:layout_height="80dp"
                 android:layout_margin="8dp"
-                android:text="?"
-                android:textSize="20sp"
-                android:textColor="@color/text_color_secondary"
-                android:background="@drawable/pin_button_background_secondary"
+                android:text="✓"
+                android:textSize="24sp"
+                android:textColor="@color/white"
+                android:background="@drawable/pin_button_enter_background"
+                android:enabled="false"
                 style="?android:attr/borderlessButtonStyle" />
 
             <Button

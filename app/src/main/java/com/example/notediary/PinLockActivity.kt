@@ -19,6 +19,7 @@ class PinLockActivity : AppCompatActivity() {
     private lateinit var tvErrorMessage: TextView
     private lateinit var pinDots: List<View>
     private lateinit var pinManager: PinManager
+    private lateinit var btnEnter: Button
     
     private var currentPin = ""
     private var pinMode = PinMode.VERIFY
@@ -62,7 +63,8 @@ class PinLockActivity : AppCompatActivity() {
         tvPinTitle = findViewById(R.id.tvPinTitle)
         tvPinSubtitle = findViewById(R.id.tvPinSubtitle)
         tvErrorMessage = findViewById(R.id.tvErrorMessage)
-        
+        btnEnter = findViewById(R.id.btnEnter)
+
         pinDots = listOf(
             findViewById(R.id.pinDot1),
             findViewById(R.id.pinDot2),
@@ -116,9 +118,21 @@ class PinLockActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnDelete).setOnClickListener {
             removeDigit()
         }
-        
-        findViewById<Button>(R.id.btnForgotPin).setOnClickListener {
-            showForgotPinDialog()
+
+        btnEnter.setOnClickListener {
+            if (currentPin.length == 4) {
+                processPinInput()
+            }
+        }
+
+        // Long press on Enter button to show forgot PIN option (only in VERIFY mode)
+        btnEnter.setOnLongClickListener {
+            if (pinMode == PinMode.VERIFY) {
+                showForgotPinDialog()
+                true
+            } else {
+                false
+            }
         }
     }
     
@@ -126,10 +140,7 @@ class PinLockActivity : AppCompatActivity() {
         if (currentPin.length < 4) {
             currentPin += digit
             updatePinDots()
-            
-            if (currentPin.length == 4) {
-                handler.postDelayed({ processPinInput() }, 200)
-            }
+            updateEnterButton()
         }
     }
     
@@ -137,6 +148,7 @@ class PinLockActivity : AppCompatActivity() {
         if (currentPin.isNotEmpty()) {
             currentPin = currentPin.dropLast(1)
             updatePinDots()
+            updateEnterButton()
             hideError()
         }
     }
@@ -149,6 +161,10 @@ class PinLockActivity : AppCompatActivity() {
                 dot.setBackgroundResource(R.drawable.pin_dot_empty)
             }
         }
+    }
+
+    private fun updateEnterButton() {
+        btnEnter.isEnabled = currentPin.length == 4
     }
     
     private fun processPinInput() {
@@ -222,6 +238,7 @@ class PinLockActivity : AppCompatActivity() {
     private fun clearPin() {
         currentPin = ""
         updatePinDots()
+        updateEnterButton()
     }
     
     private fun showError(message: String) {
@@ -263,7 +280,7 @@ class PinLockActivity : AppCompatActivity() {
         }
         handler.post(lockoutRunnable!!)
     }
-    
+
     private fun showForgotPinDialog() {
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.pin_forgot))
@@ -277,7 +294,7 @@ class PinLockActivity : AppCompatActivity() {
             .setNegativeButton(getString(R.string.pin_cancel), null)
             .show()
     }
-    
+
     override fun onDestroy() {
         super.onDestroy()
         lockoutRunnable?.let { handler.removeCallbacks(it) }
