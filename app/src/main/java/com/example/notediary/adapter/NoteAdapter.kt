@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.CheckBox
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
@@ -52,11 +53,35 @@ class NoteAdapter(
     }
 
     private var viewType = VIEW_TYPE_LIST
+    private var isSelectionMode = false
+    private val selectedNotes = mutableSetOf<Long>()
 
     fun setViewType(type: Int) {
         viewType = type
         notifyDataSetChanged()
     }
+
+    fun setSelectionMode(enabled: Boolean) {
+        isSelectionMode = enabled
+        if (!enabled) {
+            selectedNotes.clear()
+        }
+        notifyDataSetChanged()
+    }
+
+    fun isNoteSelected(noteId: Long): Boolean {
+        return selectedNotes.contains(noteId)
+    }
+
+    fun toggleNoteSelection(noteId: Long) {
+        if (selectedNotes.contains(noteId)) {
+            selectedNotes.remove(noteId)
+        } else {
+            selectedNotes.add(noteId)
+        }
+    }
+
+    fun getSelectedCount(): Int = selectedNotes.size
 
     override fun getItemViewType(position: Int): Int {
         return viewType
@@ -101,6 +126,7 @@ class NoteAdapter(
         private val favoriteButton: ImageButton = itemView.findViewById(R.id.btn_favorite)
         private val noteImageView: ImageView? = itemView.findViewById(R.id.iv_note_image)
         private val categoryIconView: ImageView? = itemView.findViewById(R.id.iv_category_icon)
+        private val selectionCheckBox: CheckBox? = itemView.findViewById(R.id.cb_selection)
 
         // Tags adapter for both grid and list view
         private val smallTagsAdapter = SmallTagsAdapter()

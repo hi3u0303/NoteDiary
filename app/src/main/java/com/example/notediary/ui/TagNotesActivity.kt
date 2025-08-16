@@ -15,6 +15,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -24,7 +25,7 @@ import com.example.notediary.adapter.NoteAdapter
 import com.example.notediary.adapter.OnTagsLoadListener
 import com.example.notediary.data.Note
 import com.example.notediary.data.Tag
-import com.example.notediary.ui.RecycleBinActivity
+
 import com.example.notediary.viewmodel.NoteViewModel
 import com.example.notediary.viewmodel.TagViewModel
 
@@ -55,6 +56,8 @@ class TagNotesActivity : AppCompatActivity(), OnTagsLoadListener {
     private var allNotes = listOf<Note>()
     private var isSearchVisible = false
     private var currentSearchQuery = ""
+    private var isSelectionMode = false
+    private val selectedNotes = mutableSetOf<Long>()
 
     companion object {
         const val EXTRA_TAG_ID = "tag_id"
@@ -109,7 +112,14 @@ class TagNotesActivity : AppCompatActivity(), OnTagsLoadListener {
 
     private fun setupClickListeners() {
         btnBack.setOnClickListener {
-            if (isSearchVisible) {
+            if (isSelectionMode) {
+                // Exit selection mode
+                isSelectionMode = false
+                selectedNotes.clear()
+                updateTitle()
+                noteAdapter.setSelectionMode(false)
+                noteAdapter.notifyDataSetChanged()
+            } else if (isSearchVisible) {
                 hideSearch()
             } else {
                 finish()
@@ -151,7 +161,15 @@ class TagNotesActivity : AppCompatActivity(), OnTagsLoadListener {
 
     private fun showMenuOptions(view: View) {
         val popup = PopupMenu(this, view)
-        popup.menuInflater.inflate(R.menu.menu_tag_notes, popup.menu)
+
+        if (isSelectionMode && selectedNotes.isNotEmpty()) {
+            // Show delete option when items are selected
+            popup.menu.add(0, R.id.action_delete_selected, 0, "Delete selected")
+                .setIcon(R.drawable.ic_delete)
+        } else {
+            // Show normal menu
+            popup.menuInflater.inflate(R.menu.menu_tag_notes, popup.menu)
+        }
 
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -159,8 +177,12 @@ class TagNotesActivity : AppCompatActivity(), OnTagsLoadListener {
                     toggleSearch()
                     true
                 }
-                R.id.action_recycle_bin -> {
-                    navigateToRecycleBin()
+                R.id.action_select_delete -> {
+                    toggleSelectionMode()
+                    true
+                }
+                R.id.action_delete_selected -> {
+                    deleteSelectedItems()
                     true
                 }
                 else -> false
@@ -230,9 +252,64 @@ class TagNotesActivity : AppCompatActivity(), OnTagsLoadListener {
 
 
 
-    private fun navigateToRecycleBin() {
-        val intent = Intent(this, RecycleBinActivity::class.java)
-        startActivity(intent)
+    private fun toggleSelectionMode() {
+        isSelectionMode = !isSelectionMode
+        selectedNotes.clear()
+
+        if (isSelectionMode) {
+            // Enter selection mode
+            Toast.makeText(this, "Selection mode: Tap items to select", Toast.LENGTH_SHORT).show()
+            updateTitle()
+        } else {
+            // Exit selection mode
+            updateTitle()
+        }
+
+        // Update adapter to show/hide checkboxes
+        noteAdapter.setSelectionMode(isSelectionMode)
+        noteAdapter.notifyDataSetChanged()
+    }
+
+    private fun updateTitle() {
+        if (isSelectionMode) {
+            tvTagName.text = "${selectedNotes.size} selected"
+        } else {
+            currentTag?.let { tag ->
+                tvTagName.text = "#${tag.name}"
+            }
+        }
+    }
+
+    private fun deleteSelectedItems() {
+        if (selectedNotes.isEmpty()) {
+            Toast.makeText(this, "No items selected", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        // Show confirmation dialog
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Delete Selected Items")
+            .setMessage("Are you sure you want to delete ${selectedNotes.size} selected items?")
+            .setPositiveButton("Delete") { _, _ ->
+                // Delete selected notes
+                lifecycleScope.launch {
+                    try {
+                        selectedNotes.forEach { noteId ->
+                            noteViewModel.moveToRecycleBin(noteId)
+                        }
+                        Toast.makeText(this@TagNotesActivity, "${selectedNotes.size} items deleted", Toast.LENGTH_SHORT).show()
+
+                        // Exit selection mode and refresh
+                        isSelectionMode = false
+                        selectedNotes.clear()
+                        loadTagData()
+                    } catch (e: Exception) {
+                        Toast.makeText(this@TagNotesActivity, "Error deleting items: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun loadTagData() {
@@ -356,10 +433,22 @@ class TagNotesActivity : AppCompatActivity(), OnTagsLoadListener {
     }
 
     private fun onNoteClick(note: Note) {
-        val intent = Intent(this, AddNoteActivity::class.java)
-        intent.putExtra("note_id", note.id)
-        intent.putExtra("is_edit_mode", true)
-        startActivityForResult(intent, ADD_NOTE_REQUEST_CODE)
+        if (isSelectionMode) {
+            // Toggle selection
+            if (selectedNotes.contains(note.id)) {
+                selectedNotes.remove(note.id)
+            } else {
+                selectedNotes.add(note.id)
+            }
+            updateTitle()
+            noteAdapter.notifyDataSetChanged()
+        } else {
+            // Normal click - open note for editing
+            val intent = Intent(this, AddNoteActivity::class.java)
+            intent.putExtra("note_id", note.id)
+            intent.putExtra("is_edit_mode", true)
+            startActivityForResult(intent, ADD_NOTE_REQUEST_CODE)
+        }
     }
 
     private fun onFavoriteClick(note: Note) {

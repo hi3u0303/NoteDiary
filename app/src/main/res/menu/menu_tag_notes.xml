@@ -7,8 +7,9 @@
         android:icon="@drawable/ic_search" />
 
     <item
-        android:id="@+id/action_recycle_bin"
-        android:title="View Recycle Bin"
+        android:id="@+id/action_select_delete"
+        android:title="Select and delete"
         android:icon="@drawable/ic_delete_sweep" />
+
 
 </menu>
