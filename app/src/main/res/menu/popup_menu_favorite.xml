@@ -1,24 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
-<menu xmlns:android="http://schemas.android.com/apk/res/android">
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
         android:id="@+id/action_search"
         android:icon="@drawable/ic_search"
-        android:title="Search" />
+        android:title="Search"
+        android:iconTint="#FF000000"
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/action_sort"
         android:icon="@drawable/ic_sort"
-        android:title="Sort" />
+        android:title="Sort"
+        android:iconTint="#FF000000"
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/action_filter"
         android:icon="@drawable/ic_filter"
-        android:title="Filter" />
+        android:title="Filter"
+        android:iconTint="#FF000000"
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/action_toggle_layout"
         android:icon="@drawable/ic_view_grid"
-        android:title="Toggle Layout" />
+        android:title="Toggle Layout"
+        android:iconTint="#FF000000"
+        app:showAsAction="never" />
 
 </menu>

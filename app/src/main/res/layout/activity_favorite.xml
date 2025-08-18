@@ -24,7 +24,7 @@
             android:paddingTop="0dp"
             android:clipToPadding="false"
             android:fitsSystemWindows="false"
-            app:popupTheme="@style/ThemeOverlay.AppCompat.Light"
+            style="@style/WhiteToolbarStyle"
             app:title="Favorites"
             app:titleTextColor="@android:color/white" />
 

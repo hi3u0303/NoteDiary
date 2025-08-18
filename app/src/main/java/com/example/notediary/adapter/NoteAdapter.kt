@@ -44,7 +44,8 @@ class NoteAdapter(
     private val onNoteLongClick: (Note) -> Unit,
     private val tagViewModel: TagViewModel? = null,
     private val onTagsLoadListener: OnTagsLoadListener? = null,
-    private val coroutineScope: CoroutineScope
+    private val coroutineScope: CoroutineScope,
+    private val onSelectionChanged: ((Int) -> Unit)? = null
 ) : ListAdapter<Note, NoteAdapter.NoteViewHolder>(NoteDiffCallback()) {
 
     companion object {
@@ -82,6 +83,14 @@ class NoteAdapter(
     }
 
     fun getSelectedCount(): Int = selectedNotes.size
+
+    fun getSelectedNotes(): Set<Long> = selectedNotes.toSet()
+
+    fun clearSelection() {
+        selectedNotes.clear()
+        notifyDataSetChanged()
+        onSelectionChanged?.invoke(0)
+    }
 
     override fun getItemViewType(position: Int): Int {
         return viewType
@@ -233,12 +242,11 @@ class NoteAdapter(
             // Set note image based on note type
             setNoteImage(note)
 
+            // Handle selection mode and checkbox
+            handleSelectionMode(note)
+
             // Set click listeners for item view (these need to be set in bind to get current note)
-            itemView.setOnClickListener { onNoteClick(note) }
-            itemView.setOnLongClickListener {
-                onNoteLongClick(note)
-                true
-            }
+            setupItemClickListeners(note)
         }
 
         fun updateFavoriteButton(note: Note) {
@@ -247,6 +255,50 @@ class NoteAdapter(
                 if (note.isFavorite) R.drawable.ic_favorite_filled
                 else R.drawable.ic_favorite_border
             )
+        }
+
+        private fun handleSelectionMode(note: Note) {
+            selectionCheckBox?.let { checkbox ->
+                if (isSelectionMode) {
+                    // Show checkbox in selection mode
+                    checkbox.visibility = View.VISIBLE
+                    checkbox.isChecked = isNoteSelected(note.id)
+
+                    // Set checkbox click listener
+                    checkbox.setOnClickListener {
+                        toggleNoteSelection(note.id)
+                        onSelectionChanged?.invoke(selectedNotes.size)
+                    }
+                } else {
+                    // Hide checkbox in normal mode
+                    checkbox.visibility = View.GONE
+                    checkbox.setOnClickListener(null)
+                }
+            }
+        }
+
+        private fun setupItemClickListeners(note: Note) {
+            if (isSelectionMode) {
+                // In selection mode: clicking item toggles selection
+                itemView.setOnClickListener {
+                    toggleNoteSelection(note.id)
+                    selectionCheckBox?.isChecked = isNoteSelected(note.id)
+                    onSelectionChanged?.invoke(selectedNotes.size)
+                }
+
+                // Long click still works for additional actions
+                itemView.setOnLongClickListener {
+                    onNoteLongClick(note)
+                    true
+                }
+            } else {
+                // Normal mode: clicking item opens note
+                itemView.setOnClickListener { onNoteClick(note) }
+                itemView.setOnLongClickListener {
+                    onNoteLongClick(note)
+                    true
+                }
+            }
         }
 
         private fun setNoteTypeIndicators(note: Note) {

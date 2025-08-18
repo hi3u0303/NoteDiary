@@ -129,17 +129,20 @@
         <item name="android:layout_height">120dp</item>
     </style>
 
-    <!-- Popup Menu Button Theme -->
-    <style name="btn_popup_menu" parent="Widget.AppCompat.ImageButton">
+    <!-- Popup Menu Button - Transparent Background Black Icon -->
+    <style name="btn_popup_menu">
         <item name="android:layout_width">48dp</item>
         <item name="android:layout_height">39dp</item>
         <item name="android:layout_marginEnd">8dp</item>
-        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:background">@drawable/white_popup_menu_button_background</item>
         <item name="android:src">@drawable/ic_more_vert</item>
         <item name="android:contentDescription">More options</item>
         <item name="android:scaleType">centerInside</item>
         <item name="android:padding">8dp</item>
-        <item name="android:tint">#666666</item>
+        <item name="android:tint">#FF000000</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
     </style>
 
     <!-- Tags RecyclerView Theme -->
@@ -228,6 +231,62 @@
         <item name="android:padding">8dp</item>
         <item name="android:alpha">0.7</item>
         <item name="android:layout_marginStart">8dp</item>
+    </style>
+
+    <!-- White Popup Menu Theme -->
+    <style name="WhitePopupMenuTheme" parent="Widget.AppCompat.PopupMenu">
+        <item name="android:popupBackground">@drawable/white_popup_background</item>
+        <item name="android:textColor">#FF000000</item>
+        <item name="android:textColorPrimary">#FF000000</item>
+        <item name="android:textColorSecondary">#FF424242</item>
+        <item name="android:colorControlHighlight">@color/white_popup_ripple</item>
+        <item name="android:elevation">8dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+    </style>
+
+    <!-- White Overflow Menu Theme -->
+    <style name="WhiteOverflowMenuTheme" parent="Widget.AppCompat.PopupMenu.Overflow">
+        <item name="android:popupBackground">@drawable/white_popup_background</item>
+        <item name="android:textColor">#FF000000</item>
+        <item name="android:textColorPrimary">#FF000000</item>
+        <item name="android:textColorSecondary">#FF424242</item>
+        <item name="android:colorControlHighlight">@color/white_popup_ripple</item>
+        <item name="android:elevation">8dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+    </style>
+
+    <!-- White Popup Menu Overlay Theme -->
+    <style name="WhitePopupMenuOverlay" parent="ThemeOverlay.AppCompat.Light">
+        <item name="popupMenuStyle">@style/WhitePopupMenuTheme</item>
+        <item name="actionOverflowMenuStyle">@style/WhiteOverflowMenuTheme</item>
+        <item name="android:textColor">#FF000000</item>
+        <item name="android:textColorPrimary">#FF000000</item>
+        <item name="android:textColorSecondary">#FF424242</item>
+        <item name="android:colorControlHighlight">@color/white_popup_ripple</item>
+        <item name="android:popupBackground">@drawable/white_popup_background</item>
+    </style>
+
+    <!-- White Toolbar Style -->
+    <style name="WhiteToolbarStyle" parent="Widget.AppCompat.Toolbar">
+        <item name="popupTheme">@style/WhitePopupMenuOverlay</item>
+        <item name="theme">@style/ThemeOverlay.AppCompat.Dark.ActionBar</item>
+    </style>
+
+    <!-- Popup Menu Item Style - White Background Black Text -->
+    <style name="PopupMenuItemStyle">
+        <item name="android:background">@drawable/white_menu_item_background</item>
+        <item name="android:textColor">#FF000000</item>
+        <item name="android:textColorPrimary">#FF000000</item>
+        <item name="android:textColorSecondary">#FF424242</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:padding">16dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:drawablePadding">16dp</item>
+        <item name="android:drawableTint">#FF000000</item>
     </style>
 
 </resources>

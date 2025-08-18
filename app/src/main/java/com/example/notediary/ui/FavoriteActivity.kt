@@ -125,7 +125,7 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
 
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
-        menuInflater.inflate(R.menu.menu_favorite, menu)
+        menuInflater.inflate(R.menu.popup_menu_favorite, menu)
         return true
     }
 
@@ -135,32 +135,43 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
                 onBackPressed()
                 true
             }
-            R.id.action_more -> {
-                showPopupMenu()
+            R.id.action_search -> {
+                // TODO: Implement search functionality
+                Toast.makeText(this, "Search feature coming soon", Toast.LENGTH_SHORT).show()
+                true
+            }
+            R.id.action_sort -> {
+                showSortDialog()
+                true
+            }
+            R.id.action_filter -> {
+                // TODO: Implement filter functionality
+                Toast.makeText(this, "Filter feature coming soon", Toast.LENGTH_SHORT).show()
+                true
+            }
+            R.id.action_toggle_layout -> {
+                toggleLayout()
                 true
             }
             else -> super.onOptionsItemSelected(item)
         }
     }
 
-    private fun showPopupMenu() {
-        val popupMenu = PopupMenu(this, toolbar)
-        popupMenu.menuInflater.inflate(R.menu.popup_menu_favorite, popupMenu.menu)
+    // Removed showPopupMenu method - now using toolbar overflow menu
 
-        // Đặt popup menu hiển thị ở góc phải
-        popupMenu.gravity = android.view.Gravity.END
-
-        popupMenu.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                R.id.action_sort -> {
-                    showSortDialog()
-                    true
-                }
-                else -> false
-            }
+    private fun toggleLayout() {
+        isGridLayout = !isGridLayout
+        recyclerViewNotes.layoutManager = if (isGridLayout) {
+            androidx.recyclerview.widget.StaggeredGridLayoutManager(2, androidx.recyclerview.widget.StaggeredGridLayoutManager.VERTICAL)
+        } else {
+            androidx.recyclerview.widget.LinearLayoutManager(this)
         }
 
-        popupMenu.show()
+        // Update adapter view type if needed
+        noteAdapter.setViewType(
+            if (isGridLayout) NoteAdapter.VIEW_TYPE_GRID
+            else NoteAdapter.VIEW_TYPE_LIST
+        )
     }
 
     // Selection mode removed in NoteAdapter-unified UI

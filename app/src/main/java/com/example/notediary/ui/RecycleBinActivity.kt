@@ -50,6 +50,7 @@ class RecycleBinActivity : AppCompatActivity(), OnTagsLoadListener {
     private var tagViewModel: TagViewModel? = null
     private lateinit var noteAdapter: NoteAdapter
     private var isGridLayout = false
+    private var isSelectionMode = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -93,17 +94,24 @@ class RecycleBinActivity : AppCompatActivity(), OnTagsLoadListener {
     private fun setupRecyclerView() {
         noteAdapter = NoteAdapter(
             onNoteClick = { note ->
-                // Open in view mode
-                val intent = Intent(this, AddNoteActivity::class.java)
-                intent.putExtra("NOTE_ID", note.id)
-                intent.putExtra("IS_VIEW_MODE", true)
-                startActivity(intent)
+                if (isSelectionMode) {
+                    // In selection mode, clicking toggles selection
+                    noteAdapter.toggleNoteSelection(note.id)
+                    updateSelectionUI(noteAdapter.getSelectedCount())
+                } else {
+                    // Open in view mode
+                    val intent = Intent(this, AddNoteActivity::class.java)
+                    intent.putExtra("NOTE_ID", note.id)
+                    intent.putExtra("IS_VIEW_MODE", true)
+                    startActivity(intent)
+                }
             },
             onFavoriteClick = { note -> /* probably not used in bin */ },
-            onNoteLongClick = { _ -> /* no-op */ },
+            onNoteLongClick = { note -> showNoteContextMenu(note) },
             tagViewModel = tagViewModel,
             onTagsLoadListener = this,
-            coroutineScope = lifecycleScope
+            coroutineScope = lifecycleScope,
+            onSelectionChanged = { count -> updateSelectionUI(count) }
         )
         recyclerViewNotes.apply {
             adapter = noteAdapter
@@ -219,13 +227,27 @@ class RecycleBinActivity : AppCompatActivity(), OnTagsLoadListener {
     private fun updateMenuVisibility(menu: Menu?) {
         menu?.let {
             val hasNotes = (noteAdapter.currentList?.isNotEmpty() ?: false)
-            // Disable selection-related items for unified NoteAdapter UI
-            it.findItem(R.id.action_select)?.isVisible = false
-            it.findItem(R.id.action_sort)?.isVisible = hasNotes
-            it.findItem(R.id.action_empty_recycle_bin)?.isVisible = hasNotes
-            it.findItem(R.id.action_restore)?.isVisible = false
-            it.findItem(R.id.action_delete_permanently)?.isVisible = false
-            it.findItem(R.id.action_cancel_selection)?.isVisible = false
+            val selectedCount = if (isSelectionMode) noteAdapter.getSelectedCount() else 0
+
+            if (isSelectionMode) {
+                // Selection mode: show selection-related items
+                it.findItem(R.id.action_select)?.isVisible = false
+                it.findItem(R.id.action_sort)?.isVisible = false
+                it.findItem(R.id.action_restore_all)?.isVisible = false
+                it.findItem(R.id.action_empty_recycle_bin)?.isVisible = false
+                it.findItem(R.id.action_restore)?.isVisible = selectedCount > 0
+                it.findItem(R.id.action_delete_permanently)?.isVisible = selectedCount > 0
+                it.findItem(R.id.action_cancel_selection)?.isVisible = true
+            } else {
+                // Normal mode: show normal items
+                it.findItem(R.id.action_select)?.isVisible = hasNotes
+                it.findItem(R.id.action_sort)?.isVisible = hasNotes
+                it.findItem(R.id.action_restore_all)?.isVisible = hasNotes
+                it.findItem(R.id.action_empty_recycle_bin)?.isVisible = hasNotes
+                it.findItem(R.id.action_restore)?.isVisible = false
+                it.findItem(R.id.action_delete_permanently)?.isVisible = false
+                it.findItem(R.id.action_cancel_selection)?.isVisible = false
+            }
         }
     }
 
@@ -235,24 +257,39 @@ class RecycleBinActivity : AppCompatActivity(), OnTagsLoadListener {
                 finish()
                 true
             }
+            R.id.action_select -> {
+                enterSelectionMode()
+                true
+            }
             R.id.action_sort -> {
                 showSortDialog()
+                true
+            }
+            R.id.action_restore_all -> {
+                showRestoreAllDialog()
                 true
             }
             R.id.action_empty_recycle_bin -> {
                 showEmptyRecycleBinDialog()
                 true
             }
+            R.id.action_restore -> {
+                restoreSelectedNotes()
+                true
+            }
+            R.id.action_delete_permanently -> {
+                deleteSelectedNotes()
+                true
+            }
+            R.id.action_cancel_selection -> {
+                exitSelectionMode()
+                true
+            }
             else -> super.onOptionsItemSelected(item)
         }
     }
 
-    // Selection mode removed for unified NoteAdapter UI
-    private fun enterSelectionMode() {}
-    private fun exitSelectionMode() {
-        supportActionBar?.title = "Recycle bin"
-        invalidateOptionsMenu()
-    }
+
 
     private fun showSortDialog() {
         val sortDialog = SortDialogFragment()
@@ -348,10 +385,7 @@ class RecycleBinActivity : AppCompatActivity(), OnTagsLoadListener {
             .show()
     }
 
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        super.onBackPressed()
-    }
+
 
     // Swipe gesture callback for restore and delete actions
     private inner class SwipeToActionCallback : ItemTouchHelper.SimpleCallback(
@@ -488,5 +522,128 @@ class RecycleBinActivity : AppCompatActivity(), OnTagsLoadListener {
             .setAction("GOT IT") { /* Dismiss */ }
             .setActionTextColor(ContextCompat.getColor(this, R.color.primary_color))
             .show()
+    }
+
+
+
+    // Selection mode methods
+    private fun updateSelectionUI(selectedCount: Int) {
+        android.util.Log.d("RecycleBinActivity", "Selection changed: $selectedCount notes selected")
+        invalidateOptionsMenu()
+    }
+
+    private fun enterSelectionMode() {
+        isSelectionMode = true
+        noteAdapter.setSelectionMode(true)
+        invalidateOptionsMenu()
+        Toast.makeText(this, "Selection mode: Tap notes to select", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun exitSelectionMode() {
+        isSelectionMode = false
+        noteAdapter.setSelectionMode(false)
+        noteAdapter.clearSelection()
+        invalidateOptionsMenu()
+    }
+
+    private fun restoreSelectedNotes() {
+        val selectedNoteIds = noteAdapter.getSelectedNotes()
+        if (selectedNoteIds.isEmpty()) {
+            Toast.makeText(this, "No notes selected", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        // Show confirmation dialog
+        AlertDialog.Builder(this)
+            .setTitle("Restore Notes")
+            .setMessage("Are you sure you want to restore ${selectedNoteIds.size} selected note(s)?")
+            .setIcon(R.drawable.ic_restore)
+            .setPositiveButton("Restore") { _, _ ->
+                // Restore selected notes
+                lifecycleScope.launch {
+                    try {
+                        selectedNoteIds.forEach { noteId ->
+                            noteViewModel.restoreFromRecycleBin(noteId)
+                        }
+                        Toast.makeText(this@RecycleBinActivity, "${selectedNoteIds.size} note(s) restored", Toast.LENGTH_SHORT).show()
+                        exitSelectionMode()
+                    } catch (e: Exception) {
+                        Toast.makeText(this@RecycleBinActivity, "Error restoring notes: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun deleteSelectedNotes() {
+        val selectedNoteIds = noteAdapter.getSelectedNotes()
+        if (selectedNoteIds.isEmpty()) {
+            Toast.makeText(this, "No notes selected", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        // Show confirmation dialog
+        AlertDialog.Builder(this)
+            .setTitle("Delete Notes Permanently")
+            .setMessage("Are you sure you want to permanently delete ${selectedNoteIds.size} selected note(s)? This action cannot be undone.")
+            .setIcon(R.drawable.ic_delete_forever)
+            .setPositiveButton("Delete") { _, _ ->
+                // Delete selected notes permanently
+                lifecycleScope.launch {
+                    try {
+                        selectedNoteIds.forEach { noteId ->
+                            noteViewModel.permanentlyDeleteNote(noteId)
+                        }
+                        Toast.makeText(this@RecycleBinActivity, "${selectedNoteIds.size} note(s) deleted permanently", Toast.LENGTH_SHORT).show()
+                        exitSelectionMode()
+                    } catch (e: Exception) {
+                        Toast.makeText(this@RecycleBinActivity, "Error deleting notes: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showRestoreAllDialog() {
+        val noteCount = noteAdapter.currentList.size
+        if (noteCount == 0) {
+            Toast.makeText(this, "No notes to restore", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Restore All Notes")
+            .setMessage("Are you sure you want to restore all $noteCount notes from the recycle bin?")
+            .setIcon(R.drawable.ic_restore)
+            .setPositiveButton("Restore") { _, _ ->
+                restoreAllNotes()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun restoreAllNotes() {
+        val allNotes = noteAdapter.currentList.toList()
+        lifecycleScope.launch {
+            try {
+                allNotes.forEach { note ->
+                    noteViewModel.restoreFromRecycleBin(note.id)
+                }
+                Toast.makeText(this@RecycleBinActivity, "${allNotes.size} notes restored", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                Toast.makeText(this@RecycleBinActivity, "Error restoring notes: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (isSelectionMode) {
+            exitSelectionMode()
+        } else {
+            super.onBackPressed()
+        }
     }
 }

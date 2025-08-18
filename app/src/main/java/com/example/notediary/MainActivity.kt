@@ -6,6 +6,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.widget.Button
 import android.widget.ImageButton
@@ -61,7 +63,8 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
     private lateinit var toolbar: Toolbar
     private lateinit var btnViewGrid: ImageButton
     private lateinit var btnViewList: ImageButton
-    private lateinit var btnPopupMenu: androidx.appcompat.widget.AppCompatButton
+    private lateinit var btnDeleteSelected: ImageButton
+    // Removed btnPopupMenu - using toolbar overflow menu instead
     private lateinit var searchContainer: android.widget.LinearLayout
     private lateinit var searchEditText: EditText
     private lateinit var recyclerView: RecyclerView
@@ -88,6 +91,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
     private lateinit var noteAdapter: NoteAdapter
 
     private var isGridView = true // true = grid view, false = list view
+    private var isSelectionMode = false // Track selection mode state
 
     // Keep track of current filter observer to avoid multiple subscriptions
     private var currentFilterObserver: androidx.lifecycle.Observer<List<Note>>? = null
@@ -137,7 +141,8 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
             customNavDrawer = findViewById(R.id.nav_view) ?: throw IllegalStateException("nav_view not found")
             btnViewGrid = findViewById(R.id.btn_view_grid) ?: throw IllegalStateException("btn_view_grid not found")
             btnViewList = findViewById(R.id.btn_view_list) ?: throw IllegalStateException("btn_view_list not found")
-            btnPopupMenu = findViewById(R.id.btn_popup_menu) ?: throw IllegalStateException("btn_popup_menu not found")
+            btnDeleteSelected = findViewById(R.id.btn_delete_selected) ?: throw IllegalStateException("btn_delete_selected not found")
+            // Removed btnPopupMenu initialization - using toolbar overflow menu instead
             searchContainer = findViewById(R.id.search_container) ?: throw IllegalStateException("search_container not found")
             searchEditText = findViewById(R.id.search_edit_text) ?: throw IllegalStateException("search_edit_text not found")
             recyclerView = findViewById(R.id.recycler_view_notes) ?: throw IllegalStateException("recycler_view_notes not found")
@@ -223,9 +228,9 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
     }
 
     private fun setupToolbarButtons() {
-        // Setup popup menu button
-        btnPopupMenu.setOnClickListener { view ->
-            showPopupMenu(view)
+        // Setup delete button
+        btnDeleteSelected.setOnClickListener {
+            deleteSelectedNotes()
         }
     }
 
@@ -236,7 +241,8 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
             onNoteLongClick = { note -> onNoteLongClick(note) },
             tagViewModel = tagViewModel,
             onTagsLoadListener = this,
-            coroutineScope = lifecycleScope
+            coroutineScope = lifecycleScope,
+            onSelectionChanged = { count -> updateSelectionUI(count) }
         )
 
         recyclerView.adapter = noteAdapter
@@ -615,9 +621,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
         android.util.Log.d("MainActivity", "Cleared filter observer references")
     }
 
-    override fun onPause() {
-        super.onPause()
-    }
+
 
     private fun setupAds() {
         // Setup banner ad with navigation bar insets
@@ -675,6 +679,15 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
         adManager.resumeBannerAd(adView)
         // Refresh data when returning to MainActivity while maintaining filter state
         refreshCurrentView()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // Automatically exit selection mode when leaving MainActivity
+        if (isSelectionMode) {
+            android.util.Log.d("MainActivity", "onPause: Automatically exiting selection mode")
+            exitSelectionMode()
+        }
     }
 
     override fun dispatchTouchEvent(ev: android.view.MotionEvent?): Boolean {
@@ -837,48 +850,52 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
 
 
 
-    private fun showPopupMenu(view: View) {
-        val popup = PopupMenu(this, view)
-        popup.menuInflater.inflate(R.menu.popup_menu, popup.menu)
+    // Removed showPopupMenu method - now using toolbar overflow menu
 
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                R.id.menu_search -> {
-                    toggleSearchVisibility()
-                    true
-                }
-                R.id.menu_filter -> {
-                    showFilterDialog()
-                    true
-                }
-                R.id.menu_sort -> {
-                    showSortDialog()
-                    true
-                }
-                R.id.menu_refresh -> {
-                    refreshCurrentView()
-                    Toast.makeText(this, "Refreshed", Toast.LENGTH_SHORT).show()
-                    true
-                }
+    // Add overflow menu methods
+    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
+        menuInflater.inflate(R.menu.popup_menu, menu)
+        return true
+    }
 
-                R.id.menu_settings -> {
-                    val intent = Intent(this, com.example.notediary.ui.SettingsActivity::class.java)
-                    startActivity(intent)
-                    true
-                }
-                R.id.menu_generate_test_data -> {
-                    generateTestData()
-                    true
-                }
-                R.id.menu_delete_all -> {
-                    showDeleteAllConfirmationDialog()
-                    true
-                }
-                else -> false
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        return when (item.itemId) {
+            R.id.menu_search -> {
+                toggleSearchVisibility()
+                true
             }
+            R.id.menu_select -> {
+                enterSelectionMode()
+                true
+            }
+            R.id.menu_filter -> {
+                showFilterDialog()
+                true
+            }
+            R.id.menu_sort -> {
+                showSortDialog()
+                true
+            }
+            R.id.menu_refresh -> {
+                refreshCurrentView()
+                Toast.makeText(this, "Refreshed", Toast.LENGTH_SHORT).show()
+                true
+            }
+            R.id.menu_settings -> {
+                val intent = Intent(this, com.example.notediary.ui.SettingsActivity::class.java)
+                startActivity(intent)
+                true
+            }
+            R.id.menu_generate_test_data -> {
+                generateTestData()
+                true
+            }
+            R.id.menu_delete_all -> {
+                showDeleteAllConfirmationDialog()
+                true
+            }
+            else -> super.onOptionsItemSelected(item)
         }
-
-        popup.show()
     }
 
     private fun generateTestData() {
@@ -1282,7 +1299,10 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
     private fun setupBackPressedCallback() {
         val callback = object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
+                if (isSelectionMode) {
+                    // Exit selection mode when back is pressed
+                    exitSelectionMode()
+                } else if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
                     drawerLayout.closeDrawer(GravityCompat.START)
                 } else {
                     finish()
@@ -1672,6 +1692,70 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
                 }
             }
         }
+    }
+
+    // Selection mode methods
+    private fun updateSelectionUI(selectedCount: Int) {
+        // This method will be called when selection changes
+        // You can add UI updates here if needed (like showing selection count in toolbar)
+        android.util.Log.d("MainActivity", "Selection changed: $selectedCount notes selected")
+    }
+
+    fun enterSelectionMode() {
+        isSelectionMode = true
+        noteAdapter.setSelectionMode(true)
+        updateViewToggleButtons()
+        Toast.makeText(this, "Selection mode: Tap notes to select", Toast.LENGTH_SHORT).show()
+    }
+
+    fun exitSelectionMode() {
+        isSelectionMode = false
+        noteAdapter.setSelectionMode(false)
+        noteAdapter.clearSelection()
+        updateViewToggleButtons()
+    }
+
+    fun getSelectedNotes(): Set<Long> {
+        return noteAdapter.getSelectedNotes()
+    }
+
+    private fun updateViewToggleButtons() {
+        if (isSelectionMode) {
+            // Show delete button in selection mode
+            btnDeleteSelected.visibility = View.VISIBLE
+        } else {
+            // Hide delete button in normal mode
+            btnDeleteSelected.visibility = View.GONE
+        }
+    }
+
+    private fun deleteSelectedNotes() {
+        val selectedNoteIds = noteAdapter.getSelectedNotes()
+        if (selectedNoteIds.isEmpty()) {
+            Toast.makeText(this, "No notes selected", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        // Show confirmation dialog
+        AlertDialog.Builder(this)
+            .setTitle("Delete Notes")
+            .setMessage("Are you sure you want to delete ${selectedNoteIds.size} selected note(s)?")
+            .setPositiveButton("Delete") { _, _ ->
+                // Delete selected notes
+                lifecycleScope.launch {
+                    try {
+                        selectedNoteIds.forEach { noteId ->
+                            noteViewModel.moveToRecycleBin(noteId)
+                        }
+                        Toast.makeText(this@MainActivity, "${selectedNoteIds.size} note(s) moved to recycle bin", Toast.LENGTH_SHORT).show()
+                        exitSelectionMode()
+                    } catch (e: Exception) {
+                        Toast.makeText(this@MainActivity, "Error deleting notes: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
 }

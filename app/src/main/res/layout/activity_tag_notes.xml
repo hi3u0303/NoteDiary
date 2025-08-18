@@ -12,6 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         android:elevation="4dp"
+        style="@style/WhiteToolbarStyle"
         app:titleTextColor="@android:color/white">
 
         <LinearLayout
@@ -114,6 +115,62 @@
             android:src="@drawable/ic_close"
             android:contentDescription="Clear search"
             app:tint="@color/text_secondary" />
+
+    </LinearLayout>
+
+    <!-- Selection Action Bar -->
+    <LinearLayout
+        android:id="@+id/selection_action_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/primary_blue"
+        android:orientation="horizontal"
+        android:padding="16dp"
+        android:gravity="center_vertical"
+        android:visibility="gone"
+        android:elevation="4dp">
+
+        <TextView
+            android:id="@+id/tv_selection_count"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="0 selected"
+            android:textColor="@android:color/white"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/btn_delete_selected"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:src="@drawable/ic_delete"
+            android:background="@drawable/circle_button_background_red"
+            android:layout_marginEnd="8dp"
+            android:contentDescription="Delete selected notes"
+            app:tint="@android:color/white"
+            android:scaleType="center" />
+
+        <ImageButton
+            android:id="@+id/btn_select_all"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:src="@drawable/ic_check"
+            android:background="@drawable/circle_button_background_transparent"
+            android:layout_marginEnd="8dp"
+            android:contentDescription="Select all notes"
+            app:tint="@android:color/white"
+            android:scaleType="center" />
+
+        <Button
+            android:id="@+id/btn_cancel_selection"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Cancel"
+            android:textColor="@android:color/white"
+            android:background="@drawable/button_cancel_background"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="8dp" />
 
     </LinearLayout>
 

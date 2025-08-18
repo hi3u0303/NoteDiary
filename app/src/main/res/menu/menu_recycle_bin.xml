@@ -15,6 +15,12 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_restore_all"
+        android:title="Restore all"
+        android:icon="@drawable/ic_restore"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_restore"
         android:title="Restore"
         android:icon="@drawable/ic_restore"

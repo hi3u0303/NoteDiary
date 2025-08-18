@@ -15,6 +15,14 @@
         android:orientation="horizontal"
         android:padding="6dp">
 
+        <!-- Selection Checkbox -->
+        <CheckBox
+            android:id="@+id/cb_tag_selection"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:visibility="gone" />
+
         <!-- Tag Icon -->
         <ImageView
             style="@style/TagIcon"

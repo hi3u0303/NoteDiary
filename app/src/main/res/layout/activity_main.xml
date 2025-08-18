@@ -15,13 +15,15 @@
         android:layout_height="match_parent"
         android:background="@drawable/main_background">
 
-        <!-- Main content area -->
-        <LinearLayout
+        <!-- AppBar Layout with Toolbar -->
+        <com.google.android.material.appbar.AppBarLayout
+            android:id="@+id/app_bar_layout"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical">
+            android:layout_height="wrap_content"
+            android:background="@android:color/transparent"
+            android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
+            app:elevation="0dp">
 
-            <!-- Toolbar -->
             <androidx.appcompat.widget.Toolbar
                 android:id="@+id/toolbar"
                 android:layout_width="match_parent"
@@ -33,7 +35,8 @@
                 android:clipToPadding="false"
                 android:fitsSystemWindows="false"
                 android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
-                app:popupTheme="@style/ThemeOverlay.AppCompat.Light">
+                style="@style/WhiteToolbarStyle"
+                app:layout_scrollFlags="scroll|enterAlways">
 
                 <!-- Custom toolbar content -->
                 <LinearLayout
@@ -99,32 +102,34 @@
 
                     </LinearLayout>
 
-                    <!-- Popup Menu Button -->
-                    <androidx.appcompat.widget.AppCompatButton
-                        android:id="@+id/btn_popup_menu"
+                    <!-- Delete Button (Hidden by default, shown in selection mode) -->
+                    <ImageButton
+                        android:id="@+id/btn_delete_selected"
                         android:layout_width="44dp"
                         android:layout_height="44dp"
-                        android:layout_marginEnd="16dp"
-                        android:background="@drawable/popup_menu_button_background"
-                        android:drawableStart="@drawable/ic_popup_menu_modern"
-                        android:drawablePadding="0dp"
-                        android:padding="10dp"
-                        android:text=""
-                        android:textSize="0sp"
-                        android:contentDescription="Menu options"
-                        android:gravity="center"
-                        android:elevation="2dp" />
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/delete_button_background"
+                        android:src="@drawable/ic_delete"
+                        android:contentDescription="Delete selected notes"
+                        android:padding="8dp"
+                        android:scaleType="centerInside"
+                        android:visibility="gone"
+                        app:tint="@android:color/white" />
+
+                    <!-- Remove custom popup menu button - will use toolbar overflow menu instead -->
 
                 </LinearLayout>
 
             </androidx.appcompat.widget.Toolbar>
 
-            <!-- Content area -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:orientation="vertical"
-                >
+        </com.google.android.material.appbar.AppBarLayout>
+
+        <!-- Content area -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
 
 
@@ -333,8 +338,6 @@
                     ads:adUnitId="ca-app-pub-3940256099942544/6300978111"
                     android:layout_marginTop="8dp"
                     android:layout_marginBottom="8dp"/>
-
-            </LinearLayout>
 
         </LinearLayout>
 

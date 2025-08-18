@@ -7,6 +7,7 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.util.Log
 import android.view.View
+import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.LinearLayout
@@ -46,6 +47,13 @@ class TagNotesActivity : AppCompatActivity(), OnTagsLoadListener {
     private lateinit var btnClearSearch: ImageButton
     private lateinit var rvNotes: RecyclerView
     private lateinit var emptyStateLayout: LinearLayout
+
+    // Selection action bar components
+    private lateinit var selectionActionBar: LinearLayout
+    private lateinit var tvSelectionCount: TextView
+    private lateinit var btnDeleteSelected: ImageButton
+    private lateinit var btnSelectAll: ImageButton
+    private lateinit var btnCancelSelection: Button
 
     private lateinit var noteViewModel: NoteViewModel
     private lateinit var tagViewModel: TagViewModel
@@ -89,6 +97,13 @@ class TagNotesActivity : AppCompatActivity(), OnTagsLoadListener {
         btnClearSearch = findViewById(R.id.btn_clear_search)
         rvNotes = findViewById(R.id.rv_notes)
         emptyStateLayout = findViewById(R.id.empty_state_layout)
+
+        // Initialize selection action bar components
+        selectionActionBar = findViewById(R.id.selection_action_bar)
+        tvSelectionCount = findViewById(R.id.tv_selection_count)
+        btnDeleteSelected = findViewById(R.id.btn_delete_selected)
+        btnSelectAll = findViewById(R.id.btn_select_all)
+        btnCancelSelection = findViewById(R.id.btn_cancel_selection)
     }
 
     private fun setupViewModels() {
@@ -103,7 +118,8 @@ class TagNotesActivity : AppCompatActivity(), OnTagsLoadListener {
             onNoteLongClick = { note -> onNoteLongClick(note) },
             tagViewModel = tagViewModel,
             onTagsLoadListener = this,
-            coroutineScope = CoroutineScope(Dispatchers.Main)
+            coroutineScope = CoroutineScope(Dispatchers.Main),
+            onSelectionChanged = { count -> onSelectionChanged(count) }
         )
 
         rvNotes.adapter = noteAdapter
@@ -113,12 +129,7 @@ class TagNotesActivity : AppCompatActivity(), OnTagsLoadListener {
     private fun setupClickListeners() {
         btnBack.setOnClickListener {
             if (isSelectionMode) {
-                // Exit selection mode
-                isSelectionMode = false
-                selectedNotes.clear()
-                updateTitle()
-                noteAdapter.setSelectionMode(false)
-                noteAdapter.notifyDataSetChanged()
+                exitSelectionMode()
             } else if (isSearchVisible) {
                 hideSearch()
             } else {
@@ -132,6 +143,19 @@ class TagNotesActivity : AppCompatActivity(), OnTagsLoadListener {
 
         btnMenu.setOnClickListener { view ->
             showMenuOptions(view)
+        }
+
+        // Setup selection action bar click listeners
+        btnDeleteSelected.setOnClickListener {
+            deleteSelectedItems()
+        }
+
+        btnSelectAll.setOnClickListener {
+            selectAllNotes()
+        }
+
+        btnCancelSelection.setOnClickListener {
+            exitSelectionMode()
         }
     }
 
@@ -253,35 +277,88 @@ class TagNotesActivity : AppCompatActivity(), OnTagsLoadListener {
 
 
     private fun toggleSelectionMode() {
-        isSelectionMode = !isSelectionMode
-        selectedNotes.clear()
-
         if (isSelectionMode) {
-            // Enter selection mode
-            Toast.makeText(this, "Selection mode: Tap items to select", Toast.LENGTH_SHORT).show()
-            updateTitle()
+            exitSelectionMode()
         } else {
-            // Exit selection mode
-            updateTitle()
+            enterSelectionMode()
         }
-
-        // Update adapter to show/hide checkboxes
-        noteAdapter.setSelectionMode(isSelectionMode)
-        noteAdapter.notifyDataSetChanged()
     }
 
+    private fun enterSelectionMode() {
+        isSelectionMode = true
+        selectedNotes.clear()
+
+        // Show selection action bar
+        selectionActionBar.visibility = View.VISIBLE
+
+        // Update adapter to show checkboxes
+        noteAdapter.setSelectionMode(true)
+        noteAdapter.notifyDataSetChanged()
+
+        // Update UI
+        updateSelectionUI()
+        Toast.makeText(this, "Selection mode: Tap items to select", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun exitSelectionMode() {
+        isSelectionMode = false
+        selectedNotes.clear()
+
+        // Hide selection action bar
+        selectionActionBar.visibility = View.GONE
+
+        // Update adapter to hide checkboxes
+        noteAdapter.setSelectionMode(false)
+        noteAdapter.notifyDataSetChanged()
+
+        // Restore original title
+        updateTitle()
+    }
+
+
+
     private fun updateTitle() {
-        if (isSelectionMode) {
-            tvTagName.text = "${selectedNotes.size} selected"
-        } else {
+        if (!isSelectionMode) {
             currentTag?.let { tag ->
                 tvTagName.text = "#${tag.name}"
             }
         }
     }
 
+    private fun updateSelectionUI() {
+        val count = selectedNotes.size
+        tvSelectionCount.text = if (count == 1) "1 selected" else "$count selected"
+        btnDeleteSelected.isEnabled = count > 0
+    }
+
+    private fun selectAllNotes() {
+        // Get all visible notes and select them
+        val allNotes = noteAdapter.currentList
+        allNotes.forEach { note ->
+            if (!noteAdapter.isNoteSelected(note.id)) {
+                noteAdapter.toggleNoteSelection(note.id)
+            }
+        }
+        noteAdapter.notifyDataSetChanged()
+
+        // Update selectedNotes set
+        selectedNotes.clear()
+        selectedNotes.addAll(noteAdapter.getSelectedNotes())
+        updateSelectionUI()
+    }
+
+    private fun onSelectionChanged(count: Int) {
+        // Sync selectedNotes with adapter's selection
+        selectedNotes.clear()
+        selectedNotes.addAll(noteAdapter.getSelectedNotes())
+
+        // Update UI
+        updateSelectionUI()
+    }
+
     private fun deleteSelectedItems() {
-        if (selectedNotes.isEmpty()) {
+        val selectedNoteIds = noteAdapter.getSelectedNotes()
+        if (selectedNoteIds.isEmpty()) {
             Toast.makeText(this, "No items selected", Toast.LENGTH_SHORT).show()
             return
         }
@@ -289,19 +366,18 @@ class TagNotesActivity : AppCompatActivity(), OnTagsLoadListener {
         // Show confirmation dialog
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("Delete Selected Items")
-            .setMessage("Are you sure you want to delete ${selectedNotes.size} selected items?")
+            .setMessage("Are you sure you want to delete ${selectedNoteIds.size} selected items?")
             .setPositiveButton("Delete") { _, _ ->
                 // Delete selected notes
                 lifecycleScope.launch {
                     try {
-                        selectedNotes.forEach { noteId ->
+                        selectedNoteIds.forEach { noteId ->
                             noteViewModel.moveToRecycleBin(noteId)
                         }
-                        Toast.makeText(this@TagNotesActivity, "${selectedNotes.size} items deleted", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@TagNotesActivity, "${selectedNoteIds.size} items deleted", Toast.LENGTH_SHORT).show()
 
                         // Exit selection mode and refresh
-                        isSelectionMode = false
-                        selectedNotes.clear()
+                        exitSelectionMode()
                         loadTagData()
                     } catch (e: Exception) {
                         Toast.makeText(this@TagNotesActivity, "Error deleting items: ${e.message}", Toast.LENGTH_SHORT).show()
@@ -490,8 +566,18 @@ class TagNotesActivity : AppCompatActivity(), OnTagsLoadListener {
         }
     }
 
+    override fun onPause() {
+        super.onPause()
+        // Automatically exit selection mode when leaving TagNotesActivity
+        if (isSelectionMode) {
+            exitSelectionMode()
+        }
+    }
+
     override fun onBackPressed() {
-        if (isSearchVisible) {
+        if (isSelectionMode) {
+            exitSelectionMode()
+        } else if (isSearchVisible) {
             hideSearch()
         } else {
             super.onBackPressed()

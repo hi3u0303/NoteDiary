@@ -2,4 +2,10 @@
 <resources>
     <!-- Menu item IDs -->
     <item name="action_delete_selected" type="id" />
+
+    <!-- TagsActivity selection mode IDs -->
+    <item name="selection_action_bar" type="id" />
+    <item name="tv_selection_count" type="id" />
+    <item name="btn_delete_selected" type="id" />
+    <item name="btn_cancel_selection" type="id" />
 </resources>

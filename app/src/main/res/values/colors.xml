@@ -106,4 +106,11 @@
     <color name="tag_icon_background">#E3F2FD</color>
     <color name="tag_ripple_color">#1A2196F3</color>
     <color name="tag_pressed_overlay">#0A2196F3</color>
+
+    <!-- White Popup Menu Colors -->
+    <color name="white_popup_background">#FFFFFF</color>
+    <color name="white_popup_text">#212121</color>
+    <color name="white_popup_text_secondary">#757575</color>
+    <color name="white_popup_ripple">#1A000000</color>
+    <color name="white_popup_shadow">#33000000</color>
 </resources>

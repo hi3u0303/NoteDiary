@@ -15,6 +15,7 @@
         android:elevation="0dp"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
+        style="@style/WhiteToolbarStyle"
         app:titleTextColor="@android:color/white">
 
         <LinearLayout
