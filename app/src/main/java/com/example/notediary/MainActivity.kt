@@ -61,6 +61,8 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
     private lateinit var drawerLayout: DrawerLayout
     private lateinit var customNavDrawer: LinearLayout
     private lateinit var toolbar: Toolbar
+    private lateinit var appBarLayout: com.google.android.material.appbar.AppBarLayout
+    private lateinit var collapsingToolbar: com.google.android.material.appbar.CollapsingToolbarLayout
     private lateinit var btnViewGrid: ImageButton
     private lateinit var btnViewList: ImageButton
     private lateinit var btnDeleteSelected: ImageButton
@@ -137,6 +139,8 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
     private fun setupViews() {
         try {
             toolbar = findViewById(R.id.toolbar) ?: throw IllegalStateException("toolbar not found")
+            appBarLayout = findViewById(R.id.app_bar_layout) ?: throw IllegalStateException("app_bar_layout not found")
+            collapsingToolbar = findViewById(R.id.collapsing_toolbar) ?: throw IllegalStateException("collapsing_toolbar not found")
             drawerLayout = findViewById(R.id.drawer_layout) ?: throw IllegalStateException("drawer_layout not found")
             customNavDrawer = findViewById(R.id.nav_view) ?: throw IllegalStateException("nav_view not found")
             btnViewGrid = findViewById(R.id.btn_view_grid) ?: throw IllegalStateException("btn_view_grid not found")
@@ -647,18 +651,13 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
     }
 
     private fun enableImmersiveMode() {
-        val window = window
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-            // Edge-to-edge: draw behind system bars but keep them visible
-            window.setDecorFitsSystemWindows(false)
-        } else {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility = (
-                android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-                android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-            )
-        }
+        // Use SystemBars utility for consistent edge-to-edge experience
+        // lightStatusBar = false means white icons/text on status bar (good for dark/image backgrounds)
+        com.example.notediary.utils.SystemBars.enableEdgeToEdge(this, lightStatusBar = false)
+
+        // Ensure status bar remains transparent even when CollapsingToolbar collapses
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
     }
 
     companion object {

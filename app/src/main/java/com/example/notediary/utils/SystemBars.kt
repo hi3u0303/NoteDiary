@@ -11,12 +11,25 @@ import androidx.core.view.WindowInsetsControllerCompat
 object SystemBars {
     /**
      * Enable edge-to-edge content while optionally setting light status bar (dark icons/text).
+     * Makes status bar completely transparent to show background content.
      *
      * @param lightStatusBar true => dark status bar icons/text (good for light backgrounds)
      */
     fun enableEdgeToEdge(activity: Activity, lightStatusBar: Boolean = true) {
         val window = activity.window
+
+        // Make status bar and navigation bar completely transparent and keep them transparent
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
+
+        // Disable status bar scrim to prevent any color overlay
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS)
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // Enable edge-to-edge for Android 11+
             window.setDecorFitsSystemWindows(false)
         } else {
             @Suppress("DEPRECATION")
@@ -30,6 +43,9 @@ object SystemBars {
         // Control status bar icon appearance using compat controller
         val controller = WindowInsetsControllerCompat(window, window.decorView)
         controller.isAppearanceLightStatusBars = lightStatusBar
+
+        // Ensure navigation bar icons are also properly styled
+        controller.isAppearanceLightNavigationBars = lightStatusBar
     }
 
     /**
