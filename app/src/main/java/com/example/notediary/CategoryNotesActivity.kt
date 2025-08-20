@@ -322,7 +322,7 @@ class CategoryNotesActivity : AppCompatActivity(), OnTagsLoadListener {
         )
 
         AlertDialog.Builder(this)
-            .setTitle("Sort Notes")
+            .setTitle(getString(R.string.sort_notes_title))
             .setItems(sortOptions) { _, which ->
                 when (which) {
                     0 -> applySorting("date_desc")

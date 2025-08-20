@@ -38,11 +38,7 @@ sealed class NoteComponent {
         var imagePath: String? = null
     ) : NoteComponent()
     
-    data class IconComponent(
-        override val id: String = UUID.randomUUID().toString(),
-        override val timestamp: Long = System.currentTimeMillis(),
-        var emoji: String = ""
-    ) : NoteComponent()
+
 
     data class ThemeComponent(
         override val id: String = UUID.randomUUID().toString(),

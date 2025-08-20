@@ -8,4 +8,22 @@
         android:icon="@drawable/ic_today"
         app:showAsAction="ifRoom" />
 
+    <item
+        android:id="@+id/action_add_random_reminders"
+        android:title="Add 5 Random Reminders"
+        android:icon="@drawable/ic_add"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_delete_selected"
+        android:title="Delete Selected Note"
+        android:icon="@drawable/ic_delete"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_delete_all_reminders"
+        android:title="Delete All Reminders"
+        android:icon="@drawable/ic_delete"
+        app:showAsAction="never" />
+
 </menu>

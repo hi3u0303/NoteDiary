@@ -165,10 +165,10 @@ class CategoriesActivity : AppCompatActivity() {
         input.setText(category.name)
         
         AlertDialog.Builder(this)
-            .setTitle("Rename Category")
-            .setMessage("Enter new name for category")
+            .setTitle(getString(R.string.rename_category_title))
+            .setMessage(getString(R.string.rename_category_message))
             .setView(input)
-            .setPositiveButton("Rename") { _, _ ->
+            .setPositiveButton(getString(R.string.rename)) { _, _ ->
                 val newName = input.text.toString().trim()
                 if (newName.isNotEmpty() && newName != category.name) {
                     categoryViewModel.renameCategory(category.name, newName)
@@ -180,9 +180,9 @@ class CategoriesActivity : AppCompatActivity() {
 
     private fun showDeleteCategoryDialog(category: Category) {
         AlertDialog.Builder(this)
-            .setTitle("Delete Category")
-            .setMessage("Are you sure you want to delete '${category.name}'? This action cannot be undone.")
-            .setPositiveButton("Delete") { _, _ ->
+            .setTitle(getString(R.string.delete_category_title))
+            .setMessage(getString(R.string.delete_category_message, category.name))
+            .setPositiveButton(getString(R.string.delete)) { _, _ ->
                 categoryViewModel.deleteCategory(category)
             }
             .setNegativeButton("Cancel", null)

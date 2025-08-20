@@ -1,5 +1,6 @@
 package com.example.notediary.ui
 
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
@@ -7,11 +8,12 @@ import android.os.Bundle
 import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import com.example.notediary.R
+import com.example.notediary.base.BaseActivity
+import com.example.notediary.utils.LanguageManager
 
-class SettingsActivity : AppCompatActivity() {
+class SettingsActivity : BaseActivity() {
 
     companion object {
         private const val REQUEST_PIN_SETUP = 1001
@@ -20,8 +22,8 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private lateinit var toolbar: Toolbar
-    private lateinit var languageItem: LinearLayout
     private lateinit var notificationItem: LinearLayout
+    private lateinit var languageItem: LinearLayout
     private lateinit var lockItem: LinearLayout
     private lateinit var rateUsItem: LinearLayout
     private lateinit var reviewCommentsItem: LinearLayout
@@ -29,9 +31,9 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var privacyPolicyItem: LinearLayout
     private lateinit var shareAppItem: LinearLayout
     private lateinit var versionItem: LinearLayout
-    
-    private lateinit var languageText: TextView
+
     private lateinit var notificationSwitch: Switch
+    private lateinit var languageText: TextView
     private lateinit var versionText: TextView
     
     private lateinit var sharedPreferences: SharedPreferences
@@ -56,8 +58,8 @@ class SettingsActivity : AppCompatActivity() {
         // Apply status bar margin to toolbar so it sits below status bar
         com.example.notediary.utils.SystemBars.applyStatusBarMargin(toolbar)
 
-        languageItem = findViewById(R.id.language_item)
         notificationItem = findViewById(R.id.notification_item)
+        languageItem = findViewById(R.id.language_item)
         lockItem = findViewById(R.id.lock_item)
         rateUsItem = findViewById(R.id.rate_us_item)
         reviewCommentsItem = findViewById(R.id.review_comments_item)
@@ -66,8 +68,8 @@ class SettingsActivity : AppCompatActivity() {
         shareAppItem = findViewById(R.id.share_app_item)
         versionItem = findViewById(R.id.version_item)
 
-        languageText = findViewById(R.id.language_text)
         notificationSwitch = findViewById(R.id.notification_switch)
+        languageText = findViewById(R.id.language_text)
         versionText = findViewById(R.id.version_text)
     }
 
@@ -76,7 +78,7 @@ class SettingsActivity : AppCompatActivity() {
         supportActionBar?.apply {
             setDisplayHomeAsUpEnabled(true)
             setDisplayShowHomeEnabled(true)
-            title = "Setting"
+            title = getString(R.string.settings_title)
         }
     }
 
@@ -85,14 +87,14 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun setupClickListeners() {
-        languageItem.setOnClickListener {
-            showLanguageDialog()
-        }
-        
         notificationSwitch.setOnCheckedChangeListener { _, isChecked ->
             saveNotificationSetting(isChecked)
         }
-        
+
+        languageItem.setOnClickListener {
+            showLanguageSelectionDialog()
+        }
+
         lockItem.setOnClickListener {
             openLockSettings()
         }
@@ -119,14 +121,13 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun loadSettings() {
-        // Load language setting
-        val currentLanguage = sharedPreferences.getString("language", "English") ?: "English"
-        languageText.text = currentLanguage
-        
         // Load notification setting
         val notificationsEnabled = sharedPreferences.getBoolean("notifications", true)
         notificationSwitch.isChecked = notificationsEnabled
-        
+
+        // Update language text
+        updateLanguageText()
+
         // Set app version
         try {
             val packageInfo = packageManager.getPackageInfo(packageName, 0)
@@ -136,28 +137,7 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    private fun showLanguageDialog() {
-        val languages = arrayOf("English", "Tiếng Việt", "中文", "Español", "Français")
-        val currentLanguage = sharedPreferences.getString("language", "English") ?: "English"
-        val currentIndex = languages.indexOf(currentLanguage)
-        
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Select Language")
-            .setSingleChoiceItems(languages, currentIndex) { dialog, which ->
-                val selectedLanguage = languages[which]
-                saveLanguageSetting(selectedLanguage)
-                languageText.text = selectedLanguage
-                dialog.dismiss()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
 
-    private fun saveLanguageSetting(language: String) {
-        sharedPreferences.edit()
-            .putString("language", language)
-            .apply()
-    }
 
     private fun saveNotificationSetting(enabled: Boolean) {
         sharedPreferences.edit()
@@ -319,11 +299,41 @@ class SettingsActivity : AppCompatActivity() {
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_SUBJECT, "Check out NoteDiary!")
-            putExtra(Intent.EXTRA_TEXT, 
+            putExtra(Intent.EXTRA_TEXT,
                 "I'm using NoteDiary for my notes and drawings. It's amazing! " +
                 "Download it from: https://play.google.com/store/apps/details?id=$packageName")
         }
         startActivity(Intent.createChooser(shareIntent, "Share NoteDiary"))
+    }
+
+    private fun showLanguageSelectionDialog() {
+        val languageManager = LanguageManager.getInstance()
+        val supportedLanguages = languageManager.getSupportedLanguages()
+        val languageNames = supportedLanguages.map { it.second }.toTypedArray()
+        val languageCodes = supportedLanguages.map { it.first }
+
+        val currentLanguage = getCurrentLanguage()
+        val selectedIndex = languageCodes.indexOf(currentLanguage)
+
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.language_selection_title))
+            .setSingleChoiceItems(languageNames, selectedIndex) { dialog, which ->
+                val selectedLanguageCode = languageCodes[which]
+                if (selectedLanguageCode != currentLanguage) {
+                    // Change language and recreate activity
+                    changeLanguage(selectedLanguageCode)
+                }
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun updateLanguageText() {
+        val languageManager = LanguageManager.getInstance()
+        val currentLanguage = getCurrentLanguage()
+        val displayName = languageManager.getLanguageDisplayName(currentLanguage)
+        languageText.text = displayName
     }
 
     override fun onSupportNavigateUp(): Boolean {

@@ -87,7 +87,7 @@ dependencies {
     implementation("com.google.firebase:firebase-analytics-ktx")
 
     // Google Mobile Ads (AdMob)
-    implementation("com.google.android.gms:play-services-ads:22.6.0")
+    implementation("com.google.android.gms:play-services-ads:23.5.0")
     testImplementation(libs.junit)
     testImplementation("org.mockito:mockito-core:5.7.0")
     testImplementation("org.mockito:mockito-inline:5.2.0")

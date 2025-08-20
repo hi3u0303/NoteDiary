@@ -12,360 +12,310 @@
     <!-- Main content -->
     <androidx.coordinatorlayout.widget.CoordinatorLayout
         android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@drawable/main_background"
-            android:fitsSystemWindows="true">
+        android:layout_height="match_parent"
+        android:background="@drawable/main_background"
+        android:fitsSystemWindows="true">
 
-            <!-- AppBar Layout with CollapsingToolbarLayout -->
-            <com.google.android.material.appbar.AppBarLayout
-                android:id="@+id/app_bar_layout"
+        <!-- AppBar Layout -->
+        <com.google.android.material.appbar.AppBarLayout
+            android:id="@+id/app_bar_layout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@android:color/transparent"
+            android:fitsSystemWindows="false"
+            android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
+            app:elevation="0dp">
+
+            <!-- Toolbar đầu tiên -->
+            <androidx.appcompat.widget.Toolbar
+                android:id="@+id/toolbar"
+                style="@style/WhiteToolbarStyle"
+                android:layout_width="match_parent"
+                android:layout_height="?attr/actionBarSize"
+                android:background="@android:color/transparent"
+                android:clipToPadding="false"
+                android:fitsSystemWindows="false"
+                android:minHeight="?attr/actionBarSize"
+                android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
+                app:layout_scrollFlags="scroll|enterAlways">
+
+                <!-- Custom toolbar content -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <!-- Crown icon and Title -->
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:layout_weight="1"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:text=""
+                            android:textSize="20sp" />
+
+                        <TextView
+                            android:id="@+id/toolbar_title"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@android:color/white"
+                            android:textSize="20sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <!-- View Switch Container -->
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/view_switch_background"
+                        android:orientation="horizontal"
+                        android:padding="2dp">
+
+                        <ImageButton
+                            android:id="@+id/btn_view_grid"
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:layout_marginEnd="1dp"
+                            android:background="@drawable/view_switch_active"
+                            android:contentDescription="Grid view"
+                            android:padding="6dp"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/ic_view_grid" />
+
+                        <ImageButton
+                            android:id="@+id/btn_view_list"
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:background="@drawable/view_switch_inactive"
+                            android:contentDescription="List view"
+                            android:padding="6dp"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/ic_view_list" />
+
+                    </LinearLayout>
+
+                    <!-- Delete Button (Hidden by default, shown in selection mode) -->
+                    <ImageButton
+                        android:id="@+id/btn_delete_selected"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/delete_button_background"
+                        android:contentDescription="Delete selected notes"
+                        android:padding="8dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_delete"
+                        android:visibility="gone"
+                        app:tint="@android:color/white" />
+
+                </LinearLayout>
+
+            </androidx.appcompat.widget.Toolbar>
+
+            <!-- Search and Filter Container Wrapper - sẽ bị ẩn hoàn toàn khi cuộn xuống -->
+            <LinearLayout
+                android:id="@+id/search_filter_wrapper"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginLeft="16dp"
+                android:layout_marginRight="16dp"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/search_filter_wrapper_background"
+                android:elevation="4dp"
                 android:minHeight="0dp"
-                android:fitsSystemWindows="false"
-                android:background="@android:color/transparent"
-                android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
-                app:elevation="0dp">
+                android:orientation="vertical"
+                android:padding="12dp"
+                app:layout_scrollFlags="scroll|enterAlways">
 
-                <com.google.android.material.appbar.CollapsingToolbarLayout
-                    android:id="@+id/collapsing_toolbar"
+                <!-- Custom Search View -->
+                <LinearLayout
+                    android:id="@+id/search_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:layout_marginBottom="12dp"
+                    android:background="@drawable/search_background_new"
+                    android:clickable="true"
+                    android:elevation="2dp"
+                    android:focusable="true"
+                    android:focusableInTouchMode="false"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingLeft="16dp"
+                    android:paddingRight="16dp">
+
+                    <ImageView
+                        android:id="@+id/search_icon"
+                        android:layout_width="26dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="12dp"
+                        android:contentDescription="Search icon"
+                        android:src="@drawable/ic_search"
+                        app:tint="#757575" />
+
+                    <EditText
+                        android:id="@+id/search_edit_text"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@android:color/transparent"
+                        android:focusable="true"
+                        android:focusableInTouchMode="true"
+                        android:hint="@string/search_hint"
+                        android:imeOptions="actionSearch"
+                        android:inputType="text"
+                        android:maxLines="1"
+                        android:paddingTop="0dp"
+                        android:paddingBottom="0dp"
+                        android:textColor="#212121"
+                        android:textColorHint="#757575"
+                        android:textSize="14sp" />
+
+                </LinearLayout>
+
+                <!-- Category Buttons Row -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:minHeight="0dp"
-                    app:layout_scrollFlags="scroll|enterAlways"
-                    app:contentScrim="@android:color/transparent"
-                    app:statusBarScrim="@android:color/transparent"
-                    app:collapsedTitleTextAppearance="@android:color/transparent"
-                    app:expandedTitleTextAppearance="@android:color/transparent">
+                    android:orientation="horizontal">
 
-                    <!-- Search and Filter Container Wrapper - sẽ bị ẩn hoàn toàn khi cuộn -->
-                    <LinearLayout
-                        android:id="@+id/search_filter_wrapper"
-                        android:layout_width="match_parent"
+                    <!-- Scrollable Filter Tabs -->
+                    <HorizontalScrollView
+                        android:id="@+id/horizontal_scroll_view"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="?attr/actionBarSize"
-                        android:layout_marginLeft="16dp"
-                        android:layout_marginRight="16dp"
-                        android:layout_marginBottom="12dp"
-                        android:background="@drawable/search_filter_wrapper_background"
-                        android:orientation="vertical"
-                        android:padding="12dp"
-                        android:elevation="4dp"
-                        app:layout_scrollFlags="scroll|enterAlways"
-                        app:layout_collapseMode="none">
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/horizontal_scroll_background"
+                        android:fadingEdge="none"
+                        android:overScrollMode="never"
+                        android:padding="4dp"
+                        android:scrollbars="none">
 
-                        <!-- Custom Search View -->
                         <LinearLayout
-                            android:id="@+id/search_container"
-                            android:layout_width="match_parent"
-                            android:layout_height="40dp"
-                            android:layout_marginBottom="12dp"
-                            android:background="@drawable/search_background_new"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical"
-                            android:paddingLeft="16dp"
-                            android:paddingRight="16dp"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:focusableInTouchMode="false"
-                            android:elevation="2dp">
-
-                            <ImageView
-                                android:id="@+id/search_icon"
-                                android:layout_width="26dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginEnd="12dp"
-                                android:contentDescription="Search icon"
-                                android:src="@drawable/ic_search"
-                                app:tint="#757575" />
-
-                            <EditText
-                                android:id="@+id/search_edit_text"
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
-                                android:layout_weight="1"
-                                android:background="@android:color/transparent"
-                                android:hint="Search..."
-                                android:textColorHint="#757575"
-                                android:textColor="#212121"
-                                android:textSize="14sp"
-                                android:inputType="text"
-                                android:imeOptions="actionSearch"
-                                android:maxLines="1"
-                                android:paddingTop="0dp"
-                                android:paddingBottom="0dp"
-                                android:focusable="true"
-                                android:focusableInTouchMode="true" />
-
-                        </LinearLayout>
-
-                        <!-- Category Buttons Row -->
-                        <LinearLayout
-                            android:layout_width="match_parent"
+                            android:id="@+id/category_buttons_container"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:orientation="horizontal">
 
-                            <!-- Scrollable Filter Tabs -->
-                            <HorizontalScrollView
-                                android:id="@+id/horizontal_scroll_view"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
+                            <androidx.appcompat.widget.AppCompatButton
+                                android:id="@+id/btn_filter_all"
+                                android:layout_width="wrap_content"
+                                android:layout_height="32dp"
                                 android:layout_marginEnd="8dp"
-                                android:background="@drawable/horizontal_scroll_background"
-                                android:fadingEdge="none"
-                                android:overScrollMode="never"
-                                android:padding="4dp"
-                                android:scrollbars="none">
+                                android:background="@drawable/bg_filter_active"
+                                android:minWidth="0dp"
+                                android:paddingLeft="16dp"
+                                android:paddingRight="16dp"
+                                android:text="@string/filter_all"
+                                android:textColor="@color/white"
+                                android:textSize="10sp" />
 
-                                <LinearLayout
-                                    android:id="@+id/category_buttons_container"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:orientation="horizontal">
 
-                                    <androidx.appcompat.widget.AppCompatButton
-                                        android:id="@+id/btn_filter_all"
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="32dp"
-                                        android:layout_marginEnd="8dp"
-                                        android:background="@drawable/bg_filter_active"
-                                        android:minWidth="0dp"
-                                        android:paddingLeft="16dp"
-                                        android:paddingRight="16dp"
-                                        android:text="All"
-                                        android:textColor="@color/white"
-                                        android:textSize="10sp" />
-
-                                    <androidx.appcompat.widget.AppCompatButton
-                                        android:id="@+id/btn_filter_work"
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="32dp"
-                                        android:layout_marginEnd="8dp"
-                                        android:background="@drawable/bg_filter_inactive"
-                                        android:minWidth="0dp"
-                                        android:paddingLeft="16dp"
-                                        android:paddingRight="16dp"
-                                        android:text="Work"
-                                        android:textColor="@color/text_secondary"
-                                        android:textSize="10sp" />
-
-                                    <androidx.appcompat.widget.AppCompatButton
-                                        android:id="@+id/btn_filter_personal"
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="32dp"
-                                        android:layout_marginEnd="8dp"
-                                        android:background="@drawable/bg_filter_inactive"
-                                        android:minWidth="0dp"
-                                        android:paddingLeft="16dp"
-                                        android:paddingRight="16dp"
-                                        android:text="Personal"
-                                        android:textColor="#757575"
-                                        android:textSize="10sp" />
-
-                                    <androidx.appcompat.widget.AppCompatButton
-                                        android:id="@+id/btn_filter_other"
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="32dp"
-                                        android:layout_marginEnd="8dp"
-                                        android:background="@drawable/bg_filter_inactive"
-                                        android:minWidth="0dp"
-                                        android:paddingLeft="16dp"
-                                        android:paddingRight="16dp"
-                                        android:text="Other"
-                                        android:textColor="@color/text_secondary"
-                                        android:textSize="10sp" />
-
-                                </LinearLayout>
-
-                            </HorizontalScrollView>
-
-                            <!-- Quick Add Category Button -->
-                            <ImageButton
-                                android:id="@+id/btn_bookmark"
-                                style="@style/BookmarkButton"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_gravity="center_vertical"
-                                android:contentDescription="Add Category"
-                                android:src="@drawable/ic_bookmark" />
 
                         </LinearLayout>
 
-                    </LinearLayout>
+                    </HorizontalScrollView>
 
-                    <androidx.appcompat.widget.Toolbar
-                        android:id="@+id/toolbar"
-                        android:layout_width="match_parent"
-                        android:layout_height="?attr/actionBarSize"
-                        android:background="@android:color/transparent"
-                        android:clipToPadding="false"
-                        android:fitsSystemWindows="true"
-                        android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
-                        style="@style/WhiteToolbarStyle"
-                        app:layout_collapseMode="none">
+                    <!-- Quick Add Category Button -->
+                    <ImageButton
+                        android:id="@+id/btn_bookmark"
+                        style="@style/BookmarkButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:contentDescription="Add Category"
+                        android:src="@drawable/ic_bookmark" />
 
-                    <!-- Custom toolbar content -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
+                </LinearLayout>
 
-                        <!-- Crown icon and Title -->
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical"
-                            android:layout_marginStart="16dp">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text=""
-                                android:textSize="20sp"
-                                android:layout_marginEnd="8dp" />
-
-                            <TextView
-                                android:id="@+id/toolbar_title"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:textColor="@android:color/white"
-                                android:textSize="20sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <!-- View Switch Container -->
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="32dp"
-                            android:orientation="horizontal"
-                            android:background="@drawable/view_switch_background"
-                            android:layout_marginEnd="8dp"
-                            android:padding="2dp">
-
-                            <ImageButton
-                                android:id="@+id/btn_view_grid"
-                                android:layout_width="28dp"
-                                android:layout_height="28dp"
-                                android:background="@drawable/view_switch_active"
-                                android:contentDescription="Grid view"
-                                android:padding="6dp"
-                                android:scaleType="centerInside"
-                                android:src="@drawable/ic_view_grid"
-                                android:layout_marginEnd="1dp" />
-
-                            <ImageButton
-                                android:id="@+id/btn_view_list"
-                                android:layout_width="28dp"
-                                android:layout_height="28dp"
-                                android:background="@drawable/view_switch_inactive"
-                                android:src="@drawable/ic_view_list"
-                                android:contentDescription="List view"
-                                android:scaleType="centerInside"
-                                android:padding="6dp" />
-
-                        </LinearLayout>
-
-                        <!-- Delete Button (Hidden by default, shown in selection mode) -->
-                        <ImageButton
-                            android:id="@+id/btn_delete_selected"
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
-                            android:layout_marginEnd="8dp"
-                            android:background="@drawable/delete_button_background"
-                            android:src="@drawable/ic_delete"
-                            android:contentDescription="Delete selected notes"
-                            android:padding="8dp"
-                            android:scaleType="centerInside"
-                            android:visibility="gone"
-                            app:tint="@android:color/white" />
-
-                        <!-- Remove custom popup menu button - will use toolbar overflow menu instead -->
-
-                    </LinearLayout>
-
-                </androidx.appcompat.widget.Toolbar>
-
-
-
-            </com.google.android.material.appbar.CollapsingToolbarLayout>
+            </LinearLayout>
 
         </com.google.android.material.appbar.AppBarLayout>
 
+
         <!-- Content area with direct RecyclerView -->
-        <LinearLayout
+        <androidx.coordinatorlayout.widget.CoordinatorLayout
+            android:id="@+id/coordinatorLayout"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:orientation="vertical"
             app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
             <!-- RecyclerView for notes -->
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/recycler_view_notes"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:padding="8dp"
-                android:paddingBottom="16dp"
-                android:clipToPadding="false" />
+
 
             <!-- Empty state -->
             <LinearLayout
                 android:id="@+id/empty_state"
                 android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:orientation="vertical"
+                android:layout_height="match_parent"
                 android:gravity="center"
-                android:visibility="gone"
-                android:padding="32dp">
+                android:orientation="vertical"
+                android:padding="32dp"
+                android:paddingBottom="66dp"
+                android:visibility="gone">
 
                 <ImageView
                     android:layout_width="200dp"
                     android:layout_height="150dp"
-                    android:src="@drawable/main_no_item"
                     android:layout_marginBottom="24dp"
-                    android:contentDescription="No items illustration" />
+                    android:contentDescription="No items illustration"
+                    android:src="@drawable/main_no_item" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Tap start your note or drawing"
-                    android:textSize="18sp"
-                    android:textColor="@color/main_subtitle_color"
+                    android:layout_marginBottom="8dp"
                     android:gravity="center"
-                    android:layout_marginBottom="8dp" />
+                    android:text="@string/empty_state_message"
+                    android:textColor="@color/main_subtitle_color"
+                    android:textSize="18sp" />
 
             </LinearLayout>
 
-            <!-- Banner Ad at bottom -->
-            <com.google.android.gms.ads.AdView
-                android:id="@+id/adViewBanner"
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recycler_view_notes"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                ads:adSize="BANNER"
-                ads:adUnitId="ca-app-pub-3940256099942544/6300978111"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="8dp"/>
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:layoutAnimation="@anim/layout_animation_slide_from_bottom" />
 
-        </LinearLayout>
 
-        <!-- Floating Action Button -->
+        </androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+        <!-- Floating Action Button - fixed position with margins -->
         <com.google.android.material.floatingactionbutton.FloatingActionButton
             android:id="@+id/fab_add_note"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|end"
-            android:layout_margin="16dp"
-            android:src="@drawable/ic_add_note"
+            android:layout_marginEnd="24dp"
+            android:layout_marginBottom="80dp"
             android:contentDescription="Add new note"
-            app:backgroundTint="#0039C8"
-            app:tint="@android:color/holo_green_light"
             android:elevation="8dp"
-            app:layout_behavior="@string/hide_bottom_view_on_scroll_behavior" />
+            android:src="@drawable/ic_add_note"
+            app:backgroundTint="#0039C8"
+            app:tint="@android:color/holo_green_light" />
+
+        <!-- Banner Ad cố định ở bottom, sát navigation bar -->
+        <com.google.android.gms.ads.AdView
+            android:id="@+id/adViewBanner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:background="@android:color/white"
+            android:elevation="8dp"
+            android:fitsSystemWindows="true"
+            ads:adSize="BANNER"
+            ads:adUnitId="ca-app-pub-3940256099942544/6300978111" />
 
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 

@@ -8,7 +8,8 @@ import android.view.MenuItem
 import android.view.View
 import android.widget.ImageButton
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.PopupMenu
+import com.example.notediary.base.BaseActivity
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
@@ -19,16 +20,20 @@ import com.example.notediary.R
 import com.example.notediary.adapter.CalendarAdapter
 import com.example.notediary.data.CalendarDay
 import com.example.notediary.data.Note
+import com.example.notediary.data.Priority
 import com.example.notediary.adapter.NoteAdapter
 import com.example.notediary.adapter.OnTagsLoadListener
 import com.example.notediary.utils.CalendarHelper
+import com.example.notediary.utils.RandomTestDataGenerator
 import com.example.notediary.viewmodel.NoteViewModel
 import com.example.notediary.viewmodel.TagViewModel
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
+import kotlin.random.Random
 
-class CalendarActivity : AppCompatActivity(), OnTagsLoadListener {
+class CalendarActivity : BaseActivity(), OnTagsLoadListener {
 
     private lateinit var rvCalendar: RecyclerView
     private lateinit var recyclerViewNotes: RecyclerView
@@ -50,6 +55,7 @@ class CalendarActivity : AppCompatActivity(), OnTagsLoadListener {
     private var currentMonth: Int = calendar.get(Calendar.MONTH)
     private var allNotes: List<Note> = emptyList()
     private var reminderNotes: List<Note> = emptyList()
+    private var selectedNote: Note? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -95,7 +101,7 @@ class CalendarActivity : AppCompatActivity(), OnTagsLoadListener {
         }
 
         btnMenu.setOnClickListener {
-            // Handle menu click - can add popup menu here
+            showPopupMenu(it)
         }
     }
 
@@ -146,7 +152,10 @@ class CalendarActivity : AppCompatActivity(), OnTagsLoadListener {
                     startActivity(intent)
                 },
                 onFavoriteClick = { note -> noteViewModel.toggleFavorite(note) },
-                onNoteLongClick = { _ -> /* no-op */ },
+                onNoteLongClick = { note ->
+                    selectedNote = note
+                    showPopupMenu(btnMenu)
+                },
                 tagViewModel = tagViewModel,
                 onTagsLoadListener = this,
                 coroutineScope = lifecycleScope
@@ -336,8 +345,147 @@ class CalendarActivity : AppCompatActivity(), OnTagsLoadListener {
         }
     }
 
+    private fun showPopupMenu(view: View) {
+        val popup = PopupMenu(this, view)
+        popup.menuInflater.inflate(R.menu.menu_calendar, popup.menu)
 
-    
+        // Show/hide menu items based on context
+        val deleteSelectedItem = popup.menu.findItem(R.id.action_delete_selected)
+        deleteSelectedItem?.isVisible = selectedNote != null
+
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.action_today -> {
+                    goToToday()
+                    true
+                }
+                R.id.action_add_random_notes -> {
+                    addRandomNotes()
+                    true
+                }
+                R.id.action_delete_selected -> {
+                    selectedNote?.let { deleteSelectedNote(it) }
+                    true
+                }
+                R.id.action_delete_all -> {
+                    deleteAllNotes()
+                    true
+                }
+                else -> false
+            }
+        }
+
+        popup.show()
+    }
+
+    private fun addRandomNotes() {
+        lifecycleScope.launch {
+            try {
+                val randomNotes = RandomTestDataGenerator.generateRandomTestNotes()
+
+                // Generate random dates for the notes (within current month and next month)
+                val calendar = Calendar.getInstance()
+                val currentTime = calendar.timeInMillis
+
+                randomNotes.forEachIndexed { index, testNote ->
+                    // Random date within 30 days from now
+                    val randomDaysOffset = Random.nextInt(-15, 16) // -15 to +15 days
+                    val randomDate = Date(currentTime + randomDaysOffset * 24 * 60 * 60 * 1000)
+
+                    noteViewModel.insertNote(
+                        title = testNote.title,
+                        content = testNote.content,
+                        category = testNote.category,
+                        isFavorite = testNote.isFavorite,
+                        isPinned = testNote.isPinned,
+                        priority = testNote.priority,
+                        reminderDateTime = testNote.reminderDateTime,
+                        componentsData = testNote.componentsData,
+                        themeId = testNote.themeId,
+                        customCreationDate = randomDate
+                    )
+                }
+
+                // Reset selected note
+                selectedNote = null
+
+                // Show success message
+                android.widget.Toast.makeText(
+                    this@CalendarActivity,
+                    "Added 5 random notes to different dates",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+
+            } catch (e: Exception) {
+                Log.e("CalendarActivity", "Error adding random notes: ${e.message}")
+                android.widget.Toast.makeText(
+                    this@CalendarActivity,
+                    "Error adding random notes",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    private fun deleteSelectedNote(note: Note) {
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(getString(R.string.delete_note_title))
+            .setMessage(getString(R.string.delete_note_message, note.title))
+            .setPositiveButton(getString(R.string.delete)) { _, _ ->
+                lifecycleScope.launch {
+                    try {
+                        noteViewModel.moveToRecycleBin(note.id)
+                        selectedNote = null
+                        android.widget.Toast.makeText(
+                            this@CalendarActivity,
+                            "Note moved to recycle bin",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    } catch (e: Exception) {
+                        Log.e("CalendarActivity", "Error deleting note: ${e.message}")
+                        android.widget.Toast.makeText(
+                            this@CalendarActivity,
+                            "Error deleting note",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun deleteAllNotes() {
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(getString(R.string.delete_all_notes_title))
+            .setMessage(getString(R.string.delete_all_notes_message))
+            .setPositiveButton(getString(R.string.delete_all)) { _, _ ->
+                lifecycleScope.launch {
+                    try {
+                        // Move all notes to recycle bin instead of permanent deletion
+                        allNotes.forEach { note ->
+                            noteViewModel.moveToRecycleBin(note.id)
+                        }
+                        selectedNote = null
+                        android.widget.Toast.makeText(
+                            this@CalendarActivity,
+                            "All notes moved to recycle bin",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    } catch (e: Exception) {
+                        Log.e("CalendarActivity", "Error deleting all notes: ${e.message}")
+                        android.widget.Toast.makeText(
+                            this@CalendarActivity,
+                            "Error deleting notes",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
     override fun onResume() {
         super.onResume()
         // Refresh notes when returning from AddNoteActivity

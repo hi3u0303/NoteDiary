@@ -129,7 +129,7 @@ class NoteAdapter(
         private val audioIndicator: ImageView = itemView.findViewById(R.id.iv_audio_indicator)
         private val drawingIndicator: ImageView? = itemView.findViewById(R.id.iv_drawing_indicator)
         private val checklistIndicator: ImageView? = itemView.findViewById(R.id.iv_checklist_indicator)
-        private val iconDisplay: TextView? = itemView.findViewById(R.id.tv_icon_display)
+
         private val reminderIndicator: ImageView? = itemView.findViewById(R.id.iv_reminder_indicator)
         private val pinIndicator: ImageView? = itemView.findViewById(R.id.iv_pin_indicator)
         private val favoriteButton: ImageButton = itemView.findViewById(R.id.btn_favorite)
@@ -306,7 +306,7 @@ class NoteAdapter(
             audioIndicator.visibility = View.GONE
             drawingIndicator?.visibility = View.GONE
             checklistIndicator?.visibility = View.GONE
-            iconDisplay?.visibility = View.GONE
+
 
             // Check for all component types in the note and show corresponding indicators
             note.componentsData?.let { componentsJson ->
@@ -325,12 +325,7 @@ class NoteAdapter(
                             is NoteComponent.ChecklistComponent -> {
                                 checklistIndicator?.visibility = View.VISIBLE
                             }
-                            is NoteComponent.IconComponent -> {
-                                iconDisplay?.let { display ->
-                                    display.visibility = View.VISIBLE
-                                    display.text = component.emoji.takeIf { it.isNotBlank() } ?: "😊"
-                                }
-                            }
+
                             else -> {
                                 // PictureComponent is handled by setNoteImage method
                                 // TextComponent and ThemeComponent don't need indicators
@@ -361,13 +356,7 @@ class NoteAdapter(
                 "checklist" -> {
                     checklistIndicator?.visibility = View.VISIBLE
                 }
-                "icon" -> {
-                    iconDisplay?.let { display ->
-                        display.visibility = View.VISIBLE
-                        val iconText = getIconFromNote(note)
-                        display.text = iconText
-                    }
-                }
+
                 // Picture and text don't need special indicators in fallback
             }
         }
@@ -391,11 +380,7 @@ class NoteAdapter(
                                     Triple("drawing", path, component.timestamp)
                                 }
                             }
-                            is NoteComponent.IconComponent -> {
-                                if (component.emoji.isNotBlank()) {
-                                    Triple("icon", component.emoji, component.timestamp)
-                                } else null
-                            }
+
                             else -> null
                         }
                     }.sortedBy { it.third } // Sort by timestamp (earliest first)
@@ -424,36 +409,12 @@ class NoteAdapter(
                     val drawingPath = getDrawingPathFromNote(note)
                     if (drawingPath != null) Pair("drawing", drawingPath) else null
                 }
-                "icon" -> {
-                    val iconText = getIconFromNote(note)
-                    Pair("icon", iconText)
-                }
+
                 else -> null
             }
         }
 
-        private fun getIconFromNote(note: Note): String {
-            // Try to get icon from components first
-            note.componentsData?.let { componentsJson ->
-                try {
-                    val components = ComponentsSerializer.jsonToComponents(componentsJson)
-                    val iconComponent = components.find { it is NoteComponent.IconComponent } as? NoteComponent.IconComponent
-                    iconComponent?.let { component ->
-                        // Return the emoji from the component
-                        return component.emoji.takeIf { it.isNotBlank() } ?: "😊"
-                    }
-                } catch (e: Exception) {
-                    // Fall through to content-based detection
-                }
-            }
 
-            // Fallback to content if it looks like an emoji
-            return if (note.content.length <= 2 && note.content.matches(Regex("[\uD83C-\uDBFF\uDC00-\uDFFF]+"))) {
-                note.content
-            } else {
-                "😊" // Default emoji if can't determine
-            }
-        }
 
         private fun setNoteImage(note: Note) {
             noteImageView?.let { imageView ->
@@ -499,11 +460,7 @@ class NoteAdapter(
                             imageView.visibility = View.GONE
                         }
                     }
-                    "icon" -> {
-                        // For icon, we could show a large version of the emoji
-                        // But for now, hide image view as emoji is shown in iconDisplay
-                        imageView.visibility = View.GONE
-                    }
+
                     else -> {
                         // No visual component or other types
                         imageView.visibility = View.GONE
@@ -592,7 +549,7 @@ class NoteAdapter(
                         components.any { it is NoteComponent.DrawingComponent } -> return "drawing"
                         components.any { it is NoteComponent.RecordComponent } -> return "record"
                         components.any { it is NoteComponent.ChecklistComponent } -> return "checklist"
-                        components.any { it is NoteComponent.IconComponent } -> return "icon"
+
                     }
                 } catch (e: Exception) {
                     // Fall through to content-based detection if components parsing fails
@@ -605,7 +562,7 @@ class NoteAdapter(
                 note.content == "🎨 Drawing" -> "drawing"
                 note.content == "🎤 Audio Recording" -> "record"
                 note.content.startsWith("☑") || note.content.startsWith("☐") -> "checklist"
-                note.content.length <= 2 && note.content.matches(Regex("[\uD83C-\uDBFF\uDC00-\uDFFF]+")) -> "icon"
+
                 else -> "text"
             }
         }

@@ -25,6 +25,12 @@ import com.example.notediary.viewmodel.NoteViewModel
 import com.example.notediary.viewmodel.TagViewModel
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import java.util.*
+import android.widget.PopupMenu
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import kotlinx.coroutines.launch
+import android.util.Log
+import kotlin.random.Random
 
 class ReminderActivity : AppCompatActivity(), OnTagsLoadListener {
 
@@ -35,9 +41,11 @@ class ReminderActivity : AppCompatActivity(), OnTagsLoadListener {
     private lateinit var buttonPrevMonth: ImageButton
     private lateinit var buttonNextMonth: ImageButton
     private lateinit var fabAddNote: FloatingActionButton
+    private lateinit var btnMenu: ImageButton
     private lateinit var noteViewModel: NoteViewModel
     private var tagViewModel: TagViewModel? = null
     private lateinit var noteAdapter: NoteAdapter
+    private var selectedNote: Note? = null
     private lateinit var calendarAdapter: CalendarAdapter
     private lateinit var btnBack: ImageButton
 
@@ -80,6 +88,7 @@ class ReminderActivity : AppCompatActivity(), OnTagsLoadListener {
         buttonNextMonth = findViewById(R.id.buttonNextMonth)
         fabAddNote = findViewById(R.id.fabAddNote)
         btnBack = findViewById(R.id.btn_back)
+        btnMenu = findViewById(R.id.btn_menu)
     }
 
     private fun setupViewModel() {
@@ -89,6 +98,10 @@ class ReminderActivity : AppCompatActivity(), OnTagsLoadListener {
     private fun setupHeader() {
         btnBack.setOnClickListener {
             finish()
+        }
+
+        btnMenu.setOnClickListener { view ->
+            showPopupMenu(view)
         }
     }
 
@@ -137,7 +150,10 @@ class ReminderActivity : AppCompatActivity(), OnTagsLoadListener {
             onFavoriteClick = { note ->
                 noteViewModel.toggleFavorite(note)
             },
-            onNoteLongClick = { _ -> /* no-op */ },
+            onNoteLongClick = { note ->
+                selectedNote = note
+                Toast.makeText(this, "Selected: ${note.title}", Toast.LENGTH_SHORT).show()
+            },
             tagViewModel = tagViewModel,
             onTagsLoadListener = this,
             coroutineScope = lifecycleScope
@@ -249,6 +265,179 @@ class ReminderActivity : AppCompatActivity(), OnTagsLoadListener {
         updateMonthYear()
         updateCalendar()
         observeNotesForSelectedDate()
+    }
+
+    private fun showPopupMenu(view: View) {
+        val popup = PopupMenu(this, view)
+        popup.menuInflater.inflate(R.menu.menu_reminder, popup.menu)
+
+        // Show/hide menu items based on context
+        val deleteSelectedItem = popup.menu.findItem(R.id.action_delete_selected)
+        deleteSelectedItem?.isVisible = selectedNote != null
+
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.action_today -> {
+                    goToToday()
+                    true
+                }
+                R.id.action_add_random_reminders -> {
+                    addRandomReminders()
+                    true
+                }
+                R.id.action_delete_selected -> {
+                    selectedNote?.let { deleteSelectedNote(it) }
+                    true
+                }
+                R.id.action_delete_all_reminders -> {
+                    deleteAllReminders()
+                    true
+                }
+                else -> false
+            }
+        }
+
+        popup.show()
+    }
+
+    private fun addRandomReminders() {
+        lifecycleScope.launch {
+            try {
+                // Generate 5 random notes with reminders always after today
+                val currentTime = System.currentTimeMillis()
+                val calendar = Calendar.getInstance()
+
+                repeat(5) { index ->
+                    // Random date between 1 to 30 days from now (always in the future)
+                    val randomDaysOffset = Random.nextInt(1, 31) // 1 to 30 days
+                    val randomHours = Random.nextInt(8, 22) // Between 8 AM and 10 PM
+                    val randomMinutes = Random.nextInt(0, 60)
+
+                    calendar.timeInMillis = currentTime + randomDaysOffset * 24 * 60 * 60 * 1000L
+                    calendar.set(Calendar.HOUR_OF_DAY, randomHours)
+                    calendar.set(Calendar.MINUTE, randomMinutes)
+                    calendar.set(Calendar.SECOND, 0)
+
+                    val reminderDate = Date(calendar.timeInMillis)
+
+                    // Generate random note content
+                    val titles = listOf(
+                        "Meeting with team",
+                        "Doctor appointment",
+                        "Call mom",
+                        "Buy groceries",
+                        "Submit report",
+                        "Exercise session",
+                        "Book review",
+                        "Pay bills",
+                        "Clean house",
+                        "Study session"
+                    )
+
+                    val contents = listOf(
+                        "Don't forget to prepare the agenda",
+                        "Bring insurance card and ID",
+                        "Ask about weekend plans",
+                        "Milk, bread, eggs, and fruits",
+                        "Final review before deadline",
+                        "30 minutes cardio workout",
+                        "Finish reading chapter 5",
+                        "Electricity and water bills due",
+                        "Focus on living room and kitchen",
+                        "Review notes from last week"
+                    )
+
+                    val randomIndex = Random.nextInt(titles.size)
+                    val title = titles[randomIndex]
+                    val content = contents[randomIndex]
+
+                    noteViewModel.insertNote(
+                        title = title,
+                        content = content,
+                        category = "Reminder",
+                        reminderDateTime = reminderDate,
+                        customCreationDate = Date(currentTime)
+                    )
+                }
+
+                // Reset selected note
+                selectedNote = null
+
+                // Show success message
+                Toast.makeText(
+                    this@ReminderActivity,
+                    "Added 5 random reminder notes",
+                    Toast.LENGTH_SHORT
+                ).show()
+
+            } catch (e: Exception) {
+                Log.e("ReminderActivity", "Error adding random reminders: ${e.message}")
+                Toast.makeText(
+                    this@ReminderActivity,
+                    "Error adding random reminders",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    private fun deleteSelectedNote(note: Note) {
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.delete_note_title))
+            .setMessage(getString(R.string.delete_note_message, note.title))
+            .setPositiveButton(getString(R.string.delete)) { _, _ ->
+                lifecycleScope.launch {
+                    try {
+                        noteViewModel.moveToRecycleBin(note.id)
+                        selectedNote = null
+                        Toast.makeText(
+                            this@ReminderActivity,
+                            "Note moved to recycle bin",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } catch (e: Exception) {
+                        Log.e("ReminderActivity", "Error deleting note: ${e.message}")
+                        Toast.makeText(
+                            this@ReminderActivity,
+                            "Error deleting note",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun deleteAllReminders() {
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.delete_all_reminders_title))
+            .setMessage(getString(R.string.delete_all_reminders_message))
+            .setPositiveButton(getString(R.string.delete_all)) { _, _ ->
+                lifecycleScope.launch {
+                    try {
+                        // Move all reminder notes to recycle bin
+                        reminderNotes.forEach { note ->
+                            noteViewModel.moveToRecycleBin(note.id)
+                        }
+                        selectedNote = null
+                        Toast.makeText(
+                            this@ReminderActivity,
+                            "All reminder notes moved to recycle bin",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } catch (e: Exception) {
+                        Log.e("ReminderActivity", "Error deleting all reminders: ${e.message}")
+                        Toast.makeText(
+                            this@ReminderActivity,
+                            "Error deleting reminder notes",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     // OnTagsLoadListener

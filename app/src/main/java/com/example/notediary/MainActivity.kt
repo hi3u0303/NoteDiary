@@ -17,8 +17,8 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import android.widget.EditText
+import com.example.notediary.base.BaseActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
@@ -56,13 +56,13 @@ import com.example.notediary.ads.AdManager
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
-class MainActivity : AppCompatActivity(), OnTagsLoadListener {
+class MainActivity : BaseActivity(), OnTagsLoadListener {
 
     private lateinit var drawerLayout: DrawerLayout
     private lateinit var customNavDrawer: LinearLayout
     private lateinit var toolbar: Toolbar
     private lateinit var appBarLayout: com.google.android.material.appbar.AppBarLayout
-    private lateinit var collapsingToolbar: com.google.android.material.appbar.CollapsingToolbarLayout
+    private lateinit var searchFilterWrapper: LinearLayout
     private lateinit var btnViewGrid: ImageButton
     private lateinit var btnViewList: ImageButton
     private lateinit var btnDeleteSelected: ImageButton
@@ -71,16 +71,13 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
     private lateinit var searchEditText: EditText
     private lateinit var recyclerView: RecyclerView
     private lateinit var emptyState: LinearLayout
-    private lateinit var fabAddNote: FloatingActionButton
+    private lateinit var fabAddNote: com.google.android.material.floatingactionbutton.FloatingActionButton
 
     private var adView: AdView? = null
     private lateinit var adManager: AdManager
 
     // Filter buttons
     private lateinit var btnFilterAll: Button
-    private lateinit var btnFilterWork: Button
-    private lateinit var btnFilterPersonal: Button
-    private lateinit var btnFilterOther: Button
     private lateinit var btnBookmark: ImageButton
     private lateinit var categoryButtonsContainer: LinearLayout
 
@@ -123,10 +120,11 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
         setupViewSwitchButtons()
         setupFilterButtons()
         setupBackPressedCallback()
+        setupAppBarTouchHelper()
 
         // Set default filter to "All" and ensure currentFilterType is synchronized
         setActiveFilter(btnFilterAll)
-        filterNotesByCategory("All")
+        filterNotesByCategory(getString(R.string.filter_all))
 
         // Set "All notes" as selected in navigation drawer
         // This will be handled in setupCustomNavigation()
@@ -140,7 +138,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
         try {
             toolbar = findViewById(R.id.toolbar) ?: throw IllegalStateException("toolbar not found")
             appBarLayout = findViewById(R.id.app_bar_layout) ?: throw IllegalStateException("app_bar_layout not found")
-            collapsingToolbar = findViewById(R.id.collapsing_toolbar) ?: throw IllegalStateException("collapsing_toolbar not found")
+            searchFilterWrapper = findViewById(R.id.search_filter_wrapper) ?: throw IllegalStateException("search_filter_wrapper not found")
             drawerLayout = findViewById(R.id.drawer_layout) ?: throw IllegalStateException("drawer_layout not found")
             customNavDrawer = findViewById(R.id.nav_view) ?: throw IllegalStateException("nav_view not found")
             btnViewGrid = findViewById(R.id.btn_view_grid) ?: throw IllegalStateException("btn_view_grid not found")
@@ -151,10 +149,9 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
             searchEditText = findViewById(R.id.search_edit_text) ?: throw IllegalStateException("search_edit_text not found")
             recyclerView = findViewById(R.id.recycler_view_notes) ?: throw IllegalStateException("recycler_view_notes not found")
             emptyState = findViewById(R.id.empty_state) ?: throw IllegalStateException("empty_state not found")
+            fabAddNote = findViewById(R.id.fab_add_note) ?: throw IllegalStateException("fab_add_note not found")
         // Apply status bar margin to toolbar so its height/content aren't distorted
         com.example.notediary.utils.SystemBars.applyStatusBarMargin(toolbar)
-
-            fabAddNote = findViewById(R.id.fab_add_note) ?: throw IllegalStateException("fab_add_note not found")
             adView = findViewById(R.id.adViewBanner)
 
             // Initialize AdManager
@@ -162,9 +159,6 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
 
             // Filter buttons
             btnFilterAll = findViewById(R.id.btn_filter_all) ?: throw IllegalStateException("btn_filter_all not found")
-            btnFilterWork = findViewById(R.id.btn_filter_work) ?: throw IllegalStateException("btn_filter_work not found")
-            btnFilterPersonal = findViewById(R.id.btn_filter_personal) ?: throw IllegalStateException("btn_filter_personal not found")
-            btnFilterOther = findViewById(R.id.btn_filter_other) ?: throw IllegalStateException("btn_filter_other not found")
             btnBookmark = findViewById(R.id.btn_bookmark) ?: throw IllegalStateException("btn_bookmark not found")
 
             // Category buttons container - find the LinearLayout inside HorizontalScrollView
@@ -178,6 +172,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
 
         setSupportActionBar(toolbar)
         setupCustomNavigation()
+        setupCollapseListener()
     }
 
     private fun setupDrawer() {
@@ -189,6 +184,81 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
         drawerLayout.addDrawerListener(toggle)
         toggle.syncState()
     }
+
+    private fun setupCollapseListener() {
+        // Theo dõi trạng thái scroll của RecyclerView để biết khi nào ở đầu trang
+        recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                super.onScrolled(recyclerView, dx, dy)
+
+                // Kiểm tra xem có thể cuộn lên nữa không (tức là đã ở đầu trang chưa)
+                val canScrollUp = recyclerView.canScrollVertically(-1)
+
+                if (!canScrollUp) {
+                    // Đã ở đầu trang - đảm bảo AppBar được expand
+                    appBarLayout.setExpanded(true, true)
+                    showFab()
+                } else {
+                    // Đang cuộn và không ở đầu trang
+                    if (dy > 0) {
+                        // Cuộn xuống - ẩn FAB
+                        hideFab()
+                    } else if (dy < 0) {
+                        // Cuộn lên - hiện FAB và có thể expand AppBar
+                        showFab()
+                        // Nếu scroll lên đủ mạnh, expand AppBar
+                        if (Math.abs(dy) > 10) {
+                            appBarLayout.setExpanded(true, true)
+                        }
+                    }
+                }
+            }
+        })
+
+        // Listener cho AppBarLayout để xử lý collapse - simplified
+        appBarLayout.addOnOffsetChangedListener { appBarLayout, verticalOffset ->
+            val totalScrollRange = appBarLayout.totalScrollRange
+            val percentage = Math.abs(verticalOffset).toFloat() / totalScrollRange.toFloat()
+
+            // Chỉ xử lý extreme cases
+            if (percentage >= 0.9f) {
+                // Gần như collapse hoàn toàn
+                hideFab()
+            } else if (percentage <= 0.1f) {
+                // Gần như expanded hoàn toàn
+                showFab()
+            }
+        }
+    }
+
+
+
+    private fun hideFab() {
+        // Ẩn FAB với hiệu ứng trôi xuống dưới
+        fabAddNote.animate()
+            .translationY(fabAddNote.height + 100f) // Trôi xuống dưới màn hình
+            .alpha(0.7f) // Giảm độ trong suốt một chút
+            .setDuration(200)
+            .withEndAction {
+                fabAddNote.visibility = View.GONE
+            }
+            .start()
+    }
+
+    private fun showFab() {
+        // Hiện FAB với hiệu ứng trôi lên từ dưới
+        fabAddNote.visibility = View.VISIBLE
+        fabAddNote.translationY = fabAddNote.height + 100f // Bắt đầu từ dưới màn hình
+        fabAddNote.alpha = 0.7f
+
+        fabAddNote.animate()
+            .translationY(0f) // Trôi lên vị trí ban đầu
+            .alpha(1f) // Khôi phục độ trong suốt
+            .setDuration(200)
+            .start()
+    }
+
+
 
     private fun setupCustomNavigation() {
         // Setup click listeners for navigation items
@@ -250,8 +320,105 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
         )
 
         recyclerView.adapter = noteAdapter
+
+        // Setup custom item animator (choose one of the options below)
+        setupRecyclerViewAnimations()
+
         updateRecyclerViewLayout()
     }
+
+    private fun setupRecyclerViewAnimations() {
+        // Option 1: Use SlideInItemAnimator
+        recyclerView.itemAnimator = com.example.notediary.animation.SlideInItemAnimator()
+
+        // Option 2: Use StaggeredItemAnimator (uncomment to use)
+        // val staggeredAnimator = com.example.notediary.animation.StaggeredItemAnimator()
+        // staggeredAnimator.setStaggerDelay(75L) // Customize delay
+        // recyclerView.itemAnimator = staggeredAnimator
+
+        // Option 3: Setup scroll-based animations (uncomment to use)
+        // val scrollAnimator = com.example.notediary.animation.RecyclerViewScrollAnimator(recyclerView)
+        // scrollAnimator.setAnimationEnabled(true)
+    }
+
+    /**
+     * Scroll to top of RecyclerView safely
+     */
+    fun scrollToTop() {
+        try {
+            // Method 1: Instant scroll to top
+            recyclerView.scrollToPosition(0)
+
+            // Method 2: Smooth scroll (alternative)
+            // recyclerView.smoothScrollToPosition(0)
+
+            // Ensure AppBar is expanded
+            appBarLayout.setExpanded(true, true)
+
+        } catch (e: Exception) {
+            // Fallback: Force scroll to top
+            recyclerView.layoutManager?.scrollToPosition(0)
+        }
+    }
+
+    /**
+     * Check if RecyclerView can scroll up (not at top)
+     */
+    fun canScrollUp(): Boolean {
+        return recyclerView.canScrollVertically(-1)
+    }
+
+    /**
+     * Force expand AppBar (useful when it gets stuck)
+     */
+    fun expandAppBar() {
+        appBarLayout.setExpanded(true, true)
+        showFab()
+    }
+
+    /**
+     * Check if AppBar is collapsed
+     */
+    fun isAppBarCollapsed(): Boolean {
+        val totalScrollRange = appBarLayout.totalScrollRange
+        val currentOffset = Math.abs(appBarLayout.totalScrollRange + appBarLayout.bottom - appBarLayout.height)
+        return currentOffset >= totalScrollRange
+    }
+
+    /**
+     * Setup touch helper to expand AppBar when tapping top area
+     */
+    private fun setupAppBarTouchHelper() {
+        // Add touch listener to RecyclerView to detect taps near top
+        recyclerView.setOnTouchListener { _, event ->
+            if (event.action == android.view.MotionEvent.ACTION_DOWN) {
+                // If tap is in top 100px and AppBar is collapsed, expand it
+                if (event.y < 100 && isAppBarCollapsed()) {
+                    expandAppBar()
+                    return@setOnTouchListener true
+                }
+            }
+            false
+        }
+
+        // Add double-tap to expand AppBar
+        val gestureDetector = android.view.GestureDetector(this, object : android.view.GestureDetector.SimpleOnGestureListener() {
+            override fun onDoubleTap(e: android.view.MotionEvent): Boolean {
+                if (isAppBarCollapsed()) {
+                    expandAppBar()
+                    return true
+                }
+                return false
+            }
+        })
+
+        recyclerView.setOnTouchListener { view, event ->
+            gestureDetector.onTouchEvent(event)
+            view.onTouchEvent(event)
+        }
+    }
+
+
 
     private fun setupSearchView() {
         // Clear focus initially to prevent auto-focus
@@ -368,23 +535,10 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
     private fun setupFilterButtons() {
         btnFilterAll.setOnClickListener {
             setActiveFilter(btnFilterAll)
-            filterNotesByCategory("All")
+            filterNotesByCategory(getString(R.string.all_filter))
         }
 
-        btnFilterWork.setOnClickListener {
-            setActiveFilter(btnFilterWork)
-            filterNotesByCategory("Work")
-        }
 
-        btnFilterPersonal.setOnClickListener {
-            setActiveFilter(btnFilterPersonal)
-            filterNotesByCategory("Personal")
-        }
-
-        btnFilterOther.setOnClickListener {
-            setActiveFilter(btnFilterOther)
-            filterNotesByCategory("Other")
-        }
 
 
 
@@ -396,7 +550,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
     private fun setActiveFilter(activeButton: Button?) {
         // List of all static filter buttons
         val staticFilterButtons = listOf(
-            btnFilterAll, btnFilterWork, btnFilterPersonal, btnFilterOther
+            btnFilterAll
         )
 
         // Reset all static buttons to inactive
@@ -431,7 +585,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
         currentFilterType = category
         android.util.Log.d("MainActivity", "Updated currentFilterType to: '$currentFilterType'")
 
-        if (category == "All") {
+        if (category == getString(R.string.all_filter)) {
             // Show all notes using dedicated all notes observer
             android.util.Log.d("MainActivity", "Setting up all notes observer for 'All' category")
             setupAllNotesObserver()
@@ -452,7 +606,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
      */
     private fun handleSearch(query: String) {
         when (currentFilterType) {
-            "All" -> {
+            getString(R.string.all_filter) -> {
                 // Use the main search results observer for "All" filter
                 noteViewModel.searchNotes(query)
             }
@@ -474,7 +628,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
         isFilterChanging = true
 
         when (currentFilterType) {
-            "All" -> {
+            getString(R.string.all_filter) -> {
                 // For "All" filter, refresh all notes observer
                 android.util.Log.d("MainActivity", "Refreshing all notes observer")
                 setupAllNotesObserver()
@@ -632,7 +786,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
         adManager.setupBannerAdWithInsets(adView)
 
         // Setup banner ad with FAB adjustment
-        adManager.setupBannerAd(this, adView, fabAddNote)
+        adManager.setupBannerAd(this, adView)
     }
 
     override fun onDestroy() {
@@ -717,27 +871,27 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
 
     private fun showQuickAddCategoryDialog() {
         val editText = EditText(this).apply {
-            hint = "Enter new category name"
+            hint = getString(R.string.enter_new_category_name)
             setPadding(32, 32, 32, 32)
             setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
             setHintTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
         }
 
         val builder = AlertDialog.Builder(this)
-        builder.setTitle("Quick Add Category")
-        builder.setMessage("Create a new category:")
+        builder.setTitle(getString(R.string.quick_add_category_title))
+        builder.setMessage(getString(R.string.create_new_category_message))
         builder.setView(editText)
 
-        builder.setPositiveButton("Add") { _, _ ->
+        builder.setPositiveButton(getString(R.string.add)) { _, _ ->
             val categoryName = editText.text.toString().trim()
             if (categoryName.isNotEmpty()) {
                 addNewCategory(categoryName)
             } else {
-                Toast.makeText(this, "Please enter a category name", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.please_enter_category_name), Toast.LENGTH_SHORT).show()
             }
         }
 
-        builder.setNegativeButton("Cancel", null)
+        builder.setNegativeButton(getString(R.string.cancel), null)
 
         val dialog = builder.show()
 
@@ -753,11 +907,11 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
         val existingCategory = currentCategories?.find { it.name.equals(categoryName, ignoreCase = true) }
 
         if (existingCategory != null) {
-            Toast.makeText(this, "Category '$categoryName' already exists", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.category_already_exists, categoryName), Toast.LENGTH_SHORT).show()
         } else {
             // Add new category
             categoryViewModel.insertCategory(categoryName)
-            Toast.makeText(this, "Category '$categoryName' added successfully", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.category_added_successfully, categoryName), Toast.LENGTH_SHORT).show()
 
             // Switch to the new category filter after a short delay to ensure the button is created
             Handler(Looper.getMainLooper()).postDelayed({
@@ -771,7 +925,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
 
     private fun updateCategoryButtons(categories: List<com.example.notediary.data.Category>) {
         // Get list of default categories that should always be present
-        val defaultCategories = listOf("Work", "Personal", "Others")
+        val defaultCategories = listOf(getString(R.string.work_category), getString(R.string.personal_category), getString(R.string.others_category))
 
         // Find new categories that don't have buttons yet
         val newCategories = categories.filter { category ->
@@ -877,7 +1031,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
             }
             R.id.menu_refresh -> {
                 refreshCurrentView()
-                Toast.makeText(this, "Refreshed", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.refreshed), Toast.LENGTH_SHORT).show()
                 true
             }
             R.id.menu_settings -> {
@@ -901,7 +1055,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
         lifecycleScope.launch {
             try {
                 // Show loading message
-                Toast.makeText(this@MainActivity, "Generating test data...", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@MainActivity, getString(R.string.generating_test_data), Toast.LENGTH_SHORT).show()
 
                 // Create 5 comprehensive test notes
                 val testNotes = createTestNotes()
@@ -1013,8 +1167,8 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
                 com.example.notediary.data.NoteComponent.TextComponent(
                     content = "💡 Key insight: Focus on user experience and intuitive design"
                 ),
-                com.example.notediary.data.NoteComponent.IconComponent(
-                    emoji = "🚀"
+                com.example.notediary.data.NoteComponent.TextComponent(
+                    content = "🚀 Launch strategy: Start with core features"
                 ),
                 com.example.notediary.data.NoteComponent.TextComponent(
                     content = "Remember: Simplicity is the ultimate sophistication"
@@ -1045,8 +1199,8 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
                         com.example.notediary.data.ChecklistItem("Test projector setup", false)
                     )
                 ),
-                com.example.notediary.data.NoteComponent.IconComponent(
-                    emoji = "⏰"
+                com.example.notediary.data.NoteComponent.TextComponent(
+                    content = "⏰ Deadline: Tomorrow at 3 PM"
                 )
             )
             else -> listOf(
@@ -1081,7 +1235,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
                     openNoteForEditing(note)
                 } else {
                     // PIN incorrect, show error and try again
-                    Toast.makeText(this, "Incorrect PIN", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.incorrect_pin), Toast.LENGTH_SHORT).show()
                     showNotePinDialog(note) // Show dialog again
                 }
             },
@@ -1105,9 +1259,9 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
 
         // Show toast message to provide user feedback
         val message = if (note.isFavorite) {
-            "Added to favorites"
+            getString(R.string.added_to_favorites)
         } else {
-            "Removed from favorites"
+            getString(R.string.removed_from_favorites)
         }
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 
@@ -1122,10 +1276,10 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
     private fun showNoteContextMenu(note: Note) {
         // Use AlertDialog with custom layout for better UX
         val options = arrayOf(
-            "Edit",
-            if (note.isPinned) "Unpin" else "Pin",
-            "Archive",
-            "Move to Bin"
+            getString(R.string.edit),
+            if (note.isPinned) getString(R.string.unpin) else getString(R.string.pin),
+            getString(R.string.archive),
+            getString(R.string.move_to_bin)
         )
 
         val builder = AlertDialog.Builder(this)
@@ -1139,7 +1293,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
                     noteViewModel.togglePin(note)
                     Toast.makeText(
                         this,
-                        if (note.isPinned) "Note unpinned" else "Note pinned",
+                        if (note.isPinned) getString(R.string.note_unpinned) else getString(R.string.note_pinned),
                         Toast.LENGTH_SHORT
                     ).show()
                     // Refresh current view to maintain filter state
@@ -1147,7 +1301,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
                 }
                 2 -> { // Archive
                     noteViewModel.updateNoteArchiveStatus(note.id, true)
-                    Toast.makeText(this, "Note archived", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.note_archived), Toast.LENGTH_SHORT).show()
                     // Refresh current view to maintain filter state
                     refreshCurrentView()
                 }
@@ -1162,7 +1316,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
     private fun showDeleteConfirmationDialog(note: Note) {
         AlertDialog.Builder(this)
             .setTitle(R.string.move_to_bin_title)
-            .setMessage("Are you sure you want to move \"${note.title}\" to recycle bin?")
+            .setMessage(getString(R.string.move_to_bin_confirm, note.title))
             .setIcon(R.drawable.ic_delete)
             .setPositiveButton(R.string.move_to_bin) { _, _ ->
                 noteViewModel.moveToRecycleBin(note.id)
@@ -1170,7 +1324,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
                 // Refresh current view to maintain filter state
                 refreshCurrentView()
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.cancel), null)
             .show()
     }
 
@@ -1180,18 +1334,18 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
         val noteCount = currentNotes.size
 
         if (noteCount == 0) {
-            Toast.makeText(this, "No notes to delete", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.no_notes_to_delete), Toast.LENGTH_SHORT).show()
             return
         }
 
         AlertDialog.Builder(this)
-            .setTitle("Delete All Notes")
-            .setMessage("Are you sure you want to move all $noteCount notes to recycle bin?\n\nThis action will move all notes to the recycle bin where they can be restored or permanently deleted.")
+            .setTitle(getString(R.string.delete_all_notes_title))
+            .setMessage(getString(R.string.delete_all_notes_message))
             .setIcon(R.drawable.ic_delete_forever)
-            .setPositiveButton("Delete All") { _, _ ->
+            .setPositiveButton(getString(R.string.delete_all)) { _, _ ->
                 deleteAllNotes()
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.cancel), null)
             .show()
     }
 
@@ -1232,7 +1386,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
             "nav_all_notes" -> {
                 // Show all notes (default view)
                 setActiveFilter(btnFilterAll)
-                filterNotesByCategory("All")
+                filterNotesByCategory(getString(R.string.all_filter))
             }
             "nav_calendar" -> {
                 // Navigate to Calendar Activity
@@ -1288,7 +1442,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
                 startActivity(intent)
             }
             "nav_personal_info" -> {
-                Toast.makeText(this, "Thông tin cá nhân selected", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.personal_info_selected), Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -1380,10 +1534,10 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
 
         // Set category
         when (currentFilterCriteria.category) {
-            "All" -> rgCategory.check(R.id.rb_all_categories)
-            "Work" -> rgCategory.check(R.id.rb_work)
-            "Personal" -> rgCategory.check(R.id.rb_personal)
-            "Other" -> rgCategory.check(R.id.rb_other)
+            getString(R.string.all_filter) -> rgCategory.check(R.id.rb_all_categories)
+            getString(R.string.work_category) -> rgCategory.check(R.id.rb_work)
+            getString(R.string.personal_category) -> rgCategory.check(R.id.rb_personal)
+            getString(R.string.other_category) -> rgCategory.check(R.id.rb_other)
         }
 
         // Set priority
@@ -1421,10 +1575,10 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
 
         // Get category
         val category = when (rgCategory.checkedRadioButtonId) {
-            R.id.rb_work -> "Work"
-            R.id.rb_personal -> "Personal"
-            R.id.rb_other -> "Other"
-            else -> "All"
+            R.id.rb_work -> getString(R.string.work_category)
+            R.id.rb_personal -> getString(R.string.personal_category)
+            R.id.rb_other -> getString(R.string.other_category)
+            else -> getString(R.string.all_filter)
         }
 
         // Get priority
@@ -1505,7 +1659,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
     private fun getFilteredLiveData(criteria: FilterCriteria): LiveData<List<Note>> {
         return when {
             // Priority-specific filters
-            criteria.priority != null && criteria.category != "All" -> {
+            criteria.priority != null && criteria.category != getString(R.string.all_filter) -> {
                 noteViewModel.getNotesByCategoryAndPriority(criteria.category, criteria.priority)
             }
             criteria.priority != null -> {
@@ -1531,7 +1685,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
                 noteViewModel.getNotesByDateRange(startDate, endDate)
             }
             // Category filters
-            criteria.category != "All" -> {
+            criteria.category != getString(R.string.all_filter) -> {
                 noteViewModel.getNotesByCategory(criteria.category)
             }
             // Default: all notes
@@ -1566,35 +1720,32 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
 
     private fun isBasedOnFavorites(criteria: FilterCriteria): Boolean {
         return criteria.favoritesOnly && criteria.priority == null &&
-               criteria.category == "All" && criteria.dateRange == FilterCriteria.DateRange.ALL &&
+               criteria.category == getString(R.string.all_filter) && criteria.dateRange == FilterCriteria.DateRange.ALL &&
                !criteria.pinnedOnly && !criteria.withReminders && !criteria.withAudio
     }
 
     private fun isBasedOnPinned(criteria: FilterCriteria): Boolean {
         return criteria.pinnedOnly && criteria.priority == null &&
-               criteria.category == "All" && criteria.dateRange == FilterCriteria.DateRange.ALL &&
+               criteria.category == getString(R.string.all_filter) && criteria.dateRange == FilterCriteria.DateRange.ALL &&
                !criteria.favoritesOnly && !criteria.withReminders && !criteria.withAudio
     }
 
     private fun isBasedOnReminders(criteria: FilterCriteria): Boolean {
         return criteria.withReminders && criteria.priority == null &&
-               criteria.category == "All" && criteria.dateRange == FilterCriteria.DateRange.ALL &&
+               criteria.category == getString(R.string.all_filter) && criteria.dateRange == FilterCriteria.DateRange.ALL &&
                !criteria.favoritesOnly && !criteria.pinnedOnly && !criteria.withAudio
     }
 
     private fun isBasedOnAudio(criteria: FilterCriteria): Boolean {
         return criteria.withAudio && criteria.priority == null &&
-               criteria.category == "All" && criteria.dateRange == FilterCriteria.DateRange.ALL &&
+               criteria.category == getString(R.string.all_filter) && criteria.dateRange == FilterCriteria.DateRange.ALL &&
                !criteria.favoritesOnly && !criteria.pinnedOnly && !criteria.withReminders
     }
 
     private fun updateFilterButtonStates(criteria: FilterCriteria) {
         // Update category filter buttons to reflect the current filter
         when (criteria.category) {
-            "All" -> setActiveFilter(btnFilterAll)
-            "Work" -> setActiveFilter(btnFilterWork)
-            "Personal" -> setActiveFilter(btnFilterPersonal)
-            "Other" -> setActiveFilter(btnFilterOther)
+            getString(R.string.all_filter) -> setActiveFilter(btnFilterAll)
             else -> {
                 // For dynamic categories, find the button
                 dynamicCategoryButtons[criteria.category]?.let { button ->
@@ -1624,16 +1775,16 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
 
     private fun showSortDialog() {
         val sortOptions = arrayOf(
-            "Date (Newest first)",
-            "Date (Oldest first)",
-            "Title (A-Z)",
-            "Title (Z-A)",
-            "Priority (High to Low)",
-            "Priority (Low to High)"
+            getString(R.string.date_newest_first),
+            getString(R.string.date_oldest_first),
+            getString(R.string.title_a_to_z),
+            getString(R.string.title_z_to_a),
+            getString(R.string.priority_high_to_low),
+            getString(R.string.priority_low_to_high)
         )
 
         AlertDialog.Builder(this)
-            .setTitle("Sort Notes")
+            .setTitle(getString(R.string.sort_notes_title))
             .setItems(sortOptions) { _, which ->
                 when (which) {
                     0 -> applySorting("date_desc")
@@ -1662,7 +1813,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
         }
 
         noteAdapter.submitList(sortedNotes)
-        Toast.makeText(this, "Notes sorted", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.notes_sorted), Toast.LENGTH_SHORT).show()
     }
 
 
@@ -1682,12 +1833,12 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
                             putExtra("NOTE_ID", noteId)
                         }
                         startActivity(editIntent)
-                        Toast.makeText(this@MainActivity, "Opening note: ${note.title}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@MainActivity, getString(R.string.opening_note, note.title), Toast.LENGTH_SHORT).show()
                     } else {
-                        Toast.makeText(this@MainActivity, "Note not found or has been deleted", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@MainActivity, getString(R.string.note_not_found), Toast.LENGTH_SHORT).show()
                     }
                 } catch (e: Exception) {
-                    Toast.makeText(this@MainActivity, "Error opening note", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, getString(R.string.error_opening_note), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -1704,7 +1855,7 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
         isSelectionMode = true
         noteAdapter.setSelectionMode(true)
         updateViewToggleButtons()
-        Toast.makeText(this, "Selection mode: Tap notes to select", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.selection_mode_tip), Toast.LENGTH_SHORT).show()
     }
 
     fun exitSelectionMode() {
@@ -1731,15 +1882,15 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
     private fun deleteSelectedNotes() {
         val selectedNoteIds = noteAdapter.getSelectedNotes()
         if (selectedNoteIds.isEmpty()) {
-            Toast.makeText(this, "No notes selected", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.no_notes_selected), Toast.LENGTH_SHORT).show()
             return
         }
 
         // Show confirmation dialog
         AlertDialog.Builder(this)
-            .setTitle("Delete Notes")
-            .setMessage("Are you sure you want to delete ${selectedNoteIds.size} selected note(s)?")
-            .setPositiveButton("Delete") { _, _ ->
+            .setTitle(getString(R.string.delete_notes_title))
+            .setMessage(getString(R.string.delete_selected_notes_message, selectedNoteIds.size))
+            .setPositiveButton(getString(R.string.delete)) { _, _ ->
                 // Delete selected notes
                 lifecycleScope.launch {
                     try {
@@ -1749,11 +1900,11 @@ class MainActivity : AppCompatActivity(), OnTagsLoadListener {
                         Toast.makeText(this@MainActivity, "${selectedNoteIds.size} note(s) moved to recycle bin", Toast.LENGTH_SHORT).show()
                         exitSelectionMode()
                     } catch (e: Exception) {
-                        Toast.makeText(this@MainActivity, "Error deleting notes: ${e.message}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@MainActivity, getString(R.string.error_deleting_notes, e.message), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.cancel), null)
             .show()
     }
 

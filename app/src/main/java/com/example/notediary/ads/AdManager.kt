@@ -91,7 +91,6 @@ class AdManager private constructor(private val application: Application) {
     fun setupBannerAd(
         activity: Activity,
         adView: AdView?,
-        fab: FloatingActionButton? = null,
         onAdLoaded: (() -> Unit)? = null,
         onAdFailedToLoad: (() -> Unit)? = null
     ) {
@@ -104,35 +103,26 @@ class AdManager private constructor(private val application: Application) {
             // Set up ad listener
             banner.adListener = object : AdListener() {
                 override fun onAdLoaded() {
-                    fab?.let { adjustFabForAd(it, banner) }
                     onAdLoaded?.invoke()
                 }
                 
                 override fun onAdFailedToLoad(error: LoadAdError) {
-                    fab?.let { resetFabMargin(it) }
                     onAdFailedToLoad?.invoke()
                 }
             }
             
-            // Set up layout change listener for FAB adjustment
-            fab?.let { floatingActionButton ->
-                banner.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-                    adjustFabForAd(floatingActionButton, banner)
-                }
-            }
-            
+
             // Load the ad
             try {
                 banner.loadAd(AdRequest.Builder().build())
             } catch (e: Exception) {
-                fab?.let { resetFabMargin(it) }
                 onAdFailedToLoad?.invoke()
             }
         }
     }
     
     /**
-     * Adjust FAB position based on banner ad height
+     * Adjust FAB position to be right above banner ad (respect XML margin)
      */
     private fun adjustFabForAd(fab: FloatingActionButton, adView: AdView) {
         val params = fab.layoutParams as? CoordinatorLayout.LayoutParams ?: return
@@ -140,24 +130,23 @@ class AdManager private constructor(private val application: Application) {
         val adHeightPx = if (adView.height > 0) adView.height else (50 * density).toInt()
         val adLp = adView.layoutParams as? android.view.ViewGroup.MarginLayoutParams
         val adBottomMargin = adLp?.bottomMargin ?: 0
-        val spacingPx = (16 * density).toInt()
-        
+
         // Include navigation bar inset if available
         val navBottom = ViewCompat.getRootWindowInsets(fab)
             ?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
-        
-        params.bottomMargin = adHeightPx + adBottomMargin + spacingPx + navBottom
+
+        // Tôn trọng margin từ XML, chỉ thêm navigation bar inset
+        val originalBottomMargin = params.bottomMargin
+        params.bottomMargin = originalBottomMargin + navBottom
         fab.layoutParams = params
     }
     
     /**
-     * Reset FAB margin to default
+     * Reset FAB margin to XML defined value (không override)
      */
     private fun resetFabMargin(fab: FloatingActionButton) {
-        val params = fab.layoutParams as? CoordinatorLayout.LayoutParams ?: return
-        val density = fab.resources.displayMetrics.density
-        params.bottomMargin = (16 * density).toInt()
-        fab.layoutParams = params
+        // Không làm gì cả - giữ nguyên margin từ XML
+        // FAB sẽ sử dụng margin được định nghĩa trong layout XML
     }
     
     /**
@@ -218,7 +207,6 @@ class AdManager private constructor(private val application: Application) {
             activity,
             APP_OPEN_AD_UNIT_ID,
             request,
-            AppOpenAd.APP_OPEN_AD_ORIENTATION_PORTRAIT,
             object : AppOpenAd.AppOpenAdLoadCallback() {
                 override fun onAdLoaded(ad: AppOpenAd) {
                     appOpenAd = ad

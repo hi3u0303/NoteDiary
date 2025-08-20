@@ -68,7 +68,7 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
         supportActionBar?.apply {
             setDisplayHomeAsUpEnabled(true)
             setDisplayShowHomeEnabled(true)
-            title = "Favorites"
+            title = getString(R.string.favorite_activity_title)
         }
     }
 
@@ -177,7 +177,7 @@ class FavoriteActivity : AppCompatActivity(), OnTagsLoadListener {
     // Selection mode removed in NoteAdapter-unified UI
     private fun enterSelectionMode() {}
     private fun exitSelectionMode() {
-        supportActionBar?.title = "Favorites"
+        supportActionBar?.title = getString(R.string.favorite_activity_title)
         invalidateOptionsMenu()
     }
 

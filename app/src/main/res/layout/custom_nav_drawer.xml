@@ -55,7 +55,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="All notes"
+                    android:text="@string/nav_all_notes"
                     android:textColor="@android:color/white"
                     android:textSize="14sp" />
 
@@ -85,7 +85,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Calendar"
+                    android:text="@string/nav_calendar"
                     android:textColor="@android:color/white"
                     android:textSize="14sp" />
 
@@ -115,7 +115,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Reminder"
+                    android:text="@string/nav_reminder"
                     android:textColor="@android:color/white"
                     android:textSize="14sp" />
 
@@ -145,7 +145,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Archive"
+                    android:text="@string/nav_archive"
                     android:textColor="@android:color/white"
                     android:textSize="14sp" />
 
@@ -175,7 +175,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Recycle Bin"
+                    android:text="@string/nav_recycle_bin"
                     android:textColor="@android:color/white"
                     android:textSize="14sp" />
 
@@ -205,7 +205,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Favorite"
+                    android:text="@string/nav_favorite"
                     android:textColor="@android:color/white"
                     android:textSize="14sp" />
 
@@ -235,7 +235,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Categorite"
+                    android:text="@string/nav_categories"
                     android:textColor="@android:color/white"
                     android:textSize="14sp" />
 
@@ -265,7 +265,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Tags"
+                    android:text="@string/nav_tags"
                     android:textColor="@android:color/white"
                     android:textSize="14sp" />
 
@@ -295,7 +295,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Widgets"
+                    android:text="@string/nav_widgets"
                     android:textColor="@android:color/white"
                     android:textSize="14sp" />
 
@@ -325,7 +325,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Back up &amp; Restore"
+                    android:text="@string/nav_backup"
                     android:textColor="@android:color/white"
                     android:textSize="14sp" />
 
@@ -355,7 +355,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Setting"
+                    android:text="@string/nav_settings"
                     android:textColor="@android:color/white"
                     android:textSize="14sp" />
 
@@ -402,7 +402,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Thông tin cá nhân"
+                android:text="@string/nav_personal_info"
                 android:textColor="@android:color/white"
                 android:textSize="14sp" />
 

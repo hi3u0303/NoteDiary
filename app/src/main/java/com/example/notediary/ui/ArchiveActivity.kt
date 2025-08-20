@@ -75,7 +75,7 @@ class ArchiveActivity : AppCompatActivity(), OnTagsLoadListener {
         supportActionBar?.apply {
             setDisplayHomeAsUpEnabled(true)
             setDisplayShowHomeEnabled(true)
-            title = "Archive"
+            title = getString(R.string.archive_activity_title)
         }
     }
 
@@ -150,7 +150,7 @@ class ArchiveActivity : AppCompatActivity(), OnTagsLoadListener {
     // Selection mode removed in NoteAdapter-unified UI
     private fun enterSelectionMode() {}
     private fun exitSelectionMode() {
-        supportActionBar?.title = "Archive"
+        supportActionBar?.title = getString(R.string.archive_activity_title)
         invalidateOptionsMenu()
     }
 

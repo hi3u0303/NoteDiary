@@ -163,9 +163,9 @@ class BackupActivity : AppCompatActivity() {
                             "Tags: ${backupData.tags.size}"
                     
                     AlertDialog.Builder(this@BackupActivity)
-                        .setTitle("Restore Complete")
+                        .setTitle(getString(R.string.restore_complete_title))
                         .setMessage(message)
-                        .setPositiveButton("OK") { _, _ ->
+                        .setPositiveButton(getString(R.string.ok)) { _, _ ->
                             // Optionally restart the app or refresh data
                         }
                         .show()
@@ -189,9 +189,9 @@ class BackupActivity : AppCompatActivity() {
                             "Tags: ${backupData.tags.size}"
                     
                     AlertDialog.Builder(this@BackupActivity)
-                        .setTitle("Restore Complete")
+                        .setTitle(getString(R.string.restore_complete_title))
                         .setMessage(message)
-                        .setPositiveButton("OK") { _, _ ->
+                        .setPositiveButton(getString(R.string.ok)) { _, _ ->
                             // Optionally restart the app or refresh data
                         }
                         .show()
@@ -223,9 +223,9 @@ class BackupActivity : AppCompatActivity() {
 
     private fun deleteBackupFile(file: File) {
         AlertDialog.Builder(this)
-            .setTitle("Delete Backup")
-            .setMessage("Are you sure you want to delete this backup file?")
-            .setPositiveButton("Delete") { _, _ ->
+            .setTitle(getString(R.string.delete_backup_title))
+            .setMessage(getString(R.string.delete_backup_message))
+            .setPositiveButton(getString(R.string.delete)) { _, _ ->
                 if (backupManager.deleteBackupFile(file)) {
                     Toast.makeText(this, "Backup file deleted", Toast.LENGTH_SHORT).show()
                     loadBackupFiles()
@@ -240,10 +240,10 @@ class BackupActivity : AppCompatActivity() {
 
     private fun showRestoreConfirmationDialog(onConfirm: () -> Unit) {
         AlertDialog.Builder(this)
-            .setTitle("Restore Backup")
-            .setMessage("This will restore your notes, categories, and tags from the backup file. This action cannot be undone. Continue?")
-            .setPositiveButton("Restore") { _, _ -> onConfirm() }
-            .setNegativeButton("Cancel", null)
+            .setTitle(getString(R.string.restore_backup_title))
+            .setMessage(getString(R.string.restore_backup_message))
+            .setPositiveButton(getString(R.string.restore)) { _, _ -> onConfirm() }
+            .setNegativeButton(getString(R.string.cancel), null)
             .show()
     }
 

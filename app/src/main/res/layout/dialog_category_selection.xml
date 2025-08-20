@@ -1,115 +1,428 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="160dp"
-    android:layout_height="wrap_content"
+    android:layout_width="350dp"
+    android:layout_height="500dp"
     android:orientation="vertical"
-    android:background="@drawable/popup_background"
-    android:padding="8dp"
-    android:elevation="8dp">
+    android:background="@drawable/dialog_background"
+    android:padding="0dp">
 
-    <!-- Work -->
+    <!-- Dialog Header -->
     <LinearLayout
-        android:id="@+id/category_work"
         android:layout_width="match_parent"
-        android:layout_height="40dp"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:background="?attr/selectableItemBackground"
-        android:paddingHorizontal="12dp">
-
-        <ImageView
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:src="@drawable/ic_work"
-            android:layout_marginEnd="8dp"
-            app:tint="#666666" />
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="#F5F5F5"
+        android:padding="16dp">
 
         <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Work"
-            android:textSize="14sp"
-            android:textColor="#333333" />
+            android:text="Select Category"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="#333333"
+            android:gravity="center" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Choose a category for your note"
+            android:textSize="12sp"
+            android:textColor="#666666"
+            android:gravity="center"
+            android:layout_marginTop="4dp" />
 
     </LinearLayout>
 
-    <!-- Personal -->
+    <!-- Content Container -->
     <LinearLayout
-        android:id="@+id/category_personal"
         android:layout_width="match_parent"
-        android:layout_height="40dp"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:background="?attr/selectableItemBackground"
-        android:paddingHorizontal="12dp">
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:padding="16dp">
 
-        <ImageView
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:src="@drawable/ic_personal"
-            android:layout_marginEnd="8dp"
-            app:tint="#666666" />
-
+        <!-- Icon Selection Section -->
         <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Personal"
+            android:text="Select Icon:"
             android:textSize="14sp"
-            android:textColor="#333333" />
+            android:textStyle="bold"
+            android:textColor="#333333"
+            android:layout_marginBottom="8dp" />
+
+        <!-- Icon GridView -->
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxHeight="160dp"
+            android:layout_marginBottom="16dp">
+
+            <GridLayout
+                android:id="@+id/icon_grid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:columnCount="5"
+                android:rowCount="2">
+
+                <!-- Work Icon -->
+                <ImageView
+                    android:id="@+id/icon_work_category"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_margin="3dp"
+                    android:src="@drawable/ic_work"
+                    android:background="@drawable/category_icon_work_background"
+                    android:padding="10dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:tint="#000000"
+                    android:tag="work" />
+
+                <!-- Personal Icon -->
+                <ImageView
+                    android:id="@+id/icon_personal_category"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_margin="3dp"
+                    android:src="@drawable/ic_personal"
+                    android:background="@drawable/category_icon_personal_background"
+                    android:padding="10dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:tint="#000000"
+                    android:tag="personal" />
+
+                <!-- Finance Icon -->
+                <ImageView
+                    android:id="@+id/icon_finance_category"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_margin="3dp"
+                    android:src="@drawable/ic_finance"
+                    android:background="@drawable/category_icon_finance_background"
+                    android:padding="10dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:tint="#000000"
+                    android:tag="finance" />
+
+                <!-- Health Icon -->
+                <ImageView
+                    android:id="@+id/icon_health_category"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_margin="3dp"
+                    android:src="@drawable/ic_health"
+                    android:background="@drawable/category_icon_health_background"
+                    android:padding="10dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:tint="#000000"
+                    android:tag="health" />
+
+                <!-- Fitness Icon -->
+                <ImageView
+                    android:id="@+id/icon_fitness_category"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_margin="3dp"
+                    android:src="@drawable/ic_fitness"
+                    android:background="@drawable/category_icon_fitness_background"
+                    android:padding="10dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:tint="#000000"
+                    android:tag="fitness" />
+
+                <!-- Learn Icon -->
+                <ImageView
+                    android:id="@+id/icon_learn_category"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_margin="3dp"
+                    android:src="@drawable/ic_learn"
+                    android:background="@drawable/category_icon_learn_background"
+                    android:padding="10dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:tint="#000000"
+                    android:tag="learn" />
+
+                <!-- Project Icon -->
+                <ImageView
+                    android:id="@+id/icon_project_category"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_margin="3dp"
+                    android:src="@drawable/ic_project"
+                    android:background="@drawable/category_icon_project_background"
+                    android:padding="10dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:tint="#000000"
+                    android:tag="project" />
+
+                <!-- Shopping Icon -->
+                <ImageView
+                    android:id="@+id/icon_shopping_category"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_margin="3dp"
+                    android:src="@drawable/ic_shopping"
+                    android:background="@drawable/category_icon_shopping_background"
+                    android:padding="10dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:tint="#000000"
+                    android:tag="shopping" />
+
+                <!-- Reminder Icon -->
+                <ImageView
+                    android:id="@+id/icon_reminder_category"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_margin="3dp"
+                    android:src="@drawable/ic_reminder"
+                    android:background="@drawable/category_icon_reminder_background"
+                    android:padding="10dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:tint="#000000"
+                    android:tag="reminder" />
+
+                <!-- Others Icon -->
+                <ImageView
+                    android:id="@+id/icon_other_category"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_margin="3dp"
+                    android:src="@drawable/ic_other"
+                    android:background="@drawable/category_icon_other_background"
+                    android:padding="10dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:tint="#000000"
+                    android:tag="other" />
+
+            </GridLayout>
+
+        </ScrollView>
+
+        <!-- Category Name Selection Section -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Select Category Name:"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:textColor="#333333"
+            android:layout_marginBottom="8dp" />
+
+        <!-- Category Names ScrollView -->
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginBottom="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- Work -->
+                <TextView
+                    android:id="@+id/name_work"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:text="Work"
+                    android:textSize="16sp"
+                    android:textColor="#333333"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:tag="work" />
+
+                <!-- Personal -->
+                <TextView
+                    android:id="@+id/name_personal"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:text="Personal"
+                    android:textSize="16sp"
+                    android:textColor="#333333"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:tag="personal" />
+
+                <!-- Finance -->
+                <TextView
+                    android:id="@+id/name_finance"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:text="Finance"
+                    android:textSize="16sp"
+                    android:textColor="#333333"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:tag="finance" />
+
+                <!-- Health -->
+                <TextView
+                    android:id="@+id/name_health"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:text="Health"
+                    android:textSize="16sp"
+                    android:textColor="#333333"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:tag="health" />
+
+                <!-- Fitness -->
+                <TextView
+                    android:id="@+id/name_fitness"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:text="Fitness"
+                    android:textSize="16sp"
+                    android:textColor="#262121"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:tag="fitness" />
+
+                <!-- Learn -->
+                <TextView
+                    android:id="@+id/name_learn"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:text="Learn"
+                    android:textSize="16sp"
+                    android:textColor="#333333"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:tag="learn" />
+
+                <!-- Project -->
+                <TextView
+                    android:id="@+id/name_project"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:text="Project"
+                    android:textSize="16sp"
+                    android:textColor="#333333"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:tag="project" />
+
+                <!-- Shopping -->
+                <TextView
+                    android:id="@+id/name_shopping"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:text="Shopping"
+                    android:textSize="16sp"
+                    android:textColor="#333333"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:tag="shopping" />
+
+                <!-- Reminder -->
+                <TextView
+                    android:id="@+id/name_reminder"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:text="Reminder"
+                    android:textSize="16sp"
+                    android:textColor="#333333"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:tag="reminder" />
+
+                <!-- Others -->
+                <TextView
+                    android:id="@+id/name_other"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:text="Others"
+                    android:textSize="16sp"
+                    android:textColor="#333333"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:tag="other" />
+
+            </LinearLayout>
+
+        </ScrollView>
 
     </LinearLayout>
 
-    <!-- Others -->
+    <!-- Dialog Buttons -->
     <LinearLayout
-        android:id="@+id/category_other"
         android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:background="?attr/selectableItemBackground"
-        android:paddingHorizontal="12dp">
+        android:background="#F5F5F5"
+        android:padding="16dp">
 
-        <ImageView
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:src="@drawable/ic_other"
+        <!-- Cancel Button -->
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btn_cancel"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
             android:layout_marginEnd="8dp"
-            app:tint="#666666" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Others"
+            android:text="Cancel"
+            android:textColor="#666666"
             android:textSize="14sp"
-            android:textColor="#333333" />
+            android:background="@drawable/button_secondary_background"
+            android:textAllCaps="false" />
 
-    </LinearLayout>
-
-    <!-- Add new -->
-    <LinearLayout
-        android:id="@+id/category_add_new"
-        android:layout_width="match_parent"
-        android:layout_height="40dp"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:background="?attr/selectableItemBackground"
-        android:paddingHorizontal="12dp"
-        android:layout_marginTop="4dp">
-
-        <ImageView
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:src="@drawable/ic_addnew"
-            android:layout_marginEnd="8dp"
-            app:tint="#2196F3" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Add new"
+        <!-- Confirm Button -->
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btn_confirm"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:text="Confirm"
+            android:textColor="#FFFFFF"
             android:textSize="14sp"
-            android:textColor="#2196F3" />
+            android:background="@drawable/button_primary"
+            android:textAllCaps="false"
+            android:enabled="false" />
 
     </LinearLayout>
 

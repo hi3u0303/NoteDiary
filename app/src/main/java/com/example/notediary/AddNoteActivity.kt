@@ -81,7 +81,7 @@ import com.itextpdf.layout.properties.TextAlignment
 import com.itextpdf.kernel.font.PdfFontFactory
 import com.itextpdf.io.font.constants.StandardFonts
 
-class AddNoteActivity : AppCompatActivity() {
+class AddNoteActivity : com.example.notediary.base.BaseActivity() {
 
     private lateinit var btnBack: ImageButton
     private lateinit var btnUndo: ImageButton
@@ -115,7 +115,7 @@ class AddNoteActivity : AppCompatActivity() {
     // Current components for handling actions
     private var currentDrawingComponent: NoteComponent.DrawingComponent? = null
     private var currentPictureComponent: NoteComponent.PictureComponent? = null
-    private var currentIconComponent: NoteComponent.IconComponent? = null
+
     private var currentPhotoPath: String? = null
     private var reminderDateTime: Date? = null
     private var customCreationDate: Date? = null
@@ -286,10 +286,7 @@ class AddNoteActivity : AppCompatActivity() {
             addPictureComponent()
         }
 
-        dialogView.findViewById<LinearLayout>(R.id.option_icon).setOnClickListener {
-            dialog.dismiss()
-            addIconComponent()
-        }
+
 
         dialogView.findViewById<LinearLayout>(R.id.option_theme).setOnClickListener {
             dialog.dismiss()
@@ -354,14 +351,7 @@ class AddNoteActivity : AppCompatActivity() {
         handlePictureAction(pictureComponent)
     }
 
-    private fun addIconComponent() {
-        val iconComponent = NoteComponent.IconComponent()
-        noteComponents.add(iconComponent)
-        componentAdapter.submitList(noteComponents.toList())
-        saveState()
-        // Immediately open icon selection
-        handleIconAction(iconComponent)
-    }
+
 
     private fun addThemeComponent() {
         val themeComponent = NoteComponent.ThemeComponent(selectedThemeId = currentThemeId)
@@ -393,10 +383,7 @@ class AddNoteActivity : AppCompatActivity() {
         showPictureOptionsDialog()
     }
 
-    private fun handleIconAction(iconComponent: NoteComponent.IconComponent) {
-        currentIconComponent = iconComponent
-        showIconSelectionDialog()
-    }
+
 
     private fun handleThemeChanged(themeComponent: NoteComponent.ThemeComponent, themeId: Int) {
         // Update the note's theme
@@ -474,46 +461,194 @@ class AddNoteActivity : AppCompatActivity() {
 
 
     private fun showCategorySelectionDialog() {
-        val popupView = layoutInflater.inflate(R.layout.dialog_category_selection, null)
-        val popupWindow = PopupWindow(
-            popupView,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            true
+        val dialogView = layoutInflater.inflate(R.layout.dialog_category_selection, null)
+        val dialog = AlertDialog.Builder(this)
+            .setView(dialogView)
+            .setCancelable(true)
+            .create()
+
+        // Variables to track selections
+        var selectedIcon: String? = null
+        var selectedName: String? = null
+
+        // Get all icon views
+        val iconWork = dialogView.findViewById<ImageView>(R.id.icon_work_category)
+        val iconPersonal = dialogView.findViewById<ImageView>(R.id.icon_personal_category)
+        val iconFinance = dialogView.findViewById<ImageView>(R.id.icon_finance_category)
+        val iconHealth = dialogView.findViewById<ImageView>(R.id.icon_health_category)
+        val iconFitness = dialogView.findViewById<ImageView>(R.id.icon_fitness_category)
+        val iconLearn = dialogView.findViewById<ImageView>(R.id.icon_learn_category)
+        val iconProject = dialogView.findViewById<ImageView>(R.id.icon_project_category)
+        val iconShopping = dialogView.findViewById<ImageView>(R.id.icon_shopping_category)
+        val iconReminder = dialogView.findViewById<ImageView>(R.id.icon_reminder_category)
+        val iconOther = dialogView.findViewById<ImageView>(R.id.icon_other_category)
+
+        val allIcons = listOf(
+            iconWork, iconPersonal, iconFinance, iconHealth, iconFitness,
+            iconLearn, iconProject, iconShopping, iconReminder, iconOther
         )
 
-        // Set popup properties
-        popupWindow.elevation = 8f
-        popupWindow.setBackgroundDrawable(null)
+        // Get all name views
+        val nameWork = dialogView.findViewById<TextView>(R.id.name_work)
+        val namePersonal = dialogView.findViewById<TextView>(R.id.name_personal)
+        val nameFinance = dialogView.findViewById<TextView>(R.id.name_finance)
+        val nameHealth = dialogView.findViewById<TextView>(R.id.name_health)
+        val nameFitness = dialogView.findViewById<TextView>(R.id.name_fitness)
+        val nameLearn = dialogView.findViewById<TextView>(R.id.name_learn)
+        val nameProject = dialogView.findViewById<TextView>(R.id.name_project)
+        val nameShopping = dialogView.findViewById<TextView>(R.id.name_shopping)
+        val nameReminder = dialogView.findViewById<TextView>(R.id.name_reminder)
+        val nameOther = dialogView.findViewById<TextView>(R.id.name_other)
 
-        // Set click listeners for each category
-        popupView.findViewById<LinearLayout>(R.id.category_work).setOnClickListener {
-            popupWindow.dismiss()
-            setCategoryTag("Work", R.drawable.category_work_background)
+        val allNames = listOf(
+            nameWork, namePersonal, nameFinance, nameHealth, nameFitness,
+            nameLearn, nameProject, nameShopping, nameReminder, nameOther
+        )
+
+        // Function to clear all icon selections
+        fun clearIconSelections() {
+            allIcons.forEach { iconView ->
+                val tag = iconView.tag as String
+                when (tag) {
+                    "work" -> iconView.setBackgroundResource(R.drawable.category_icon_work_background)
+                    "personal" -> iconView.setBackgroundResource(R.drawable.category_icon_personal_background)
+                    "finance" -> iconView.setBackgroundResource(R.drawable.category_icon_finance_background)
+                    "health" -> iconView.setBackgroundResource(R.drawable.category_icon_health_background)
+                    "fitness" -> iconView.setBackgroundResource(R.drawable.category_icon_fitness_background)
+                    "learn" -> iconView.setBackgroundResource(R.drawable.category_icon_learn_background)
+                    "project" -> iconView.setBackgroundResource(R.drawable.category_icon_project_background)
+                    "shopping" -> iconView.setBackgroundResource(R.drawable.category_icon_shopping_background)
+                    "reminder" -> iconView.setBackgroundResource(R.drawable.category_icon_reminder_background)
+                    "other" -> iconView.setBackgroundResource(R.drawable.category_icon_other_background)
+                }
+            }
         }
 
-        popupView.findViewById<LinearLayout>(R.id.category_personal).setOnClickListener {
-            popupWindow.dismiss()
-            setCategoryTag("Personal", R.drawable.category_personal_background)
+        // Function to clear all name selections
+        fun clearNameSelections() {
+            allNames.forEach {
+                it.setBackgroundResource(android.R.color.transparent)
+                it.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+            }
         }
 
-        popupView.findViewById<LinearLayout>(R.id.category_other).setOnClickListener {
-            popupWindow.dismiss()
-            setCategoryTag("Other", R.drawable.category_other_background)
+        // Function to update confirm button state
+        fun updateConfirmButton() {
+            val confirmButton = dialogView.findViewById<Button>(R.id.btn_confirm)
+            confirmButton.isEnabled = selectedIcon != null && selectedName != null
         }
 
-        popupView.findViewById<LinearLayout>(R.id.category_add_new).setOnClickListener {
-            popupWindow.dismiss()
-            showAddCategoryDialog()
+        // Function to select name
+        fun selectName(nameView: TextView, nameTag: String, updateButton: Boolean = true) {
+            clearNameSelections()
+            selectedName = nameTag
+            nameView.setBackgroundResource(R.drawable.bg_filter_active)
+            nameView.setTextColor(ContextCompat.getColor(this, android.R.color.white))
+            if (updateButton) {
+                updateConfirmButton()
+            }
         }
 
-        // Show popup to the right of category tag
-        val location = IntArray(2)
-        categoryTag.getLocationOnScreen(location)
-        val x = location[0] + categoryTag.width + 16 // 16dp offset to the right
-        val y = location[1] + categoryTag.height / 2 - 80 // Center vertically with offset
+        // Function to select icon
+        fun selectIcon(iconView: ImageView, iconTag: String) {
+            clearIconSelections()
+            selectedIcon = iconTag
+            when (iconTag) {
+                "work" -> iconView.setBackgroundResource(R.drawable.category_icon_work_selected)
+                "personal" -> iconView.setBackgroundResource(R.drawable.category_icon_personal_selected)
+                "finance" -> iconView.setBackgroundResource(R.drawable.category_icon_finance_selected)
+                "health" -> iconView.setBackgroundResource(R.drawable.category_icon_health_selected)
+                "fitness" -> iconView.setBackgroundResource(R.drawable.category_icon_fitness_selected)
+                "learn" -> iconView.setBackgroundResource(R.drawable.category_icon_learn_selected)
+                "project" -> iconView.setBackgroundResource(R.drawable.category_icon_project_selected)
+                "shopping" -> iconView.setBackgroundResource(R.drawable.category_icon_shopping_selected)
+                "reminder" -> iconView.setBackgroundResource(R.drawable.category_icon_reminder_selected)
+                "other" -> iconView.setBackgroundResource(R.drawable.category_icon_other_selected)
+            }
 
-        popupWindow.showAtLocation(categoryTag, Gravity.NO_GRAVITY, x, y)
+            // Auto-select corresponding name
+            val correspondingNameView = when (iconTag) {
+                "work" -> nameWork
+                "personal" -> namePersonal
+                "finance" -> nameFinance
+                "health" -> nameHealth
+                "fitness" -> nameFitness
+                "learn" -> nameLearn
+                "project" -> nameProject
+                "shopping" -> nameShopping
+                "reminder" -> nameReminder
+                "other" -> nameOther
+                else -> null
+            }
+
+            correspondingNameView?.let { nameView ->
+                selectName(nameView, iconTag, false)
+            }
+
+            updateConfirmButton()
+        }
+
+        // Set click listeners for icons
+        allIcons.forEach { iconView ->
+            iconView.setOnClickListener {
+                val tag = iconView.tag as String
+                selectIcon(iconView, tag)
+            }
+        }
+
+        // Set click listeners for names
+        allNames.forEach { nameView ->
+            nameView.setOnClickListener {
+                val tag = nameView.tag as String
+                selectName(nameView, tag, true)
+            }
+        }
+
+        // Cancel button click listener
+        dialogView.findViewById<Button>(R.id.btn_cancel).setOnClickListener {
+            dialog.dismiss()
+        }
+
+        // Confirm button click listener
+        dialogView.findViewById<Button>(R.id.btn_confirm).setOnClickListener {
+            if (selectedIcon != null && selectedName != null) {
+                // Create category name from selected name
+                val categoryName = when (selectedName) {
+                    "work" -> "Work"
+                    "personal" -> "Personal"
+                    "finance" -> "Finance"
+                    "health" -> "Health"
+                    "fitness" -> "Fitness"
+                    "learn" -> "Learn"
+                    "project" -> "Project"
+                    "shopping" -> "Shopping"
+                    "reminder" -> "Reminder"
+                    "other" -> "Others"
+                    else -> "Others"
+                }
+
+                // Get background based on selected name
+                val backgroundResource = when (selectedName) {
+                    "work" -> R.drawable.category_work_background
+                    "personal" -> R.drawable.category_personal_background
+                    "finance" -> R.drawable.category_finance_background
+                    "health" -> R.drawable.category_health_background
+                    "fitness" -> R.drawable.category_fitness_background
+                    "learn" -> R.drawable.category_learn_background
+                    "project" -> R.drawable.category_project_background
+                    "shopping" -> R.drawable.category_shopping_background
+                    "reminder" -> R.drawable.category_reminder_background
+                    "other" -> R.drawable.category_other_background
+                    else -> R.drawable.category_other_background
+                }
+
+                setCategoryTag(categoryName, backgroundResource)
+                dialog.dismiss()
+            }
+        }
+
+        // Show the dialog
+        dialog.show()
     }
 
     private fun setCategoryTag(categoryName: String, backgroundResource: Int) {
@@ -525,14 +660,23 @@ class AddNoteActivity : AppCompatActivity() {
         val iconResource = when (categoryName) {
             "Work" -> R.drawable.ic_work
             "Personal" -> R.drawable.ic_personal
-//            "Finance" -> R.drawable.ic_finance
-//            "Health" -> R.drawable.ic_health
-//            "Fitness" -> R.drawable.ic_fitness
-//            "Learn" -> R.drawable.ic_learn
-//            "Project" -> R.drawable.ic_project
-//            "Shopping" -> R.drawable.ic_shopping
-//            "Reminder" -> R.drawable.ic_reminder
+            "Finance" -> R.drawable.ic_finance
+            "Health" -> R.drawable.ic_health
+            "Fitness" -> R.drawable.ic_fitness
+            "Learn" -> R.drawable.ic_learn
+            "Project" -> R.drawable.ic_project
+            "Shopping" -> R.drawable.ic_shopping
+            "Reminder" -> R.drawable.ic_reminder
             "Others" -> R.drawable.ic_other
+            "Travel" -> R.drawable.ic_calendar
+            "Food" -> R.drawable.ic_favorite
+            "Entertainment" -> R.drawable.ic_play
+            "Home" -> R.drawable.ic_home
+            "Social" -> R.drawable.ic_share
+            "Goals" -> R.drawable.ic_star_filled
+            "Ideas" -> R.drawable.ic_note
+            "Music" -> R.drawable.ic_mic
+            "Technology" -> R.drawable.ic_settings
             else -> R.drawable.ic_other // Default icon for custom categories
         }
 
@@ -708,6 +852,15 @@ class AddNoteActivity : AppCompatActivity() {
             "Shopping" -> R.drawable.category_shopping_background
             "Reminder" -> R.drawable.category_reminder_background
             "Other" -> R.drawable.category_other_background
+            "Travel" -> R.drawable.category_travel_background
+            "Food" -> R.drawable.category_food_background
+            "Entertainment" -> R.drawable.category_entertainment_background
+            "Home" -> R.drawable.category_home_background
+            "Social" -> R.drawable.category_social_background
+            "Goals" -> R.drawable.category_goals_background
+            "Ideas" -> R.drawable.category_ideas_background
+            "Music" -> R.drawable.category_music_background
+            "Technology" -> R.drawable.category_technology_background
             else -> R.drawable.category_other_background // Default for custom categories
         }
         setCategoryTag(categoryName, backgroundResource)
@@ -1222,12 +1375,7 @@ class AddNoteActivity : AppCompatActivity() {
                         content.appendLine() // Add spacing
                     }
                 }
-                is NoteComponent.IconComponent -> {
-                    if (component.emoji.isNotEmpty()) {
-                        content.appendLine(component.emoji)
-                        content.appendLine() // Add spacing
-                    }
-                }
+
                 is NoteComponent.ThemeComponent -> {
                     // Theme component doesn't add to content
                 }
@@ -1449,43 +1597,7 @@ class AddNoteActivity : AppCompatActivity() {
         // No action needed - images are handled by RecyclerView items
     }
 
-    private fun showIconSelectionDialog() {
-        val dialogView = layoutInflater.inflate(R.layout.dialog_icon_selection, null)
-        val dialog = AlertDialog.Builder(this)
-            .setView(dialogView)
-            .create()
 
-        // Set dialog window properties
-        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-
-        // Icon click listeners
-        val icons = mapOf(
-            R.id.icon_heart to "❤️",
-            R.id.icon_star to "⭐",
-            R.id.icon_smile to "😊",
-            R.id.icon_thumbs_up to "👍",
-            R.id.icon_fire to "🔥",
-            R.id.icon_lightning to "⚡",
-            R.id.icon_rocket to "🚀",
-            R.id.icon_trophy to "🏆",
-            R.id.icon_idea to "💡",
-            R.id.icon_target to "🎯",
-            R.id.icon_gift to "🎁",
-            R.id.icon_music to "🎵"
-        )
-
-        icons.forEach { (id, emoji) ->
-            dialogView.findViewById<TextView>(id).setOnClickListener {
-                dialog.dismiss()
-                currentIconComponent?.let { component ->
-                    component.emoji = emoji
-                    componentAdapter.notifyDataSetChanged()
-                }
-            }
-        }
-
-        dialog.show()
-    }
 
 
 
@@ -1752,9 +1864,7 @@ class AddNoteActivity : AppCompatActivity() {
             onPictureAction = { pictureComponent ->
                 handlePictureAction(pictureComponent)
             },
-            onIconAction = { iconComponent ->
-                handleIconAction(iconComponent)
-            },
+
             onThemeChanged = { themeComponent, themeId ->
                 handleThemeChanged(themeComponent, themeId)
             }
@@ -1779,7 +1889,7 @@ class AddNoteActivity : AppCompatActivity() {
         if (noteId != -1L) {
             isEditMode = true
             // Update toolbar title
-            supportActionBar?.title = "Edit Note"
+            supportActionBar?.title = getString(R.string.edit_note_title)
 
             // Load note data
             noteViewModel.getNoteById(noteId).observe(this) { note ->
@@ -1790,7 +1900,7 @@ class AddNoteActivity : AppCompatActivity() {
             }
         } else {
             isEditMode = false
-            supportActionBar?.title = "Add Note"
+            supportActionBar?.title = getString(R.string.add_note_title)
 
             // Check if a specific date was selected from Calendar
             val selectedDate = intent.getLongExtra("SELECTED_DATE", -1L)
@@ -1832,6 +1942,15 @@ class AddNoteActivity : AppCompatActivity() {
                 "Shopping" -> R.drawable.category_shopping_background
                 "Reminder" -> R.drawable.category_reminder_background
                 "Other" -> R.drawable.category_other_background
+                "Travel" -> R.drawable.category_travel_background
+                "Food" -> R.drawable.category_food_background
+                "Entertainment" -> R.drawable.category_entertainment_background
+                "Home" -> R.drawable.category_home_background
+                "Social" -> R.drawable.category_social_background
+                "Goals" -> R.drawable.category_goals_background
+                "Ideas" -> R.drawable.category_ideas_background
+                "Music" -> R.drawable.category_music_background
+                "Technology" -> R.drawable.category_technology_background
                 else -> R.drawable.category_other_background
             }
             setCategoryTag(note.category, backgroundResource)
@@ -1894,6 +2013,15 @@ class AddNoteActivity : AppCompatActivity() {
             "Reminder" -> R.drawable.category_reminder_background
             "Health" -> R.drawable.category_health_background
             "Other" -> R.drawable.category_other_background
+            "Travel" -> R.drawable.category_travel_background
+            "Food" -> R.drawable.category_food_background
+            "Entertainment" -> R.drawable.category_entertainment_background
+            "Home" -> R.drawable.category_home_background
+            "Social" -> R.drawable.category_social_background
+            "Goals" -> R.drawable.category_goals_background
+            "Ideas" -> R.drawable.category_ideas_background
+            "Music" -> R.drawable.category_music_background
+            "Technology" -> R.drawable.category_technology_background
             else -> R.drawable.category_work_background
         }
         categoryTag.setBackgroundResource(backgroundResource)
@@ -1946,11 +2074,7 @@ class AddNoteActivity : AppCompatActivity() {
                             appendLine("📷")
                         }
                     }
-                    is NoteComponent.IconComponent -> {
-                        if (component.emoji.isNotEmpty()) {
-                            appendLine(component.emoji)
-                        }
-                    }
+
                     is NoteComponent.ThemeComponent -> {
                         // Theme component doesn't add to content
                     }
@@ -2122,6 +2246,15 @@ class AddNoteActivity : AppCompatActivity() {
                 "Shopping" -> R.drawable.category_shopping_background
                 "Reminder" -> R.drawable.category_reminder_background
                 "Others" -> R.drawable.category_other_background
+                "Travel" -> R.drawable.category_travel_background
+                "Food" -> R.drawable.category_food_background
+                "Entertainment" -> R.drawable.category_entertainment_background
+                "Home" -> R.drawable.category_home_background
+                "Social" -> R.drawable.category_social_background
+                "Goals" -> R.drawable.category_goals_background
+                "Ideas" -> R.drawable.category_ideas_background
+                "Music" -> R.drawable.category_music_background
+                "Technology" -> R.drawable.category_technology_background
                 else -> R.drawable.category_other_background
             }
 
@@ -2559,7 +2692,7 @@ class AddNoteActivity : AppCompatActivity() {
                 is NoteComponent.RecordComponent -> component.copy()
                 is NoteComponent.DrawingComponent -> component.copy()
                 is NoteComponent.PictureComponent -> component.copy()
-                is NoteComponent.IconComponent -> component.copy()
+
                 is NoteComponent.ThemeComponent -> component.copy()
             }
         }

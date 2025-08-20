@@ -150,7 +150,7 @@ class NotesAdapter(
                     val checkedCount = lines.count { it.startsWith("☑") }
                     "$checkedCount/$itemCount items completed"
                 }
-                "icon" -> note.content // Show the emoji
+
                 else -> note.content // Regular text
             }
 
@@ -355,7 +355,7 @@ class NotesAdapter(
                         components.any { it is NoteComponent.DrawingComponent } -> return "drawing"
                         components.any { it is NoteComponent.RecordComponent } -> return "record"
                         components.any { it is NoteComponent.ChecklistComponent } -> return "checklist"
-                        components.any { it is NoteComponent.IconComponent } -> return "icon"
+
                     }
                 } catch (e: Exception) {
                     // Fall through to content-based detection if components parsing fails
@@ -368,7 +368,7 @@ class NotesAdapter(
                 note.content == "🎨 Drawing" -> "drawing"
                 note.content == "🎤 Audio Recording" -> "record"
                 note.content.startsWith("☑") || note.content.startsWith("☐") -> "checklist"
-                note.content.length <= 2 && note.content.matches(Regex("[\uD83C-\uDBFF\uDC00-\uDFFF]+")) -> "icon"
+
                 else -> "text"
             }
         }

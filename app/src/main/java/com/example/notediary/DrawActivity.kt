@@ -153,10 +153,23 @@ class DrawActivity : AppCompatActivity() {
             Color.RED, Color.GREEN, Color.BLUE, Color.CYAN, Color.MAGENTA, Color.YELLOW,
             0xFF8B4513.toInt() /* brown */, 0xFFFFA500.toInt() /* orange */
         )
-        val labels = arrayOf("Black","Dark Gray","Gray","Light Gray","Red","Green","Blue","Cyan","Magenta","Yellow","Brown","Orange")
+        val labels = arrayOf(
+            getString(R.string.color_black),
+            getString(R.string.color_dark_gray),
+            getString(R.string.color_gray),
+            getString(R.string.color_light_gray),
+            getString(R.string.color_red),
+            getString(R.string.color_green),
+            getString(R.string.color_blue),
+            getString(R.string.color_cyan),
+            getString(R.string.color_magenta),
+            getString(R.string.color_yellow),
+            getString(R.string.color_brown),
+            getString(R.string.color_orange)
+        )
 
         val builder = androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Chọn màu bút")
+            .setTitle(getString(R.string.choose_pen_color))
             .setItems(labels) { dialog, which ->
                 drawingView.setEraserMode(false)
                 drawingView.setColor(colors[which])

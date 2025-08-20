@@ -45,10 +45,7 @@ object ComponentsSerializer {
                     jsonObject.put("type", "picture")
                     jsonObject.put("imagePath", component.imagePath ?: "")
                 }
-                is NoteComponent.IconComponent -> {
-                    jsonObject.put("type", "icon")
-                    jsonObject.put("emoji", component.emoji)
-                }
+
                 is NoteComponent.ThemeComponent -> {
                     jsonObject.put("type", "theme")
                     jsonObject.put("selectedThemeId", component.selectedThemeId)
@@ -105,10 +102,7 @@ object ComponentsSerializer {
                         val imagePath = jsonObject.getString("imagePath").takeIf { it.isNotEmpty() }
                         NoteComponent.PictureComponent(id, timestamp, imagePath)
                     }
-                    "icon" -> {
-                        val emoji = jsonObject.getString("emoji")
-                        NoteComponent.IconComponent(id, timestamp, emoji)
-                    }
+
                     "theme" -> {
                         val selectedThemeId = jsonObject.getInt("selectedThemeId")
                         NoteComponent.ThemeComponent(id, timestamp, selectedThemeId)

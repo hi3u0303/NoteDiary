@@ -87,7 +87,7 @@ class RecycleBinActivity : AppCompatActivity(), OnTagsLoadListener {
         supportActionBar?.apply {
             setDisplayHomeAsUpEnabled(true)
             setDisplayShowHomeEnabled(true)
-            title = "Recycle bin"
+            title = getString(R.string.recycle_bin_activity_title)
         }
     }
 
@@ -101,8 +101,8 @@ class RecycleBinActivity : AppCompatActivity(), OnTagsLoadListener {
                 } else {
                     // Open in view mode
                     val intent = Intent(this, AddNoteActivity::class.java)
-                    intent.putExtra("NOTE_ID", note.id)
-                    intent.putExtra("IS_VIEW_MODE", true)
+                    intent.putExtra(getString(R.string.note_id_extra), note.id)
+                    intent.putExtra(getString(R.string.is_view_mode), true)
                     startActivity(intent)
                 }
             },
@@ -131,7 +131,7 @@ class RecycleBinActivity : AppCompatActivity(), OnTagsLoadListener {
 
             // Update toolbar subtitle with count
             supportActionBar?.subtitle = if (notes.isNotEmpty()) {
-                "${notes.size} ${if (notes.size == 1) "note" else "notes"}"
+                "${notes.size} ${if (notes.size == 1) getString(R.string.note_singular) else getString(R.string.notes_plural)}"
             } else null
 
             // Show hint about long-press functionality when there are notes
@@ -166,15 +166,15 @@ class RecycleBinActivity : AppCompatActivity(), OnTagsLoadListener {
 
     private fun showAutoDeleteDialog(count: Int) {
         AlertDialog.Builder(this)
-            .setTitle("Auto-cleanup")
-            .setMessage("Found $count notes that have been in recycle bin for more than 30 days. Would you like to delete them permanently to free up space?")
-            .setPositiveButton("Delete") { _, _ ->
+            .setTitle(getString(R.string.auto_cleanup))
+            .setMessage(getString(R.string.auto_cleanup_message, count))
+            .setPositiveButton(getString(R.string.delete)) { _, _ ->
                 performAutoCleanup()
             }
-            .setNegativeButton("Keep") { _, _ ->
+            .setNegativeButton(getString(R.string.keep)) { _, _ ->
                 // Do nothing, keep the notes
             }
-            .setNeutralButton("Don't ask again") { _, _ ->
+            .setNeutralButton(getString(R.string.dont_ask_again)) { _, _ ->
                 // Save preference to not show this dialog again
                 // You can implement SharedPreferences here if needed
             }
@@ -185,9 +185,9 @@ class RecycleBinActivity : AppCompatActivity(), OnTagsLoadListener {
         lifecycleScope.launch {
             try {
                 noteViewModel.cleanupOldDeletedNotes()
-                Toast.makeText(this@RecycleBinActivity, "Old notes cleaned up successfully", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@RecycleBinActivity, getString(R.string.old_notes_cleaned_up), Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
-                Toast.makeText(this@RecycleBinActivity, "Error during cleanup: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@RecycleBinActivity, getString(R.string.error_during_cleanup, e.message), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -195,13 +195,13 @@ class RecycleBinActivity : AppCompatActivity(), OnTagsLoadListener {
     private fun showEmptyRecycleBinDialog() {
         val noteCount = noteAdapter.currentList.size
         AlertDialog.Builder(this)
-            .setTitle("Empty Recycle Bin")
-            .setMessage("Are you sure you want to permanently delete all $noteCount notes in the recycle bin? This action cannot be undone.")
+            .setTitle(getString(R.string.empty_recycle_bin))
+            .setMessage(getString(R.string.empty_recycle_bin_confirm, noteCount))
             .setIcon(R.drawable.ic_delete_sweep)
-            .setPositiveButton("Empty") { _, _ ->
+            .setPositiveButton(getString(R.string.empty)) { _, _ ->
                 emptyRecycleBin()
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.cancel), null)
             .show()
     }
 

@@ -16,7 +16,7 @@ class NoteComponentAdapter(
     private val onRecordAction: (NoteComponent.RecordComponent, String) -> Unit,
     private val onDrawingAction: (NoteComponent.DrawingComponent) -> Unit,
     private val onPictureAction: (NoteComponent.PictureComponent) -> Unit,
-    private val onIconAction: (NoteComponent.IconComponent) -> Unit,
+
     private val onThemeChanged: (NoteComponent.ThemeComponent, Int) -> Unit
 ) : ListAdapter<NoteComponent, RecyclerView.ViewHolder>(NoteComponentDiffCallback()) {
 
@@ -26,7 +26,7 @@ class NoteComponentAdapter(
         private const val TYPE_RECORD = 2
         private const val TYPE_DRAWING = 3
         private const val TYPE_PICTURE = 4
-        private const val TYPE_ICON = 5
+
         private const val TYPE_THEME = 6
     }
 
@@ -37,7 +37,7 @@ class NoteComponentAdapter(
             is NoteComponent.RecordComponent -> TYPE_RECORD
             is NoteComponent.DrawingComponent -> TYPE_DRAWING
             is NoteComponent.PictureComponent -> TYPE_PICTURE
-            is NoteComponent.IconComponent -> TYPE_ICON
+
             is NoteComponent.ThemeComponent -> TYPE_THEME
         }
     }
@@ -60,9 +60,7 @@ class NoteComponentAdapter(
             TYPE_PICTURE -> PictureComponentViewHolder(
                 inflater.inflate(R.layout.item_picture_component, parent, false)
             )
-            TYPE_ICON -> IconComponentViewHolder(
-                inflater.inflate(R.layout.item_icon_component, parent, false)
-            )
+
             TYPE_THEME -> ThemeComponentViewHolder(
                 inflater.inflate(R.layout.item_theme_component, parent, false)
             )
@@ -99,11 +97,7 @@ class NoteComponentAdapter(
                 onComponentDeleted,
                 onPictureAction
             )
-            is IconComponentViewHolder -> holder.bind(
-                component as NoteComponent.IconComponent,
-                onComponentDeleted,
-                onIconAction
-            )
+
             is ThemeComponentViewHolder -> holder.bind(
                 component as NoteComponent.ThemeComponent,
                 onComponentDeleted,

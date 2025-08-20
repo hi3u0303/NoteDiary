@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import android.os.Bundle
 import com.example.notediary.ads.AdManager
+import com.example.notediary.utils.LanguageManager
 
 class NoteDiaryApp : Application(), Application.ActivityLifecycleCallbacks {
 
@@ -15,6 +16,9 @@ class NoteDiaryApp : Application(), Application.ActivityLifecycleCallbacks {
 
     override fun onCreate() {
         super.onCreate()
+
+        // Initialize LanguageManager
+        LanguageManager.getInstance().initialize(this)
 
         // Initialize Firebase Analytics
         com.example.notediary.utils.AnalyticsUtil.initialize(this)

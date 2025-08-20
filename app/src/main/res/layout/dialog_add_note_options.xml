@@ -27,7 +27,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Text"
+            android:text="@string/component_text"
             android:textSize="16sp"
             android:textColor="#000000" />
 
@@ -53,7 +53,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Checklist"
+            android:text="@string/component_checklist"
             android:textSize="16sp"
             android:textColor="#000000" />
 
@@ -79,7 +79,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Record"
+            android:text="@string/component_record"
             android:textSize="16sp"
             android:textColor="#000000" />
 
@@ -105,7 +105,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Draw"
+            android:text="@string/component_draw"
             android:textSize="16sp"
             android:textColor="#000000" />
 
@@ -131,37 +131,13 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Picture"
+            android:text="@string/component_picture"
             android:textSize="16sp"
             android:textColor="#000000" />
 
     </LinearLayout>
 
-    <!-- Icon Option -->
-    <LinearLayout
-        android:id="@+id/option_icon"
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:background="?attr/selectableItemBackground"
-        android:paddingHorizontal="16dp">
 
-        <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:src="@drawable/ic_emoji"
-            android:layout_marginEnd="16dp"
-            app:tint="#666666" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Icon"
-            android:textSize="16sp"
-            android:textColor="#000000" />
-
-    </LinearLayout>
 
     <!-- Theme Option -->
     <LinearLayout
@@ -183,7 +159,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Theme"
+            android:text="@string/component_theme"
             android:textSize="16sp"
             android:textColor="#000000" />
 
@@ -209,7 +185,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Search"
+            android:text="@string/component_search"
             android:textSize="16sp"
             android:textColor="#000000" />
 
