@@ -33,8 +33,8 @@
             <ImageButton
                 android:id="@+id/btn_category_menu"
                 style="@style/btn_popup_menu"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="50dp"
+                android:layout_height="50dp"
                 android:contentDescription="Menu" />
 
         </LinearLayout>

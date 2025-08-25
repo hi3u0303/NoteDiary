@@ -6,7 +6,17 @@ import androidx.room.*
 @Dao
 interface CategoryDao {
     
-    @Query("SELECT * FROM categories ORDER BY name ASC")
+    @Query("""
+        SELECT * FROM categories
+        ORDER BY
+            CASE
+                WHEN name = 'Work' THEN 1
+                WHEN name = 'Personal' THEN 2
+                WHEN name = 'Others' THEN 3
+                ELSE 4
+            END,
+            name ASC
+    """)
     fun getAllCategories(): LiveData<List<Category>>
     
     @Query("SELECT * FROM categories WHERE id = :id")
@@ -34,6 +44,16 @@ interface CategoryDao {
     suspend fun updateAllCategoryNoteCounts()
 
     // Sync methods for backup
-    @Query("SELECT * FROM categories ORDER BY name ASC")
+    @Query("""
+        SELECT * FROM categories
+        ORDER BY
+            CASE
+                WHEN name = 'Work' THEN 1
+                WHEN name = 'Personal' THEN 2
+                WHEN name = 'Others' THEN 3
+                ELSE 4
+            END,
+            name ASC
+    """)
     suspend fun getAllCategoriesSync(): List<Category>
 }

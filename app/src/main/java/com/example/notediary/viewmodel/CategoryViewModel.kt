@@ -66,4 +66,24 @@ class CategoryViewModel(application: Application) : AndroidViewModel(application
             repository.updateAllCategoryNoteCounts()
         }
     }
+
+    fun ensureDefaultCategories() {
+        viewModelScope.launch {
+            val defaultCategories = listOf(
+                Category(name = "Work", color = "#2196F3", isDefault = true),
+                Category(name = "Personal", color = "#4CAF50", isDefault = true),
+                Category(name = "Others", color = "#9E9E9E", isDefault = true)
+            )
+
+            defaultCategories.forEach { defaultCategory ->
+                val existingCategory = repository.getCategoryByName(defaultCategory.name)
+                if (existingCategory == null) {
+                    repository.insertCategory(defaultCategory)
+                }
+            }
+
+            // Update note counts after ensuring default categories
+            repository.updateAllCategoryNoteCounts()
+        }
+    }
 }

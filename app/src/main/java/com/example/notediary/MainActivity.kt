@@ -476,6 +476,9 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
         categoryViewModel = ViewModelProvider(this)[CategoryViewModel::class.java]
         tagViewModel = ViewModelProvider(this)[TagViewModel::class.java]
 
+        // Ensure default categories exist
+        categoryViewModel.ensureDefaultCategories()
+
         // Don't set up permanent searchResults observer here to avoid double reload
         // Observer will be set up only when needed in setupAllNotesObserver()
 
@@ -924,16 +927,12 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
     }
 
     private fun updateCategoryButtons(categories: List<com.example.notediary.data.Category>) {
-        // Get list of default categories that should always be present
-        val defaultCategories = listOf(getString(R.string.work_category), getString(R.string.personal_category), getString(R.string.others_category))
-
-        // Find new categories that don't have buttons yet
+        // Find all categories that don't have buttons yet (including default categories)
         val newCategories = categories.filter { category ->
-            !defaultCategories.contains(category.name) &&
             !dynamicCategoryButtons.containsKey(category.name)
         }
 
-        // Add buttons for new categories
+        // Add buttons for new categories (including default categories)
         newCategories.forEach { category ->
             createCategoryButton(category.name)
         }
