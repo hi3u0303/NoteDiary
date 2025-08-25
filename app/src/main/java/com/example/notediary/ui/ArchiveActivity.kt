@@ -2,9 +2,10 @@ package com.example.notediary.ui
 
 import android.content.Intent
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuItem
+import android.view.ContextThemeWrapper
 import android.view.View
+import android.widget.ImageButton
+import androidx.appcompat.widget.PopupMenu
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -34,7 +35,8 @@ class ArchiveActivity : AppCompatActivity(), OnTagsLoadListener {
         }
     }
 
-    private lateinit var toolbar: androidx.appcompat.widget.Toolbar
+    private lateinit var btnBack: ImageButton
+    private lateinit var btnMenu: ImageButton
     private lateinit var recyclerViewNotes: androidx.recyclerview.widget.RecyclerView
     private lateinit var emptyStateLayout: android.widget.LinearLayout
     private lateinit var noteViewModel: NoteViewModel
@@ -48,18 +50,19 @@ class ArchiveActivity : AppCompatActivity(), OnTagsLoadListener {
 
         initViews()
         setupViewModel()
-        setupToolbar()
+        setupHeader()
         setupRecyclerView()
         // Edge-to-edge with dark icons disabled (light icons like MainActivity)
         com.example.notediary.utils.SystemBars.enableEdgeToEdge(this, lightStatusBar = false)
-        com.example.notediary.utils.SystemBars.applyStatusBarMargin(toolbar)
+        com.example.notediary.utils.SystemBars.applyStatusBarMargin(findViewById(R.id.header_layout))
 
         observeNotes()
         setupEmptyState()
     }
 
     private fun initViews() {
-        toolbar = findViewById(R.id.toolbar)
+        btnBack = findViewById(R.id.btn_back)
+        btnMenu = findViewById(R.id.btn_menu)
         recyclerViewNotes = findViewById(R.id.recyclerViewNotes)
         emptyStateLayout = findViewById(R.id.emptyStateLayout)
     }
@@ -70,12 +73,13 @@ class ArchiveActivity : AppCompatActivity(), OnTagsLoadListener {
         tagViewModel = ViewModelProvider(this)[com.example.notediary.viewmodel.TagViewModel::class.java]
     }
 
-    private fun setupToolbar() {
-        setSupportActionBar(toolbar)
-        supportActionBar?.apply {
-            setDisplayHomeAsUpEnabled(true)
-            setDisplayShowHomeEnabled(true)
-            title = getString(R.string.archive_activity_title)
+    private fun setupHeader() {
+        btnBack.setOnClickListener {
+            finish()
+        }
+
+        btnMenu.setOnClickListener { view ->
+            showPopupMenu(view)
         }
     }
 
@@ -115,36 +119,30 @@ class ArchiveActivity : AppCompatActivity(), OnTagsLoadListener {
         recyclerViewNotes.visibility = if (isEmpty) View.GONE else View.VISIBLE
     }
 
-    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
-        menuInflater.inflate(R.menu.menu_archive, menu)
-        updateMenuVisibility(menu)
-        return true
-    }
+    private fun showPopupMenu(view: View) {
+        val wrapper = ContextThemeWrapper(this, R.style.WhitePopupMenuOverlay)
+        val popup = PopupMenu(wrapper, view)
+        popup.menuInflater.inflate(R.menu.menu_archive, popup.menu)
 
-    private fun updateMenuVisibility(menu: Menu?) {
-        menu?.let {
-            val hasNotes = noteAdapter.currentList.isNotEmpty()
-            // Selection mode removed for consistency with MainActivity
-            it.findItem(R.id.action_select)?.isVisible = false
-            it.findItem(R.id.action_sort)?.isVisible = hasNotes
-            it.findItem(R.id.action_unarchive)?.isVisible = false
-            it.findItem(R.id.action_delete)?.isVisible = false
-            it.findItem(R.id.action_cancel_selection)?.isVisible = false
-        }
-    }
+        // Show/hide menu items based on context
+        val hasNotes = noteAdapter.currentList.isNotEmpty()
+        popup.menu.findItem(R.id.action_select)?.isVisible = false
+        popup.menu.findItem(R.id.action_sort)?.isVisible = hasNotes
+        popup.menu.findItem(R.id.action_unarchive)?.isVisible = false
+        popup.menu.findItem(R.id.action_delete)?.isVisible = false
+        popup.menu.findItem(R.id.action_cancel_selection)?.isVisible = false
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        return when (item.itemId) {
-            android.R.id.home -> {
-                finish()
-                true
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.action_sort -> {
+                    showSortDialog()
+                    true
+                }
+                else -> false
             }
-            R.id.action_sort -> {
-                showSortDialog()
-                true
-            }
-            else -> super.onOptionsItemSelected(item)
         }
+
+        popup.show()
     }
 
     // Selection mode removed in NoteAdapter-unified UI

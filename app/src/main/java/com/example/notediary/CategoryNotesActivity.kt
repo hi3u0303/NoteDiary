@@ -2,6 +2,7 @@ package com.example.notediary
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.ContextThemeWrapper
 import android.view.View
 import android.widget.*
 import androidx.activity.viewModels
@@ -237,7 +238,8 @@ class CategoryNotesActivity : AppCompatActivity(), OnTagsLoadListener {
     }
 
     private fun showOptionsMenu() {
-        val popupMenu = androidx.appcompat.widget.PopupMenu(this, btnMenu)
+        val wrapper = ContextThemeWrapper(this, R.style.WhitePopupMenuOverlay)
+        val popupMenu = androidx.appcompat.widget.PopupMenu(wrapper, btnMenu)
         popupMenu.menuInflater.inflate(R.menu.category_notes_menu, popupMenu.menu)
 
         popupMenu.setOnMenuItemClickListener { item ->
@@ -261,7 +263,8 @@ class CategoryNotesActivity : AppCompatActivity(), OnTagsLoadListener {
     }
 
     private fun showNoteOptionsMenu(note: Note) {
-        val popupMenu = androidx.appcompat.widget.PopupMenu(this, rvNotes)
+        val wrapper = ContextThemeWrapper(this, R.style.WhitePopupMenuOverlay)
+        val popupMenu = androidx.appcompat.widget.PopupMenu(wrapper, rvNotes)
         popupMenu.menuInflater.inflate(R.menu.note_context_menu, popupMenu.menu)
 
         popupMenu.setOnMenuItemClickListener { item ->

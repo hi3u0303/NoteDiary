@@ -3,6 +3,7 @@ package com.example.notediary
 import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
+import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.*
@@ -135,7 +136,8 @@ class CategoriesActivity : AppCompatActivity() {
     }
 
     private fun showCategoryContextMenu(category: Category, anchorView: View) {
-        val popup = PopupMenu(this, anchorView)
+        val wrapper = ContextThemeWrapper(this, R.style.WhitePopupMenuOverlay)
+        val popup = PopupMenu(wrapper, anchorView)
         popup.menuInflater.inflate(R.menu.category_context_menu, popup.menu)
         
         // Hide delete option for default categories

@@ -1,19 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- White background, black text menu items -->
     <item
         android:id="@+id/action_restore_single"
         android:title="Restore note"
-        android:icon="@drawable/ic_restore" />
+        android:icon="@drawable/ic_restore"
+        android:iconTint="#FF000000" />
 
     <item
         android:id="@+id/action_view_details"
         android:title="View details"
-        android:icon="@drawable/ic_info" />
+        android:icon="@drawable/ic_info"
+        android:iconTint="#FF000000" />
 
     <item
         android:id="@+id/action_delete_permanently_single"
         android:title="Delete permanently"
-        android:icon="@drawable/ic_delete_forever" />
+        android:icon="@drawable/ic_delete_forever"
+        android:iconTint="#FF000000" />
 
 </menu>

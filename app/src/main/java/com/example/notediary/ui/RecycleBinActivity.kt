@@ -1,6 +1,7 @@
 package com.example.notediary.ui
 
 import android.os.Bundle
+import android.view.ContextThemeWrapper
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -319,7 +320,8 @@ class RecycleBinActivity : AppCompatActivity(), OnTagsLoadListener {
         if (position != -1) {
             val viewHolder = recyclerViewNotes.findViewHolderForAdapterPosition(position)
             viewHolder?.itemView?.let { anchorView ->
-                val popup = PopupMenu(this, anchorView)
+                val wrapper = ContextThemeWrapper(this, R.style.WhitePopupMenuOverlay)
+                val popup = PopupMenu(wrapper, anchorView)
                 popup.menuInflater.inflate(R.menu.recycle_bin_context_menu, popup.menu)
 
                 // Add visual feedback - highlight the item temporarily

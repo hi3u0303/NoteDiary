@@ -2,22 +2,26 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <!-- White background, black text menu items -->
     <item
         android:id="@+id/action_select"
         android:title="Select"
         android:icon="@drawable/ic_check_circle"
+        android:iconTint="#FF000000"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/action_sort"
         android:title="Sort"
         android:icon="@drawable/ic_sort"
+        android:iconTint="#FF000000"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/action_unarchive"
         android:title="Unarchive"
         android:icon="@drawable/ic_unarchive"
+        android:iconTint="#FF000000"
         app:showAsAction="ifRoom"
         android:visible="false" />
 
@@ -25,6 +29,7 @@
         android:id="@+id/action_delete"
         android:title="Move to Bin"
         android:icon="@drawable/ic_delete"
+        android:iconTint="#FF000000"
         app:showAsAction="ifRoom"
         android:visible="false" />
 
@@ -32,6 +37,7 @@
         android:id="@+id/action_cancel_selection"
         android:title="Cancel"
         android:icon="@drawable/ic_close"
+        android:iconTint="#FF000000"
         app:showAsAction="always"
         android:visible="false" />
 

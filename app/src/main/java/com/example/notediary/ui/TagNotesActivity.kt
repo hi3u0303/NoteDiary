@@ -2,6 +2,7 @@ package com.example.notediary.ui
 
 import android.content.Context
 import android.content.Intent
+import android.view.ContextThemeWrapper
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -184,7 +185,8 @@ class TagNotesActivity : AppCompatActivity(), OnTagsLoadListener {
     }
 
     private fun showMenuOptions(view: View) {
-        val popup = PopupMenu(this, view)
+        val wrapper = ContextThemeWrapper(this, R.style.WhitePopupMenuOverlay)
+        val popup = PopupMenu(wrapper, view)
 
         if (isSelectionMode && selectedNotes.isNotEmpty()) {
             // Show delete option when items are selected

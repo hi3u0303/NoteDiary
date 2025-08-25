@@ -2,6 +2,7 @@ package com.example.notediary.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.ContextThemeWrapper
 import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
@@ -346,7 +347,8 @@ class CalendarActivity : BaseActivity(), OnTagsLoadListener {
     }
 
     private fun showPopupMenu(view: View) {
-        val popup = PopupMenu(this, view)
+        val wrapper = ContextThemeWrapper(this, R.style.WhitePopupMenuOverlay)
+        val popup = PopupMenu(wrapper, view)
         popup.menuInflater.inflate(R.menu.menu_calendar, popup.menu)
 
         // Show/hide menu items based on context

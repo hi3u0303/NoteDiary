@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="CustomOverflowMenuTheme" parent="ThemeOverlay.MaterialComponents.Light">
+        <!-- Nền của popup -->
+        <item name="android:popupBackground">@color/white</item>
+        <!-- Màu text -->
+        <item name="android:textColorPrimary">@android:color/black</item>
+        <!-- Màu icon (mặc định) -->
+        <item name="android:colorControlNormal">@color/blue</item>
+        <!-- Màu icon khi chọn -->
+        <item name="android:colorControlActivated">@color/red_500</item>
+    </style>
+
+</resources>

@@ -2,7 +2,7 @@ package com.example.notediary.ui
 
 import android.content.Intent
 import android.os.Bundle
-
+import android.view.ContextThemeWrapper
 import android.view.View
 import android.widget.ImageButton
 import android.widget.LinearLayout
@@ -268,7 +268,8 @@ class ReminderActivity : AppCompatActivity(), OnTagsLoadListener {
     }
 
     private fun showPopupMenu(view: View) {
-        val popup = PopupMenu(this, view)
+        val wrapper = ContextThemeWrapper(this, R.style.WhitePopupMenuOverlay)
+        val popup = PopupMenu(wrapper, view)
         popup.menuInflater.inflate(R.menu.menu_reminder, popup.menu)
 
         // Show/hide menu items based on context

@@ -30,6 +30,7 @@
                 android:layout_height="wrap_content"
                 android:clipToPadding="false"
                 android:fitsSystemWindows="false"
+                app:popupTheme="@style/CustomOverflowMenuTheme"
                 app:layout_scrollFlags="scroll|enterAlways">
 
                     <!-- Custom toolbar content -->

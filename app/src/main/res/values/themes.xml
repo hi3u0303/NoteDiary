@@ -19,6 +19,9 @@
         <!-- Ensure proper edge-to-edge behavior -->
         <item name="android:enforceStatusBarContrast">false</item>
         <item name="android:enforceNavigationBarContrast">false</item>
+        <!-- White popup menu theme for all popup menus -->
+        <item name="popupMenuStyle">@style/WhitePopupMenuTheme</item>
+        <item name="actionOverflowMenuStyle">@style/WhiteOverflowMenuTheme</item>
     </style>
 
     <!-- Splash Screen Theme -->

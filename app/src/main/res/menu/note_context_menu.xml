@@ -1,39 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    
+
+    <!-- White background, black text menu items -->
     <item
         android:id="@+id/menu_edit"
         android:icon="@drawable/ic_edit"
+        android:iconTint="#FF000000"
         android:title="Edit" />
 
     <item
         android:id="@+id/menu_pin"
         android:icon="@drawable/ic_pin_accent"
+        android:iconTint="#FF000000"
         android:title="Pin" />
 
     <item
         android:id="@+id/menu_favorite"
         android:icon="@drawable/ic_favorite_border"
+        android:iconTint="#FF000000"
         android:title="Add to favorites" />
-    
+
     <item
         android:id="@+id/menu_archive"
         android:icon="@drawable/ic_archive"
+        android:iconTint="#FF000000"
         android:title="Archive" />
-    
+
     <item
         android:id="@+id/menu_duplicate"
         android:icon="@drawable/ic_add"
+        android:iconTint="#FF000000"
         android:title="Duplicate" />
-    
+
     <item
         android:id="@+id/menu_share"
         android:icon="@drawable/ic_sync"
+        android:iconTint="#FF000000"
         android:title="Share" />
-    
+
     <item
         android:id="@+id/menu_delete"
         android:icon="@drawable/ic_delete"
+        android:iconTint="#FF000000"
         android:title="Delete" />
 
 </menu>
