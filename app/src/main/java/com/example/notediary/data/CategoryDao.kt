@@ -37,11 +37,17 @@ interface CategoryDao {
     @Query("DELETE FROM categories WHERE id = :id")
     suspend fun deleteCategoryById(id: Long)
     
-    @Query("UPDATE categories SET noteCount = (SELECT COUNT(*) FROM notes WHERE category = :categoryName) WHERE name = :categoryName")
+    @Query("UPDATE categories SET noteCount = (SELECT COUNT(*) FROM notes WHERE category = :categoryName AND isDeleted = 0 AND isArchived = 0) WHERE name = :categoryName")
     suspend fun updateCategoryNoteCount(categoryName: String)
-    
-    @Query("UPDATE categories SET noteCount = (SELECT COUNT(*) FROM notes WHERE category = categories.name)")
+
+    @Query("UPDATE categories SET noteCount = (SELECT COUNT(*) FROM notes WHERE category = categories.name AND isDeleted = 0 AND isArchived = 0)")
     suspend fun updateAllCategoryNoteCounts()
+
+    @Query("UPDATE categories SET noteCount = 0")
+    suspend fun resetAllCategoryNoteCounts()
+
+    @Query("DELETE FROM categories")
+    suspend fun deleteAllCategories()
 
     // Sync methods for backup
     @Query("""

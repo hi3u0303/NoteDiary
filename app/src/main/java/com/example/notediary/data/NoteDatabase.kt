@@ -124,9 +124,10 @@ abstract class NoteDatabase : RoomDatabase() {
                 val categoryDao = db.categoryDao()
 
                 val defaultCategories = listOf(
-                    Category(name = "Work", color = "#2196F3", isDefault = true),
-                    Category(name = "Personal", color = "#4CAF50", isDefault = true),
-                    Category(name = "Others", color = "#9E9E9E", isDefault = true)
+                    Category(name = "Work", color = "#2196F3", isDefault = true, noteCount = 0),
+                    Category(name = "Personal", color = "#4CAF50", isDefault = true, noteCount = 0),
+                    Category(name = "Others", color = "#9E9E9E", isDefault = true, noteCount = 0),
+                    Category(name = "General", color = "#607D8B", isDefault = true, noteCount = 0)
                 )
 
                 defaultCategories.forEach { category ->

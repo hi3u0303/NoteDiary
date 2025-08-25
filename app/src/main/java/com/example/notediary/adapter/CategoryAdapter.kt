@@ -17,7 +17,8 @@ import com.example.notediary.data.Category
 
 class CategoryAdapter(
     private val onCategoryClick: (Category) -> Unit,
-    private val onCategoryMenuClick: (Category, View) -> Unit
+    private val onCategoryMenuClick: (Category, View) -> Unit,
+    private val noteViewModel: com.example.notediary.viewmodel.NoteViewModel
 ) : ListAdapter<Category, CategoryAdapter.CategoryViewHolder>(CategoryDiffCallback()) {
 
     class CategoryViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -40,35 +41,26 @@ class CategoryAdapter(
         // Set category name
         holder.categoryName.text = category.name
         
-        // Set note count
-        holder.noteCount.text = "${category.noteCount} Notes"
-        
-        // Set category color
-        try {
-            val color = Color.parseColor(category.color)
-            
-            // Update icon tint
-            holder.categoryIcon.setColorFilter(color)
-            
-            // Update icon background
-            val background = ContextCompat.getDrawable(holder.itemView.context, R.drawable.category_icon_background)
-            if (background is GradientDrawable) {
-                // Create lighter version of the color for background
-                val alpha = 0.2f
-                val lightColor = Color.argb(
-                    (255 * alpha).toInt(),
-                    Color.red(color),
-                    Color.green(color),
-                    Color.blue(color)
-                )
-                background.setColor(lightColor)
-            }
-            holder.categoryIcon.background = background
-            
-        } catch (e: Exception) {
-            // Fallback to default green color
-            holder.categoryIcon.setColorFilter(ContextCompat.getColor(holder.itemView.context, R.color.green))
+        // Set note count - use database value for now, will be updated by activity
+        val countText = when (category.noteCount) {
+            0 -> "No notes"
+            1 -> "1 note"
+            else -> "${category.noteCount} notes"
         }
+        holder.noteCount.text = countText
+        
+        // Set uniform color for all category icons
+        val uniformColor = ContextCompat.getColor(holder.itemView.context, R.color.primary_blue)
+        holder.categoryIcon.setColorFilter(uniformColor)
+
+        // Set uniform background for all category icons
+        val background = ContextCompat.getDrawable(holder.itemView.context, R.drawable.category_icon_background)
+        if (background is GradientDrawable) {
+            // Use light blue background for all categories
+            val lightBlue = Color.parseColor("#E3F2FD") // Light blue color
+            background.setColor(lightBlue)
+        }
+        holder.categoryIcon.background = background
         
         // Show/hide lock icon for default categories
         holder.lockIcon.visibility = if (category.isDefault) View.VISIBLE else View.GONE

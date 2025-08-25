@@ -135,7 +135,7 @@
         <item name="android:foreground">?attr/selectableItemBackground</item>
         <item name="cardBackgroundColor">@android:color/white</item>
         <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">120dp</item>
+        <item name="android:layout_height">wrap_content</item>
     </style>
 
     <!-- Popup Menu Button - Transparent Background Black Icon -->

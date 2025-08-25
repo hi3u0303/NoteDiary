@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.notediary.adapter.CategoryAdapter
 import com.example.notediary.data.Category
 import com.example.notediary.viewmodel.CategoryViewModel
+import com.example.notediary.viewmodel.NoteViewModel
 
 class CategoriesActivity : AppCompatActivity() {
 
@@ -25,6 +26,7 @@ class CategoriesActivity : AppCompatActivity() {
     
     private lateinit var categoryAdapter: CategoryAdapter
     private val categoryViewModel: CategoryViewModel by viewModels()
+    private val noteViewModel: NoteViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,7 +63,8 @@ class CategoriesActivity : AppCompatActivity() {
             },
             onCategoryMenuClick = { category, view ->
                 showCategoryContextMenu(category, view)
-            }
+            },
+            noteViewModel = noteViewModel
         )
         
         rvCategories.apply {
@@ -89,8 +92,8 @@ class CategoriesActivity : AppCompatActivity() {
             categoryAdapter.submitList(categories)
         }
         
-        // Update note counts when activity starts
-        categoryViewModel.updateAllCategoryNoteCounts()
+        // Recreate default categories to ensure clean state
+        categoryViewModel.recreateDefaultCategories()
     }
 
     private fun showAddCategoryDialog() {
@@ -139,11 +142,21 @@ class CategoriesActivity : AppCompatActivity() {
         val wrapper = ContextThemeWrapper(this, R.style.WhitePopupMenuOverlay)
         val popup = PopupMenu(wrapper, anchorView)
         popup.menuInflater.inflate(R.menu.category_context_menu, popup.menu)
-        
-        // Hide delete option for default categories
-        if (category.isDefault) {
-            popup.menu.findItem(R.id.action_delete)?.isVisible = false
+
+        // Debug: Log menu items
+        android.util.Log.d("CategoryMenu", "Menu size: ${popup.menu.size()}")
+        for (i in 0 until popup.menu.size()) {
+            val item = popup.menu.getItem(i)
+            android.util.Log.d("CategoryMenu", "Item $i: ${item.title} (ID: ${item.itemId})")
         }
+
+        // Temporarily allow delete for all categories to test
+        // val protectedCategories = listOf("Work", "Personal", "Others")
+        // android.util.Log.d("CategoryMenu", "Category: ${category.name}, isProtected: ${category.name in protectedCategories}")
+        // if (category.name in protectedCategories) {
+        //     popup.menu.findItem(R.id.action_delete)?.isVisible = false
+        //     android.util.Log.d("CategoryMenu", "Delete option hidden for ${category.name}")
+        // }
 
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {

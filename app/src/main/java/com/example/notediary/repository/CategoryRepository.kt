@@ -42,6 +42,24 @@ class CategoryRepository(private val categoryDao: CategoryDao) {
         categoryDao.updateAllCategoryNoteCounts()
     }
 
+    suspend fun resetAllCategoryNoteCounts() {
+        categoryDao.resetAllCategoryNoteCounts()
+    }
+
+    suspend fun recreateDefaultCategories() {
+        categoryDao.deleteAllCategories()
+        val defaultCategories = listOf(
+            Category(name = "Work", color = "#2196F3", isDefault = true, noteCount = 0),
+            Category(name = "Personal", color = "#4CAF50", isDefault = true, noteCount = 0),
+            Category(name = "Others", color = "#9E9E9E", isDefault = true, noteCount = 0),
+            Category(name = "General", color = "#607D8B", isDefault = true, noteCount = 0)
+        )
+        defaultCategories.forEach { category ->
+            categoryDao.insertCategory(category)
+        }
+        categoryDao.updateAllCategoryNoteCounts()
+    }
+
     // Sync methods for backup
     suspend fun getAllCategoriesSync(): List<Category> {
         return categoryDao.getAllCategoriesSync()

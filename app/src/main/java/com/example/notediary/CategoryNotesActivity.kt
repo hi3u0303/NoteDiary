@@ -36,7 +36,6 @@ class CategoryNotesActivity : AppCompatActivity(), OnTagsLoadListener {
         private const val ADD_NOTE_REQUEST_CODE = 1001
     }
 
-    private lateinit var toolbar: androidx.appcompat.widget.Toolbar
     private lateinit var btnBack: ImageButton
     private lateinit var btnViewToggle: ImageButton
     private lateinit var btnMenu: ImageButton
@@ -73,7 +72,7 @@ class CategoryNotesActivity : AppCompatActivity(), OnTagsLoadListener {
         categoryName = intent.getStringExtra(EXTRA_CATEGORY_NAME) ?: ""
 
         initViews()
-        setupToolbar()
+        setupHeader()
         setupRecyclerView()
         setupClickListeners()
         setupSearch()
@@ -81,7 +80,6 @@ class CategoryNotesActivity : AppCompatActivity(), OnTagsLoadListener {
     }
 
     private fun initViews() {
-        toolbar = findViewById(R.id.toolbar)
         btnBack = findViewById(R.id.btn_back)
         btnViewToggle = findViewById(R.id.btn_view_toggle)
         btnMenu = findViewById(R.id.btn_menu)
@@ -95,10 +93,7 @@ class CategoryNotesActivity : AppCompatActivity(), OnTagsLoadListener {
         fabAddNote = findViewById(R.id.fab_add_note)
     }
 
-    private fun setupToolbar() {
-        setSupportActionBar(toolbar)
-        supportActionBar?.setDisplayShowTitleEnabled(false)
-        
+    private fun setupHeader() {
         tvCategoryName.text = categoryName
         updateNoteCount(0)
     }

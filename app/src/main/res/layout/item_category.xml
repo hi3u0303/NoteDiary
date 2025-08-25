@@ -32,10 +32,16 @@
             <!-- Menu Button -->
             <ImageButton
                 android:id="@+id/btn_category_menu"
-                style="@style/btn_popup_menu"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
-                android:contentDescription="Menu" />
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginEnd="4dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_more_vert"
+                android:contentDescription="Menu"
+                android:scaleType="centerInside"
+                android:padding="6dp"
+                app:tint="#666666" />
 
         </LinearLayout>
 
@@ -51,36 +57,23 @@
             android:layout_marginTop="8dp" />
 
         <!-- Note Count -->
-        <LinearLayout
-            android:layout_width="match_parent"
+        <TextView
+            android:id="@+id/tv_note_count"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginTop="4dp">
+            android:text="12 notes"
+            android:textSize="14sp"
+            android:textColor="#888888"
+            android:layout_marginTop="4dp" />
 
-            <TextView
-                android:id="@+id/tv_note_count"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="12 Notes"
-                android:textSize="14sp"
-                android:textColor="#666666" />
-
-            <View
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
-
-            <!-- Lock Icon (for protected categories) -->
-            <ImageView
-                android:id="@+id/iv_lock_icon"
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:src="@drawable/ic_lock"
-                app:tint="#999999"
-                android:visibility="gone" />
-
-        </LinearLayout>
+        <!-- Lock Icon (hidden by default) -->
+        <ImageView
+            android:id="@+id/iv_lock_icon"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:src="@drawable/ic_lock"
+            app:tint="#999999"
+            android:visibility="gone" />
 
     </LinearLayout>
 

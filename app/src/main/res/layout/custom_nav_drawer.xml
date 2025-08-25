@@ -80,7 +80,7 @@
                     android:layout_height="24dp"
                     android:layout_marginEnd="32dp"
                     android:src="@drawable/ic_calendar"
-                    android:tint="@android:color/white" />
+                    app:tint="@android:color/white" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -110,7 +110,7 @@
                     android:layout_height="24dp"
                     android:layout_marginEnd="32dp"
                     android:src="@drawable/ic_reminder"
-                    android:tint="@android:color/white" />
+                    app:tint="@android:color/white" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -140,7 +140,7 @@
                     android:layout_height="24dp"
                     android:layout_marginEnd="32dp"
                     android:src="@drawable/ic_archive"
-                    android:tint="@android:color/white" />
+                    app:tint="@android:color/white" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -170,7 +170,7 @@
                     android:layout_height="24dp"
                     android:layout_marginEnd="32dp"
                     android:src="@drawable/ic_delete"
-                    android:tint="@android:color/white" />
+                    app:tint="@android:color/white" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -200,7 +200,7 @@
                     android:layout_height="24dp"
                     android:layout_marginEnd="32dp"
                     android:src="@drawable/ic_favorite"
-                    android:tint="@android:color/white" />
+                    app:tint="@android:color/white" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -230,7 +230,7 @@
                     android:layout_height="24dp"
                     android:layout_marginEnd="32dp"
                     android:src="@drawable/ic_category"
-                    android:tint="@android:color/white" />
+                    app:tint="@android:color/white" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -260,7 +260,7 @@
                     android:layout_height="24dp"
                     android:layout_marginEnd="32dp"
                     android:src="@drawable/ic_tag"
-                    android:tint="@android:color/white" />
+                    app:tint="@android:color/white" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -290,7 +290,7 @@
                     android:layout_height="24dp"
                     android:layout_marginEnd="32dp"
                     android:src="@drawable/ic_widgets"
-                    android:tint="@android:color/white" />
+                    app:tint="@android:color/white" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -320,7 +320,7 @@
                     android:layout_height="24dp"
                     android:layout_marginEnd="32dp"
                     android:src="@drawable/ic_backup"
-                    android:tint="@android:color/white" />
+                    app:tint="@android:color/white" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -350,7 +350,7 @@
                     android:layout_height="24dp"
                     android:layout_marginEnd="32dp"
                     android:src="@drawable/ic_settings"
-                    android:tint="@android:color/white" />
+                    app:tint="@android:color/white" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -397,7 +397,7 @@
                 android:layout_height="24dp"
                 android:layout_marginEnd="32dp"
                 android:src="@drawable/ic_personal"
-                android:tint="@android:color/white" />
+                app:tint="@android:color/white" />
 
             <TextView
                 android:layout_width="wrap_content"
