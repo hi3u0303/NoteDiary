@@ -12,7 +12,7 @@ data class Note(
     val content: String,
     val createdAt: Date,
     val updatedAt: Date,
-    val category: String = "General",
+    val category: String = "Others",
     val isFavorite: Boolean = false,
     val isPinned: Boolean = false,
     val isArchived: Boolean = false,

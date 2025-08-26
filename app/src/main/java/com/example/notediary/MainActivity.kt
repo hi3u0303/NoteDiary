@@ -99,6 +99,7 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
     private var currentFilterCriteria: FilterCriteria = FilterCriteria.getDefault() // Track advanced filter criteria
     private var isUpdatingFromActiveCategory = false // Flag to prevent infinite loops
     private var pendingCategoryHandler: android.os.Handler? = null // Track pending handlers
+    private var isFirstLaunch = true // Track if this is the first launch
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -123,9 +124,18 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
         setupBackPressedCallback()
         setupAppBarTouchHelper()
 
-        // Set default filter to "All" and ensure currentFilterType is synchronized
-        setActiveFilter(btnFilterAll)
-        filterNotesByCategory(getString(R.string.all_filter))
+        // Migrate existing "General" category to "Others" (one-time migration)
+        migrateGeneralCategoryToOthers()
+
+        // Set default filter to "All" after a short delay to ensure migration completes
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            // Ensure no active category is set to force "All" filter as default
+            categoryViewModel.deactivateAllCategories()
+
+            // Set default filter to "All" and ensure currentFilterType is synchronized
+            setActiveFilter(btnFilterAll)
+            filterNotesByCategory(getString(R.string.all_filter))
+        }, 200)
 
         // Set "All notes" as selected in navigation drawer
         // This will be handled in setupCustomNavigation()
@@ -491,7 +501,7 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
 
         // Observe active category to automatically switch filter
         categoryViewModel.activeCategory.observe(this) { activeCategory ->
-            if (isUpdatingFromActiveCategory) return@observe // Prevent infinite loops
+            if (isUpdatingFromActiveCategory || isFirstLaunch) return@observe // Prevent infinite loops and skip on first launch
 
             if (activeCategory != null) {
                 // Auto-switch to the active category filter
@@ -814,6 +824,19 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
         clearCurrentFilterObserver()
     }
 
+    private fun migrateGeneralCategoryToOthers() {
+        // One-time migration to update existing "General" notes to "Others"
+        // This will only run once and won't affect performance
+        lifecycleScope.launch {
+            try {
+                categoryViewModel.migrateGeneralToOthers()
+                android.util.Log.d("MainActivity", "Successfully migrated General category to Others")
+            } catch (e: Exception) {
+                android.util.Log.e("MainActivity", "Error migrating General category: ${e.message}")
+            }
+        }
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) enableImmersiveMode()
@@ -845,8 +868,17 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
         super.onResume()
         // Resume AdView
         adManager.resumeBannerAd(adView)
-        // Refresh data when returning to MainActivity while maintaining filter state
-        refreshCurrentView()
+
+        if (isFirstLaunch) {
+            // First launch - ensure "All" filter is active
+            isFirstLaunch = false
+            categoryViewModel.deactivateAllCategories()
+            setActiveFilter(btnFilterAll)
+            filterNotesByCategory(getString(R.string.all_filter))
+        } else {
+            // Subsequent resumes - refresh data while maintaining filter state
+            refreshCurrentView()
+        }
     }
 
     override fun onPause() {

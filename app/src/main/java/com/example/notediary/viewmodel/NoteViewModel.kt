@@ -54,7 +54,7 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
     fun insertNote(
         title: String,
         content: String,
-        category: String = "General",
+        category: String = "Others",
         isFavorite: Boolean = false,
         isPinned: Boolean = false,
         priority: Priority = Priority.MEDIUM,
@@ -66,7 +66,7 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         viewModelScope.launch {
             // Auto-create category if it doesn't exist (only for non-empty, non-General categories)
-            if (category.isNotBlank() && category != "General") {
+            if (category.isNotBlank() && category != "Others") {
                 val categoryRepository = com.example.notediary.repository.CategoryRepository(
                     com.example.notediary.data.NoteDatabase.getDatabase(getApplication()).categoryDao()
                 )
@@ -96,7 +96,7 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
     suspend fun insertNoteAndGetId(
         title: String,
         content: String,
-        category: String = "General",
+        category: String = "Others",
         isFavorite: Boolean = false,
         isPinned: Boolean = false,
         priority: Priority = Priority.MEDIUM,
@@ -107,7 +107,7 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
         customCreationDate: Date? = null
     ): Long {
         // Auto-create category if it doesn't exist (only for non-empty, non-General categories)
-        if (category.isNotBlank() && category != "General") {
+        if (category.isNotBlank() && category != "Others") {
             val categoryRepository = com.example.notediary.repository.CategoryRepository(
                 com.example.notediary.data.NoteDatabase.getDatabase(getApplication()).categoryDao()
             )

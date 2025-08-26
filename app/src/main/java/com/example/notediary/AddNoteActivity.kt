@@ -2068,7 +2068,7 @@ class AddNoteActivity : com.example.notediary.base.BaseActivity() {
     private fun saveNote() {
         val title = etTitle.text.toString().trim()
         val categoryText = tvCategory.text.toString()
-        val category = if (categoryText == "Select Category") "" else categoryText
+        val category = if (categoryText == "Select Category") "Others" else categoryText
         val isFavorite = btnBookmark.tag as? Boolean ?: false
         val isPinned = intent.getBooleanExtra("IS_PINNED", false)
 

@@ -51,8 +51,7 @@ class CategoryRepository(private val categoryDao: CategoryDao) {
         val defaultCategories = listOf(
             Category(name = "Work", color = "#2196F3", isDefault = true, noteCount = 0),
             Category(name = "Personal", color = "#4CAF50", isDefault = true, noteCount = 0),
-            Category(name = "Others", color = "#9E9E9E", isDefault = true, noteCount = 0),
-            Category(name = "General", color = "#607D8B", isDefault = true, noteCount = 0)
+            Category(name = "Others", color = "#9E9E9E", isDefault = true, noteCount = 0)
         )
         defaultCategories.forEach { category ->
             categoryDao.insertCategory(category)
@@ -128,6 +127,24 @@ class CategoryRepository(private val categoryDao: CategoryDao) {
             "technology" -> "#424242"
             else -> "#757575" // Default gray for custom categories
         }
+    }
+
+    // Migration method to update existing "General" notes to "Others"
+    suspend fun migrateGeneralToOthers(noteDao: com.example.notediary.data.NoteDao) {
+        // Update all notes with category "General" to "Others"
+        noteDao.updateNotesCategory("General", "Others")
+
+        // Remove "General" category if it exists
+        val generalCategory = getCategoryByName("General")
+        if (generalCategory != null) {
+            deleteCategory(generalCategory)
+        }
+
+        // Ensure "Others" category exists
+        ensureCategoryExists("Others")
+
+        // Update category note counts
+        updateAllCategoryNoteCounts()
     }
 
     // Sync methods for backup

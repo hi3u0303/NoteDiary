@@ -171,7 +171,7 @@
                         android:layout_height="wrap_content"
                         android:background="@drawable/bookmark_background"
                         android:contentDescription="Select Category"
-                        android:src="@drawable/ic_bookmark" />
+                        android:src="@drawable/ic_add" />
 
                 </LinearLayout>
 
@@ -265,7 +265,7 @@
         android:layout_marginBottom="80dp"
         android:contentDescription="Additional actions"
         android:elevation="8dp"
-        android:src="@drawable/ic_add"
+        android:src="@drawable/ic_add_new_note"
         app:backgroundTint="#E3FF91"
         app:fabCustomSize="@dimen/fab_actions_size" />
 
