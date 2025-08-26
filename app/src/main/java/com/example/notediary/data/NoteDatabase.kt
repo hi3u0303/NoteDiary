@@ -14,7 +14,7 @@ import java.util.Date
 
 @Database(
     entities = [Note::class, Category::class, Tag::class, NoteTag::class],
-    version = 11,
+    version = 12,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -90,6 +90,41 @@ abstract class NoteDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // Add unique constraint to category name
+                // Create new table with unique constraint
+                database.execSQL("""
+                    CREATE TABLE categories_new (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        name TEXT NOT NULL,
+                        noteCount INTEGER NOT NULL DEFAULT 0,
+                        color TEXT NOT NULL DEFAULT '#4CAF50',
+                        isDefault INTEGER NOT NULL DEFAULT 0
+                    )
+                """)
+
+                // Create unique index on name
+                database.execSQL("CREATE UNIQUE INDEX index_categories_name ON categories_new(name)")
+
+                // Copy data from old table, removing duplicates (keep first occurrence)
+                database.execSQL("""
+                    INSERT INTO categories_new (id, name, noteCount, color, isDefault)
+                    SELECT id, name, noteCount, color, isDefault
+                    FROM categories
+                    WHERE id IN (
+                        SELECT MIN(id)
+                        FROM categories
+                        GROUP BY LOWER(name)
+                    )
+                """)
+
+                // Drop old table and rename new one
+                database.execSQL("DROP TABLE categories")
+                database.execSQL("ALTER TABLE categories_new RENAME TO categories")
+            }
+        }
+
         fun getDatabase(context: Context): NoteDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -98,7 +133,7 @@ abstract class NoteDatabase : RoomDatabase() {
                     "note_database"
                 )
                 .addCallback(NoteDatabaseCallback())
-                .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
+                .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
                 .fallbackToDestructiveMigration()
                 .build()
                 INSTANCE = instance

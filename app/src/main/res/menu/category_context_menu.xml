@@ -4,11 +4,13 @@
     <item
         android:id="@+id/action_rename"
         android:title="Rename"
-        android:icon="@drawable/ic_edit" />
-    
+        android:icon="@drawable/ic_edit"
+        android:iconTint="#FF000000" />
+
     <item
         android:id="@+id/action_delete"
-        android:title="Remove"
-        android:icon="@drawable/ic_delete" />
+        android:title="Delete"
+        android:icon="@drawable/ic_delete"
+        android:iconTint="#FF000000" />
         
 </menu>

@@ -20,17 +20,36 @@ class CategoryViewModel(application: Application) : AndroidViewModel(application
         allCategories = repository.getAllCategories()
     }
     
-    fun insertCategory(name: String, color: String = "#4CAF50") {
+    fun insertCategory(name: String, color: String = "#4CAF50"): Boolean {
+        var success = false
         viewModelScope.launch {
             val category = Category(
                 name = name,
                 color = color,
                 isDefault = false
             )
-            repository.insertCategory(category)
-            // Update note counts after insertion
+            val insertedId = repository.insertCategory(category)
+            success = insertedId != -1L // -1 means insert was ignored due to conflict
+            if (success) {
+                // Update note counts after successful insertion
+                repository.updateAllCategoryNoteCounts()
+            }
+        }
+        return success
+    }
+
+    suspend fun insertCategoryAsync(name: String, color: String = "#4CAF50"): Boolean {
+        val category = Category(
+            name = name,
+            color = color,
+            isDefault = false
+        )
+        val insertedId = repository.insertCategory(category)
+        val success = insertedId != -1L
+        if (success) {
             repository.updateAllCategoryNoteCounts()
         }
+        return success
     }
     
     fun updateCategory(category: Category) {

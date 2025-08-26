@@ -3,7 +3,10 @@ package com.example.notediary.data
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "categories")
+@Entity(
+    tableName = "categories",
+    indices = [androidx.room.Index(value = ["name"], unique = true)]
+)
 data class Category(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,

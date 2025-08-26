@@ -16,6 +16,8 @@ import com.example.notediary.adapter.CategoryAdapter
 import com.example.notediary.data.Category
 import com.example.notediary.viewmodel.CategoryViewModel
 import com.example.notediary.viewmodel.NoteViewModel
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 class CategoriesActivity : AppCompatActivity() {
 
@@ -116,8 +118,15 @@ class CategoriesActivity : AppCompatActivity() {
         btnConfirm.setOnClickListener {
             val categoryName = etCategoryName.text.toString().trim()
             if (categoryName.isNotEmpty()) {
-                categoryViewModel.insertCategory(categoryName)
-                dialog.dismiss()
+                lifecycleScope.launch {
+                    val success = categoryViewModel.insertCategoryAsync(categoryName)
+                    if (success) {
+                        Toast.makeText(this@CategoriesActivity, "Category '$categoryName' added successfully", Toast.LENGTH_SHORT).show()
+                        dialog.dismiss()
+                    } else {
+                        Toast.makeText(this@CategoriesActivity, "Category '$categoryName' already exists", Toast.LENGTH_SHORT).show()
+                    }
+                }
             } else {
                 Toast.makeText(this, "Please enter a category name", Toast.LENGTH_SHORT).show()
             }

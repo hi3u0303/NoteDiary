@@ -62,6 +62,7 @@
             android:layout_height="0dp"
             android:layout_weight="1"
             android:padding="16dp"
+            android:paddingBottom="8dp"
             android:clipToPadding="false" />
 
         <!-- Create New Category Button -->
@@ -69,8 +70,11 @@
             android:id="@+id/btn_create_category"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:layout_margin="16dp"
-            android:background="@drawable/create_category_button_background"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="80dp"
+            android:background="@drawable/button_add_item"
             android:text="Create new Categories"
             android:textColor="@android:color/white"
             android:textSize="16sp"
