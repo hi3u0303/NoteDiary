@@ -49,6 +49,25 @@ interface CategoryDao {
     @Query("DELETE FROM categories")
     suspend fun deleteAllCategories()
 
+    // Active category management
+    @Query("SELECT * FROM categories WHERE isActive = 1 LIMIT 1")
+    suspend fun getActiveCategory(): Category?
+
+    @Query("SELECT * FROM categories WHERE isActive = 1 LIMIT 1")
+    fun getActiveCategoryLiveData(): LiveData<Category?>
+
+    @Query("UPDATE categories SET isActive = 0")
+    suspend fun deactivateAllCategories()
+
+    @Query("UPDATE categories SET isActive = 1 WHERE name = :categoryName")
+    suspend fun setActiveCategoryByName(categoryName: String)
+
+    @Transaction
+    suspend fun setActiveCategory(categoryName: String) {
+        deactivateAllCategories()
+        setActiveCategoryByName(categoryName)
+    }
+
     // Sync methods for backup
     @Query("""
         SELECT * FROM categories

@@ -65,6 +65,14 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
         customCreationDate: Date? = null
     ) {
         viewModelScope.launch {
+            // Auto-create category if it doesn't exist (only for non-empty, non-General categories)
+            if (category.isNotBlank() && category != "General") {
+                val categoryRepository = com.example.notediary.repository.CategoryRepository(
+                    com.example.notediary.data.NoteDatabase.getDatabase(getApplication()).categoryDao()
+                )
+                categoryRepository.ensureCategoryExists(category)
+            }
+
             val currentDate = Date()
             val creationDate = customCreationDate ?: currentDate
             val note = Note(
@@ -98,6 +106,14 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
         themeId: Int = 0,
         customCreationDate: Date? = null
     ): Long {
+        // Auto-create category if it doesn't exist (only for non-empty, non-General categories)
+        if (category.isNotBlank() && category != "General") {
+            val categoryRepository = com.example.notediary.repository.CategoryRepository(
+                com.example.notediary.data.NoteDatabase.getDatabase(getApplication()).categoryDao()
+            )
+            categoryRepository.ensureCategoryExists(category)
+        }
+
         val currentDate = customCreationDate ?: Date()
         val note = Note(
             title = title,

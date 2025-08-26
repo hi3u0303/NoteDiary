@@ -10,17 +10,20 @@ import com.example.notediary.repository.CategoryRepository
 import kotlinx.coroutines.launch
 
 class CategoryViewModel(application: Application) : AndroidViewModel(application) {
-    
+
     private val repository: CategoryRepository
     val allCategories: LiveData<List<Category>>
-    
+    val activeCategory: LiveData<Category?>
+
     init {
         val categoryDao = NoteDatabase.getDatabase(application).categoryDao()
         repository = CategoryRepository(categoryDao)
         allCategories = repository.getAllCategories()
+        activeCategory = repository.getActiveCategoryLiveData()
     }
     
-    fun insertCategory(name: String, color: String = "#4CAF50"): Boolean {
+    fun insertCategory(name: String, color: String = "#4CAF50", setAsActive: Boolean = true): Boolean {
+        android.util.Log.d("CategoryViewModel", "insertCategory called: $name, setAsActive: $setAsActive")
         var success = false
         viewModelScope.launch {
             val category = Category(
@@ -28,23 +31,25 @@ class CategoryViewModel(application: Application) : AndroidViewModel(application
                 color = color,
                 isDefault = false
             )
-            val insertedId = repository.insertCategory(category)
+            val insertedId = repository.insertCategoryAndSetActive(category, setAsActive)
             success = insertedId != -1L // -1 means insert was ignored due to conflict
+            android.util.Log.d("CategoryViewModel", "insertCategory result: $success, insertedId: $insertedId")
             if (success) {
                 // Update note counts after successful insertion
                 repository.updateAllCategoryNoteCounts()
+                android.util.Log.d("CategoryViewModel", "Category note counts updated")
             }
         }
         return success
     }
 
-    suspend fun insertCategoryAsync(name: String, color: String = "#4CAF50"): Boolean {
+    suspend fun insertCategoryAsync(name: String, color: String = "#4CAF50", setAsActive: Boolean = true): Boolean {
         val category = Category(
             name = name,
             color = color,
             isDefault = false
         )
-        val insertedId = repository.insertCategory(category)
+        val insertedId = repository.insertCategoryAndSetActive(category, setAsActive)
         val success = insertedId != -1L
         if (success) {
             repository.updateAllCategoryNoteCounts()
@@ -118,5 +123,32 @@ class CategoryViewModel(application: Application) : AndroidViewModel(application
             // Force update note counts to ensure correct values
             repository.updateAllCategoryNoteCounts()
         }
+    }
+
+    // Auto-create category when saving note
+    suspend fun ensureCategoryExists(categoryName: String): Boolean {
+        return repository.ensureCategoryExists(categoryName)
+    }
+
+    // Active category management
+    suspend fun getActiveCategory(): Category? {
+        return repository.getActiveCategory()
+    }
+
+    fun setActiveCategory(categoryName: String) {
+        viewModelScope.launch {
+            repository.setActiveCategory(categoryName)
+        }
+    }
+
+    fun deactivateAllCategories() {
+        viewModelScope.launch {
+            repository.deactivateAllCategories()
+        }
+    }
+
+    // Get current active category name synchronously from LiveData
+    fun getCurrentActiveCategoryName(): String? {
+        return activeCategory.value?.name
     }
 }

@@ -642,7 +642,8 @@ class AddNoteActivity : com.example.notediary.base.BaseActivity() {
                     else -> R.drawable.category_other_background
                 }
 
-                setCategoryTag(categoryName, backgroundResource)
+                // Ensure category exists in database and set it
+                ensureCategoryExistsAndSet(categoryName)
                 dialog.dismiss()
             }
         }
@@ -830,13 +831,40 @@ class AddNoteActivity : com.example.notediary.base.BaseActivity() {
                 // Last item is "Add New Category"
                 showAddNewCategoryDialog()
             } else {
-                // Selected existing category
+                // Selected category - ensure it exists in database
                 val selectedCategory = sortedCategories[which]
-                setCategoryWithBackground(selectedCategory)
+                ensureCategoryExistsAndSet(selectedCategory)
             }
         }
         builder.setNegativeButton("Cancel", null)
         builder.show()
+    }
+
+    private fun ensureCategoryExistsAndSet(categoryName: String) {
+        // Check if category exists in database
+        val currentCategories = categoryViewModel.allCategories.value
+        val existingCategory = currentCategories?.find { it.name.equals(categoryName, ignoreCase = true) }
+
+        if (existingCategory != null) {
+            // Category exists, just set it
+            setCategoryWithBackground(categoryName)
+        } else {
+            // Category doesn't exist, create it first then set it
+            createCategoryAndSet(categoryName)
+        }
+    }
+
+    private fun createCategoryAndSet(categoryName: String) {
+        android.util.Log.d("AddNoteActivity", "Creating category: $categoryName")
+
+        // Add new category to database and set as active
+        categoryViewModel.insertCategory(categoryName, setAsActive = true)
+        Toast.makeText(this, "Category '$categoryName' added successfully", Toast.LENGTH_SHORT).show()
+
+        // Set the category tag for this note
+        setCategoryWithBackground(categoryName)
+
+        android.util.Log.d("AddNoteActivity", "Category created and UI updated: $categoryName")
     }
 
     private fun setCategoryWithBackground(categoryName: String) {
@@ -864,6 +892,9 @@ class AddNoteActivity : com.example.notediary.base.BaseActivity() {
             else -> R.drawable.category_other_background // Default for custom categories
         }
         setCategoryTag(categoryName, backgroundResource)
+
+        // Set this category as active for MainActivity synchronization
+        categoryViewModel.setActiveCategory(categoryName)
     }
 
     private fun addNewCategoryInAddNote(categoryName: String) {
@@ -873,11 +904,12 @@ class AddNoteActivity : com.example.notediary.base.BaseActivity() {
 
         if (existingCategory != null) {
             Toast.makeText(this, "Category '$categoryName' already exists", Toast.LENGTH_SHORT).show()
-            // Still set the category tag even if it exists
+            // Set existing category as active and update UI
+            categoryViewModel.setActiveCategory(categoryName)
             setCategoryWithBackground(categoryName)
         } else {
-            // Add new category to database
-            categoryViewModel.insertCategory(categoryName)
+            // Add new category to database and set as active
+            categoryViewModel.insertCategory(categoryName, setAsActive = true)
             Toast.makeText(this, "Category '$categoryName' added successfully", Toast.LENGTH_SHORT).show()
 
             // Set the category tag for this note

@@ -13,5 +13,6 @@ data class Category(
     val name: String,
     val noteCount: Int = 0,
     val color: String = "#4CAF50", // Default green color
-    val isDefault: Boolean = false // For built-in categories like "Personal", "Work", etc.
+    val isDefault: Boolean = false, // For built-in categories like "Personal", "Work", etc.
+    val isActive: Boolean = false // Only one category can be active at a time
 )

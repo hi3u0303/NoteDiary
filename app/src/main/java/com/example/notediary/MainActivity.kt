@@ -96,8 +96,9 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
     private var currentFilterObserver: androidx.lifecycle.Observer<List<Note>>? = null
     private var currentFilterLiveData: LiveData<List<Note>>? = null
     private var currentFilterType: String = "All" // Track current filter: "All" or category name
-    private var isFilterChanging: Boolean = false // Flag to prevent search interference during filter changes
     private var currentFilterCriteria: FilterCriteria = FilterCriteria.getDefault() // Track advanced filter criteria
+    private var isUpdatingFromActiveCategory = false // Flag to prevent infinite loops
+    private var pendingCategoryHandler: android.os.Handler? = null // Track pending handlers
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -124,7 +125,7 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
 
         // Set default filter to "All" and ensure currentFilterType is synchronized
         setActiveFilter(btnFilterAll)
-        filterNotesByCategory(getString(R.string.filter_all))
+        filterNotesByCategory(getString(R.string.all_filter))
 
         // Set "All notes" as selected in navigation drawer
         // This will be handled in setupCustomNavigation()
@@ -439,10 +440,7 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
 
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                // Only handle search if we're not in the middle of changing filters
-                if (!isFilterChanging) {
-                    handleSearch(s?.toString() ?: "")
-                }
+                handleSearch(s?.toString() ?: "")
             }
 
             override fun afterTextChanged(s: android.text.Editable?) {}
@@ -484,7 +482,61 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
 
         // Observe categories to keep the list updated and add new buttons
         categoryViewModel.allCategories.observe(this) { categories ->
+            android.util.Log.d("MainActivity", "Categories updated: ${categories.size} categories")
+            categories.forEach { category ->
+                android.util.Log.d("MainActivity", "Category: ${category.name}, isActive: ${category.isActive}")
+            }
             updateCategoryButtons(categories)
+        }
+
+        // Observe active category to automatically switch filter
+        categoryViewModel.activeCategory.observe(this) { activeCategory ->
+            if (isUpdatingFromActiveCategory) return@observe // Prevent infinite loops
+
+            if (activeCategory != null) {
+                // Auto-switch to the active category filter
+                android.util.Log.d("MainActivity", "Active category changed to: ${activeCategory.name}")
+
+                isUpdatingFromActiveCategory = true
+
+                // Find the button for this category and set it as active
+                dynamicCategoryButtons[activeCategory.name]?.let { button ->
+                    setActiveFilter(button)
+                    filterNotesByCategory(activeCategory.name)
+                } ?: run {
+                    // If button doesn't exist yet, it will be created by updateCategoryButtons
+                    // and we'll switch to it after a short delay
+
+                    // Cancel any pending handler to prevent multiple calls
+                    pendingCategoryHandler?.removeCallbacksAndMessages(null)
+
+                    pendingCategoryHandler = android.os.Handler(android.os.Looper.getMainLooper())
+                    pendingCategoryHandler?.postDelayed({
+                        dynamicCategoryButtons[activeCategory.name]?.let { button ->
+                            setActiveFilter(button)
+                            filterNotesByCategory(activeCategory.name)
+                        }
+                        isUpdatingFromActiveCategory = false
+                        pendingCategoryHandler = null
+                    }, 100)
+                }
+
+                // Reset flag after a short delay if not already reset
+                if (pendingCategoryHandler == null) {
+                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                        isUpdatingFromActiveCategory = false
+                    }, 200)
+                }
+            } else {
+                // No active category, switch to "All" filter
+                android.util.Log.d("MainActivity", "No active category, switching to All filter")
+                isUpdatingFromActiveCategory = true
+                setActiveFilter(btnFilterAll)
+                filterNotesByCategory(getString(R.string.all_filter))
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                    isUpdatingFromActiveCategory = false
+                }, 100)
+            }
         }
     }
 
@@ -537,6 +589,8 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
 
     private fun setupFilterButtons() {
         btnFilterAll.setOnClickListener {
+            // Deactivate all categories to show all notes
+            categoryViewModel.deactivateAllCategories()
             setActiveFilter(btnFilterAll)
             filterNotesByCategory(getString(R.string.all_filter))
         }
@@ -551,16 +605,9 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
     }
 
     private fun setActiveFilter(activeButton: Button?) {
-        // List of all static filter buttons
-        val staticFilterButtons = listOf(
-            btnFilterAll
-        )
-
         // Reset all static buttons to inactive
-        staticFilterButtons.forEach { button ->
-            button.setBackgroundResource(R.drawable.bg_filter_inactive)
-            button.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
-        }
+        btnFilterAll.setBackgroundResource(R.drawable.bg_filter_inactive)
+        btnFilterAll.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
 
         // Reset all dynamic buttons to inactive
         dynamicCategoryButtons.values.forEach { button ->
@@ -578,28 +625,33 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
     private fun filterNotesByCategory(category: String) {
         android.util.Log.d("MainActivity", "filterNotesByCategory called with category: '$category'")
 
-        // Set flag to prevent search interference
-        isFilterChanging = true
-
-        // Always clear current filter observer first to ensure clean state
-        clearCurrentFilterObserver()
+        // Prevent multiple rapid calls
+        if (currentFilterType == category && currentFilterObserver != null) {
+            android.util.Log.d("MainActivity", "Filter already active for category: '$category', skipping")
+            return
+        }
 
         // Update current filter type
         currentFilterType = category
-        android.util.Log.d("MainActivity", "Updated currentFilterType to: '$currentFilterType'")
 
+        // Clear existing observer
+        clearCurrentFilterObserver()
+
+        // Temporarily disable animations to prevent visual glitches during data change
+        val originalAnimator = recyclerView.itemAnimator
+        recyclerView.itemAnimator = null
+
+        // Setup new observer based on category
         if (category == getString(R.string.all_filter)) {
-            // Show all notes using dedicated all notes observer
-            android.util.Log.d("MainActivity", "Setting up all notes observer for 'All' category")
             setupAllNotesObserver()
         } else {
-            // Filter by specific category using common observer setup
-            android.util.Log.d("MainActivity", "Setting up category filter observer for: '$category'")
             setupCategoryFilterObserver(category)
         }
 
-        // Reset flag after filter change is complete
-        isFilterChanging = false
+        // Re-enable animations after a short delay to allow data to settle
+        recyclerView.postDelayed({
+            recyclerView.itemAnimator = originalAnimator
+        }, 100)
     }
 
 
@@ -608,14 +660,18 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
      * Handle search with respect to current filter
      */
     private fun handleSearch(query: String) {
+        android.util.Log.d("MainActivity", "handleSearch called with query: '$query' for filter: '$currentFilterType'")
+
         when (currentFilterType) {
             getString(R.string.all_filter) -> {
                 // Use the main search results observer for "All" filter
                 noteViewModel.searchNotes(query)
             }
             else -> {
-                // Re-apply category filter directly
-                refreshCategoryFilter(currentFilterType)
+                // For category filters, trigger the observer to re-apply search
+                currentFilterLiveData?.value?.let { notes ->
+                    currentFilterObserver?.onChanged(notes)
+                }
             }
         }
     }
@@ -627,26 +683,8 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
     private fun refreshCurrentView() {
         android.util.Log.d("MainActivity", "refreshCurrentView called for currentFilterType: '$currentFilterType'")
 
-        // Temporarily disable search interference
-        isFilterChanging = true
-
-        when (currentFilterType) {
-            getString(R.string.all_filter) -> {
-                // For "All" filter, refresh all notes observer
-                android.util.Log.d("MainActivity", "Refreshing all notes observer")
-                setupAllNotesObserver()
-            }
-            else -> {
-                // Re-apply category filter directly
-                android.util.Log.d("MainActivity", "Refreshing category filter for: '$currentFilterType'")
-                refreshCategoryFilter(currentFilterType)
-            }
-        }
-
-        // Re-enable search after a short delay
-        Handler(Looper.getMainLooper()).postDelayed({
-            isFilterChanging = false
-        }, 100)
+        // Simply re-apply the current filter
+        filterNotesByCategory(currentFilterType)
     }
 
 
@@ -658,21 +696,23 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
     private fun setupAllNotesObserver() {
         android.util.Log.d("MainActivity", "setupAllNotesObserver called")
 
-        // Clear any existing observer first
-        clearCurrentFilterObserver()
-
         // Get searchResults LiveData for all notes
         val allNotesLiveData = noteViewModel.searchResults
-        android.util.Log.d("MainActivity", "Created searchResults LiveData for all notes")
 
-        // Create observer for all notes
+        // Create simple observer for all notes
         val allNotesObserver = androidx.lifecycle.Observer<List<Note>> { notes ->
             android.util.Log.d("MainActivity", "All notes observer triggered with ${notes.size} notes")
 
-            // No additional filtering needed as searchResults already handles search
-            noteAdapter.submitList(notes)
-            updateEmptyState(notes.isEmpty())
-            android.util.Log.d("MainActivity", "Updated adapter with ${notes.size} notes for 'All' category")
+            // Use submitList with callback to ensure smooth transition
+            noteAdapter.submitList(notes) {
+                // Scroll to top after data is updated to prevent position issues
+                if (notes.isNotEmpty()) {
+                    recyclerView.post {
+                        recyclerView.scrollToPosition(0)
+                    }
+                }
+                updateEmptyState(notes.isEmpty())
+            }
         }
 
         // Store references and observe
@@ -682,8 +722,6 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
 
         // Trigger search to load data
         noteViewModel.searchNotes(searchEditText.text.toString())
-
-        android.util.Log.d("MainActivity", "All notes observer setup complete")
     }
 
     /**
@@ -693,14 +731,10 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
     private fun setupCategoryFilterObserver(category: String) {
         android.util.Log.d("MainActivity", "setupCategoryFilterObserver called for category: '$category'")
 
-        // Clear any existing observer first
-        clearCurrentFilterObserver()
-
         // Get LiveData for the specific category
         val categoryLiveData = noteViewModel.getNotesByCategory(category)
-        android.util.Log.d("MainActivity", "Created LiveData for category: '$category'")
 
-        // Create observer that only handles notes from this category
+        // Create simple observer for category notes
         val categoryObserver = androidx.lifecycle.Observer<List<Note>> { notes ->
             android.util.Log.d("MainActivity", "Category observer triggered for '$category' with ${notes.size} notes")
 
@@ -710,60 +744,32 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
                 notes.filter { note ->
                     note.title.contains(searchQuery, ignoreCase = true) ||
                     note.content.contains(searchQuery, ignoreCase = true)
-                }.also { filtered ->
-                    android.util.Log.d("MainActivity", "Applied search filter '$searchQuery': ${filtered.size} notes remain")
                 }
             } else {
                 notes
             }
 
-            // Update adapter with filtered notes from this category only
-            noteAdapter.submitList(filteredNotes)
-            updateEmptyState(filteredNotes.isEmpty())
-            android.util.Log.d("MainActivity", "Updated adapter with ${filteredNotes.size} notes for category '$category'")
+            // Use submitList with callback to ensure smooth transition
+            noteAdapter.submitList(filteredNotes) {
+                // Scroll to top after data is updated to prevent position issues
+                if (filteredNotes.isNotEmpty()) {
+                    recyclerView.post {
+                        recyclerView.scrollToPosition(0)
+                    }
+                }
+                updateEmptyState(filteredNotes.isEmpty())
+            }
         }
 
         // Store references and observe
         currentFilterLiveData = categoryLiveData
         currentFilterObserver = categoryObserver
         categoryLiveData.observe(this, categoryObserver)
-
-        android.util.Log.d("MainActivity", "Category filter observer setup complete for: '$category'")
     }
 
-    /**
-     * Refresh category filter without going through the main filter logic
-     */
-    private fun refreshCategoryFilter(category: String) {
-        android.util.Log.d("MainActivity", "refreshCategoryFilter called for category: '$category'")
-        setupCategoryFilterObserver(category)
-    }
 
-    /**
-     * Common method to setup filter observer with search support
-     */
-    private fun setupFilterObserver(liveData: LiveData<List<Note>>, filterName: String) {
-        // Clear existing observer
-        clearCurrentFilterObserver()
 
-        // Create new observer
-        val observer = androidx.lifecycle.Observer<List<Note>> { notes ->
-            val filteredNotes = if (searchEditText.text.toString().isNotEmpty()) {
-                notes.filter { note ->
-                    note.title.contains(searchEditText.text.toString(), ignoreCase = true) ||
-                    note.content.contains(searchEditText.text.toString(), ignoreCase = true)
-                }
-            } else {
-                notes
-            }
-            noteAdapter.submitList(filteredNotes)
-        }
 
-        // Store references and observe
-        currentFilterLiveData = liveData
-        currentFilterObserver = observer
-        liveData.observe(this, observer)
-    }
 
     /**
      * Helper method to clear current filter observer to prevent multiple subscriptions
@@ -784,6 +790,8 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
 
 
 
+
+
     private fun setupAds() {
         // Setup banner ad with navigation bar insets
         adManager.setupBannerAdWithInsets(adView)
@@ -796,6 +804,10 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
         // Destroy AdView to avoid memory leaks
         adManager.destroyBannerAd(adView)
         adView = null
+
+        // Cancel any pending handlers
+        pendingCategoryHandler?.removeCallbacksAndMessages(null)
+        pendingCategoryHandler = null
 
         super.onDestroy()
         // Clean up filter observer to prevent memory leaks
@@ -911,18 +923,14 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
 
         if (existingCategory != null) {
             Toast.makeText(this, getString(R.string.category_already_exists, categoryName), Toast.LENGTH_SHORT).show()
+            // Set existing category as active
+            categoryViewModel.setActiveCategory(categoryName)
         } else {
-            // Add new category
-            categoryViewModel.insertCategory(categoryName)
+            // Add new category and set as active (this will trigger the observer)
+            categoryViewModel.insertCategory(categoryName, setAsActive = true)
             Toast.makeText(this, getString(R.string.category_added_successfully, categoryName), Toast.LENGTH_SHORT).show()
 
-            // Switch to the new category filter after a short delay to ensure the button is created
-            Handler(Looper.getMainLooper()).postDelayed({
-                dynamicCategoryButtons[categoryName]?.let { button ->
-                    setActiveFilter(button)
-                    filterNotesByCategory(categoryName)
-                }
-            }, 100) // Small delay to ensure the button is created
+            // The active category observer will handle switching to the new category automatically
         }
     }
 
@@ -977,8 +985,10 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
 
             // Set click listener
             setOnClickListener {
-                setActiveFilter(this)
-                filterNotesByCategory(categoryName)
+                if (!isUpdatingFromActiveCategory) {
+                    // Set this category as active (this will trigger the observer)
+                    categoryViewModel.setActiveCategory(categoryName)
+                }
             }
         }
 
@@ -988,6 +998,10 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
     }
 
     private fun updateRecyclerViewLayout() {
+        // Temporarily disable animations during layout change
+        val originalAnimator = recyclerView.itemAnimator
+        recyclerView.itemAnimator = null
+
         recyclerView.layoutManager = if (isGridView) {
             StaggeredGridLayoutManager(2, StaggeredGridLayoutManager.VERTICAL)
         } else {
@@ -998,6 +1012,11 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
             if (isGridView) NoteAdapter.VIEW_TYPE_GRID
             else NoteAdapter.VIEW_TYPE_LIST
         )
+
+        // Re-enable animations after layout change
+        recyclerView.post {
+            recyclerView.itemAnimator = originalAnimator
+        }
     }
 
 
@@ -1611,9 +1630,6 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
     private fun applyAdvancedFilter(criteria: FilterCriteria) {
         android.util.Log.d("MainActivity", "Applying advanced filter: $criteria")
 
-        // Set flag to prevent search interference
-        isFilterChanging = true
-
         // Clear current filter observer
         clearCurrentFilterObserver()
 
@@ -1650,9 +1666,6 @@ class MainActivity : BaseActivity(), OnTagsLoadListener {
 
         // Update filter button states
         updateFilterButtonStates(criteria)
-
-        // Reset flag
-        isFilterChanging = false
     }
 
     private fun getFilteredLiveData(criteria: FilterCriteria): LiveData<List<Note>> {

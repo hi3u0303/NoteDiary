@@ -58,8 +58,11 @@ class NoteAdapter(
     private val selectedNotes = mutableSetOf<Long>()
 
     fun setViewType(type: Int) {
-        viewType = type
-        notifyDataSetChanged()
+        if (viewType != type) {
+            viewType = type
+            // Use notifyDataSetChanged() for view type changes to ensure proper layout
+            notifyDataSetChanged()
+        }
     }
 
     fun setSelectionMode(enabled: Boolean) {

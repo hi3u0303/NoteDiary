@@ -60,6 +60,76 @@ class CategoryRepository(private val categoryDao: CategoryDao) {
         categoryDao.updateAllCategoryNoteCounts()
     }
 
+    // Active category management
+    suspend fun getActiveCategory(): Category? {
+        return categoryDao.getActiveCategory()
+    }
+
+    fun getActiveCategoryLiveData(): LiveData<Category?> {
+        return categoryDao.getActiveCategoryLiveData()
+    }
+
+    suspend fun setActiveCategory(categoryName: String) {
+        categoryDao.setActiveCategory(categoryName)
+    }
+
+    suspend fun deactivateAllCategories() {
+        categoryDao.deactivateAllCategories()
+    }
+
+    // Insert category and optionally set as active
+    suspend fun insertCategoryAndSetActive(category: Category, setAsActive: Boolean = true): Long {
+        val insertedId = categoryDao.insertCategory(category)
+        if (insertedId != -1L && setAsActive) {
+            categoryDao.setActiveCategory(category.name)
+        }
+        return insertedId
+    }
+
+    // Auto-create category if it doesn't exist
+    suspend fun ensureCategoryExists(categoryName: String): Boolean {
+        if (categoryName.isBlank()) return false
+
+        val existingCategory = getCategoryByName(categoryName)
+        if (existingCategory == null) {
+            // Category doesn't exist, create it
+            val newCategory = Category(
+                name = categoryName,
+                color = getColorForCategory(categoryName),
+                isDefault = false,
+                noteCount = 0
+            )
+            val insertedId = insertCategory(newCategory)
+            return insertedId != -1L
+        }
+        return true // Category already exists
+    }
+
+    private fun getColorForCategory(categoryName: String): String {
+        return when (categoryName.lowercase()) {
+            "work" -> "#2196F3"
+            "personal" -> "#4CAF50"
+            "others" -> "#9E9E9E"
+            "finance" -> "#FF9800"
+            "health" -> "#E91E63"
+            "fitness" -> "#9C27B0"
+            "learn" -> "#3F51B5"
+            "project" -> "#FF5722"
+            "shopping" -> "#795548"
+            "reminder" -> "#607D8B"
+            "travel" -> "#00BCD4"
+            "food" -> "#FFC107"
+            "entertainment" -> "#8BC34A"
+            "home" -> "#CDDC39"
+            "social" -> "#FF4081"
+            "goals" -> "#673AB7"
+            "ideas" -> "#009688"
+            "music" -> "#FFEB3B"
+            "technology" -> "#424242"
+            else -> "#757575" // Default gray for custom categories
+        }
+    }
+
     // Sync methods for backup
     suspend fun getAllCategoriesSync(): List<Category> {
         return categoryDao.getAllCategoriesSync()

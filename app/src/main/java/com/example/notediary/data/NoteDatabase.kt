@@ -14,7 +14,7 @@ import java.util.Date
 
 @Database(
     entities = [Note::class, Category::class, Tag::class, NoteTag::class],
-    version = 12,
+    version = 13,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -125,6 +125,13 @@ abstract class NoteDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // Add isActive column to categories table
+                database.execSQL("ALTER TABLE categories ADD COLUMN isActive INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun getDatabase(context: Context): NoteDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -133,7 +140,7 @@ abstract class NoteDatabase : RoomDatabase() {
                     "note_database"
                 )
                 .addCallback(NoteDatabaseCallback())
-                .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
+                .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13)
                 .fallbackToDestructiveMigration()
                 .build()
                 INSTANCE = instance
@@ -161,8 +168,7 @@ abstract class NoteDatabase : RoomDatabase() {
                 val defaultCategories = listOf(
                     Category(name = "Work", color = "#2196F3", isDefault = true, noteCount = 0),
                     Category(name = "Personal", color = "#4CAF50", isDefault = true, noteCount = 0),
-                    Category(name = "Others", color = "#9E9E9E", isDefault = true, noteCount = 0),
-                    Category(name = "General", color = "#607D8B", isDefault = true, noteCount = 0)
+                    Category(name = "Others", color = "#9E9E9E", isDefault = true, noteCount = 0)
                 )
 
                 defaultCategories.forEach { category ->
