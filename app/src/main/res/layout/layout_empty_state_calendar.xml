@@ -12,14 +12,14 @@
         android:layout_height="180dp"
         android:src="@drawable/no_calendar"
         android:alpha="0.7"
-        android:contentDescription="No calendar reminders icon" />
+        android:contentDescription="@string/no_calendar_reminders_icon_description" />
 
     <TextView
         android:id="@+id/textViewEmptyTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
-        android:text="You haven't got any Reminders yet"
+        android:text="@string/empty_state_no_reminders_calendar"
         android:textSize="18sp"
         android:textStyle="bold"
         android:textColor="@color/text_primary"

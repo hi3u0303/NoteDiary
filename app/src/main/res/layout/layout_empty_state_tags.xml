@@ -12,14 +12,14 @@
         android:layout_height="180dp"
         android:src="@drawable/no_tag"
         android:alpha="0.7"
-        android:contentDescription="No tags icon" />
+        android:contentDescription="@string/no_tags_icon_description" />
 
     <TextView
         android:id="@+id/textViewEmptyTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
-        android:text="It looks like you haven't created any tags yet!"
+        android:text="@string/empty_state_no_tags_title"
         android:textSize="18sp"
         android:textStyle="bold"
         android:textColor="@color/text_primary"

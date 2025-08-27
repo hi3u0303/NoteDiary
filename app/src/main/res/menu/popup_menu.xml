@@ -6,65 +6,65 @@
     <item
         android:id="@+id/menu_search"
         android:icon="@drawable/ic_search"
-        android:title="Search"
+        android:title="@string/menu_search"
         android:iconTint="#FF000000"
-        android:titleCondensed="Search"
+        android:titleCondensed="@string/menu_search"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/menu_select"
         android:icon="@drawable/ic_checklist"
-        android:title="Select"
+        android:title="@string/menu_select"
         android:iconTint="#FF000000"
-        android:titleCondensed="Select"
+        android:titleCondensed="@string/menu_select"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/menu_filter"
         android:icon="@drawable/ic_filter"
-        android:title="Filter"
+        android:title="@string/menu_filter"
         android:iconTint="#FF000000"
-        android:titleCondensed="Filter"
+        android:titleCondensed="@string/menu_filter"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/menu_sort"
         android:icon="@drawable/ic_sort"
-        android:title="Sort"
+        android:title="@string/menu_sort"
         android:iconTint="#FF000000"
-        android:titleCondensed="Sort"
+        android:titleCondensed="@string/menu_sort"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/menu_refresh"
         android:icon="@drawable/ic_sync"
-        android:title="Refresh"
+        android:title="@string/menu_refresh"
         android:iconTint="#FF000000"
-        android:titleCondensed="Refresh"
+        android:titleCondensed="@string/menu_refresh"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/menu_settings"
         android:icon="@drawable/ic_settings"
-        android:title="Settings"
+        android:title="@string/menu_settings"
         android:iconTint="#FF000000"
-        android:titleCondensed="Settings"
+        android:titleCondensed="@string/menu_settings"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/menu_generate_test_data"
         android:icon="@drawable/ic_addnew"
-        android:title="Generate 5 Random Notes"
+        android:title="@string/menu_generate_test_data"
         android:iconTint="#FF000000"
-        android:titleCondensed="Generate Notes"
+        android:titleCondensed="@string/menu_generate_test_data"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/menu_delete_all"
         android:icon="@drawable/ic_delete_forever"
-        android:title="Delete All"
+        android:title="@string/menu_delete_all"
         android:iconTint="#FF000000"
-        android:titleCondensed="Delete All"
+        android:titleCondensed="@string/menu_delete_all"
         app:showAsAction="never" />
 
 </menu>

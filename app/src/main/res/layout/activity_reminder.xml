@@ -28,7 +28,7 @@
                 android:layout_height="24dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/ic_arrow_back"
-                android:contentDescription="Back"
+                android:contentDescription="@string/back_button_description"
                 app:tint="@color/white" />
 
             <!-- Title -->
@@ -37,7 +37,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginStart="16dp"
-                android:text="Reminder"
+                android:text="@string/reminder_title"
                 android:textColor="@color/white"
                 android:textSize="20sp"
                 android:textStyle="bold"
@@ -50,7 +50,7 @@
                 android:layout_height="24dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/ic_more_vert"
-                android:contentDescription="Menu"
+                android:contentDescription="@string/menu_button_description"
                 app:tint="@color/white" />
 
         </LinearLayout>
@@ -76,14 +76,14 @@
                     android:layout_height="wrap_content"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@drawable/ic_chevron_left"
-                    android:contentDescription="Previous month" />
+                    android:contentDescription="@string/previous_month_description" />
 
                 <TextView
                     android:id="@+id/monthYearText"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="July 2025"
+                    android:text="@string/default_month_year_reminder"
                     android:textSize="18sp"
                     android:textStyle="bold"
                     android:textColor="@color/text_primary"
@@ -95,7 +95,7 @@
                     android:layout_height="wrap_content"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@drawable/ic_chevron_right"
-                    android:contentDescription="Next month" />
+                    android:contentDescription="@string/next_month_description" />
 
         </LinearLayout>
 
@@ -121,7 +121,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Sun"
+                    android:text="@string/day_sun_short"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/text_secondary"
@@ -131,7 +131,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Mon"
+                    android:text="@string/day_mon_short"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/text_secondary"
@@ -141,7 +141,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Tue"
+                    android:text="@string/day_tue_short"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/text_secondary"
@@ -151,7 +151,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Wed"
+                    android:text="@string/day_wed_short"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/text_secondary"
@@ -161,7 +161,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Thu"
+                    android:text="@string/day_thu_short"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/text_secondary"
@@ -171,7 +171,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Fri"
+                    android:text="@string/day_fri_short"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/text_secondary"
@@ -181,7 +181,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Sat"
+                    android:text="@string/day_sat_short"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/text_secondary"
@@ -228,7 +228,7 @@
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
         android:src="@drawable/ic_add"
-        android:contentDescription="Add note with reminder"
+        android:contentDescription="@string/add_note_with_reminder_description"
         app:tint="@color/white" />
 
 

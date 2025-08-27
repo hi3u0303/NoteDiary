@@ -32,7 +32,7 @@
                 android:clipToPadding="false"
                 android:fitsSystemWindows="false"
                 app:popupTheme="@style/CustomOverflowMenuTheme"
-                app:layout_scrollFlags="scroll|enterAlways">
+                app:layout_scrollFlags="scroll">
 
                     <!-- Custom toolbar content -->
                     <LinearLayout
@@ -54,7 +54,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginEnd="8dp"
-                                android:text=""
+                                android:text="@string/empty_text"
                                 android:textSize="20sp" />
 
                             <TextView
@@ -81,7 +81,7 @@
                                 android:layout_height="28dp"
                                 android:layout_marginEnd="1dp"
                                 android:background="@drawable/view_switch_active"
-                                android:contentDescription="Grid view"
+                                android:contentDescription="@string/grid_view_description"
                                 android:padding="6dp"
                                 android:scaleType="centerInside"
                                 android:src="@drawable/ic_view_grid" />
@@ -91,7 +91,7 @@
                                 android:layout_width="28dp"
                                 android:layout_height="28dp"
                                 android:background="@drawable/view_switch_inactive"
-                                android:contentDescription="List view"
+                                android:contentDescription="@string/list_view_description"
                                 android:padding="6dp"
                                 android:scaleType="centerInside"
                                 android:src="@drawable/ic_view_list" />
@@ -105,7 +105,7 @@
                             android:layout_height="44dp"
                             android:layout_marginEnd="8dp"
                             android:background="@drawable/delete_button_background"
-                            android:contentDescription="Delete selected notes"
+                            android:contentDescription="@string/delete_selected_notes_description"
                             android:padding="8dp"
                             android:scaleType="centerInside"
                             android:src="@drawable/ic_delete"
@@ -150,7 +150,7 @@
                             android:layout_width="26dp"
                             android:layout_height="wrap_content"
                             android:layout_marginEnd="12dp"
-                            android:contentDescription="Search icon"
+                            android:contentDescription="@string/search_icon_description"
                             android:src="@drawable/ic_search"
                             app:tint="#757575" />
 
@@ -223,7 +223,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_gravity="center_vertical"
-                            android:contentDescription="Add Category"
+                            android:contentDescription="@string/add_category_description"
                             android:src="@drawable/ic_bookmark" />
 
                     </LinearLayout>
@@ -263,7 +263,7 @@
                     android:layout_width="200dp"
                     android:layout_height="150dp"
                     android:layout_marginBottom="24dp"
-                    android:contentDescription="No items illustration"
+                    android:contentDescription="@string/no_items_illustration_description"
                     android:src="@drawable/main_no_item" />
 
                 <TextView
@@ -287,13 +287,13 @@
             android:layout_gravity="bottom|end"
             android:layout_marginEnd="36dp"
             android:layout_marginBottom="120dp"
-            android:contentDescription="Add new note"
+            android:contentDescription="@string/add_new_note_description"
             android:elevation="8dp"
             android:src="@drawable/ic_add_note"
             app:backgroundTint="#0039C8"
             app:tint="@android:color/holo_green_light" />
 
-        <!-- Banner Ad cố định ở bottom, sát navigation bar -->
+        <!-- Banner Ad -->
         <com.google.android.gms.ads.AdView
             android:id="@+id/adViewBanner"
             android:layout_width="match_parent"

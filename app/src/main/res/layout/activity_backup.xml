@@ -120,7 +120,7 @@
                 android:layout_marginStart="8dp"
                 android:background="@drawable/button_secondary_background"
                 android:text="@string/restore_backup"
-                android:textColor="@color/primary_color"
+                android:textColor="@color/black"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:drawableStart="@drawable/ic_restore"

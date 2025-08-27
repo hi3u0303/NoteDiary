@@ -5,21 +5,21 @@
     <!-- White background, black text menu items -->
     <item
         android:id="@+id/action_today"
-        android:title="Today"
+        android:title="@string/menu_today"
         android:icon="@drawable/ic_today"
         android:iconTint="#FF000000"
         app:showAsAction="ifRoom" />
 
     <item
         android:id="@+id/action_add_random_reminders"
-        android:title="Add 5 Random Reminders"
+        android:title="@string/menu_add_random_reminders"
         android:icon="@drawable/ic_add"
         android:iconTint="#FF000000"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/action_delete_selected"
-        android:title="Delete Selected Note"
+        android:title="@string/menu_delete_selected_note"
         android:icon="@drawable/ic_delete"
         android:iconTint="#FF000000"
         app:showAsAction="never" />

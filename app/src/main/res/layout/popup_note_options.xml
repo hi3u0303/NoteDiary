@@ -39,7 +39,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Pin"
+                android:text="@string/popup_pin"
                 android:textColor="#333333"
                 android:textSize="9sp" />
 
@@ -67,7 +67,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Reminders"
+                android:text="@string/popup_reminders"
                 android:textSize="9sp"
                 android:textColor="#333333"
                 android:layout_marginTop="4dp" />
@@ -96,7 +96,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Lock"
+                android:text="@string/popup_lock"
                 android:textSize="9sp"
                 android:textColor="#333333"
                 android:layout_marginTop="4dp" />
@@ -127,7 +127,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Add a label"
+            android:text="@string/popup_add_label"
             android:textSize="16sp"
             android:textColor="#333333" />
 
@@ -153,7 +153,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Insert a widget"
+            android:text="@string/popup_insert_widget"
             android:textSize="16sp"
             android:textColor="#333333" />
 
@@ -179,7 +179,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="View note details"
+            android:text="@string/popup_view_note_details"
             android:textSize="16sp"
             android:textColor="#333333" />
 
@@ -205,7 +205,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Save as PDF"
+            android:text="@string/popup_save_as_pdf"
             android:textSize="16sp"
             android:textColor="#333333" />
 
@@ -231,7 +231,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Add to favorite"
+            android:text="@string/popup_add_to_favorite"
             android:textSize="16sp"
             android:textColor="#333333" />
 
@@ -257,7 +257,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Add to archive"
+            android:text="@string/popup_add_to_archive"
             android:textSize="16sp"
             android:textColor="#333333" />
 
@@ -283,7 +283,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Remove"
+            android:text="@string/popup_remove"
             android:textSize="16sp"
             android:textColor="#F44336" />
 

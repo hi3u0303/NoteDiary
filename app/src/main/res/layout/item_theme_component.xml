@@ -28,7 +28,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Note Theme"
+            android:text="@string/note_theme"
             android:textSize="16sp"
             android:textStyle="bold"
             android:textColor="#333333" />
@@ -55,7 +55,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Current: "
+            android:text="@string/current_theme_label"
             android:textSize="14sp"
             android:textColor="#666666" />
 
@@ -64,7 +64,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Default"
+            android:text="@string/default_theme"
             android:textSize="14sp"
             android:textStyle="bold"
             android:textColor="#333333" />
@@ -93,7 +93,7 @@
         android:layout_height="40dp"
         android:layout_marginTop="8dp"
         android:background="@drawable/apply_theme_button_background"
-        android:text="Current: Default"
+        android:text="@string/current_default_theme"
         android:textColor="@android:color/black"
         android:textSize="11sp"
         android:enabled="false"

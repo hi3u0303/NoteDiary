@@ -12,14 +12,14 @@
         android:layout_height="180dp"
         android:src="@drawable/no_recyclebin"
         android:alpha="0.7"
-        android:contentDescription="Empty recycle bin icon" />
+        android:contentDescription="@string/empty_recycle_bin_icon_description" />
 
     <TextView
         android:id="@+id/textViewEmptyTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
-        android:text="Your Recycle bin is empty"
+        android:text="@string/recycle_bin_empty"
         android:textSize="20sp"
         android:textStyle="bold"
         android:textColor="@color/text_primary"

@@ -31,7 +31,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Widget Configuration"
+                android:text="@string/widget_configuration_title"
                 android:textColor="@android:color/white"
                 android:textSize="20sp"
                 android:textStyle="bold" />
@@ -39,7 +39,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="NoteDiary Widget Setup"
+                android:text="@string/notediary_widget_setup"
                 android:textColor="@android:color/white"
                 android:textSize="14sp"
                 android:alpha="0.8" />
@@ -61,7 +61,7 @@
             android:id="@+id/tv_widget_info"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Configuring your NoteDiary widget..."
+            android:text="@string/configuring_widget"
             android:textColor="@color/text_primary"
             android:textSize="16sp"
             android:lineSpacingExtra="4dp"
@@ -79,7 +79,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Widget Preview"
+                android:text="@string/widget_preview_title"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp"
                 android:textStyle="bold"
@@ -102,7 +102,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="NoteDiary"
+                    android:text="@string/notediary_app_name"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -115,7 +115,7 @@
                 android:layout_marginTop="8dp"
                 android:background="@drawable/widget_button_background"
                 android:enabled="false"
-                android:text="Quick Add Note"
+                android:text="@string/quick_add_note_button"
                 android:textColor="@android:color/white"
                 android:textSize="12sp" />
 
@@ -139,7 +139,7 @@
                 android:layout_weight="1"
                 android:layout_marginEnd="8dp"
                 android:background="@drawable/button_secondary_background"
-                android:text="Cancel"
+                android:text="@string/cancel"
                 android:textColor="@color/primary_color"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -150,7 +150,7 @@
                 android:layout_height="match_parent"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:text="Add Widget"
+                android:text="@string/add_widget_button"
                 android:textColor="@android:color/white"
                 android:textSize="16sp"
                 android:background="@drawable/widget_button_background"

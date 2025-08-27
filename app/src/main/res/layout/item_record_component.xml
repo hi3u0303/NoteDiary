@@ -25,7 +25,7 @@
             android:layout_height="32dp"
             android:background="@drawable/circle_button_background_blue"
             android:src="@android:drawable/ic_media_play"
-            android:contentDescription="Play recording"
+            android:contentDescription="@string/play_recording_description"
             android:layout_marginEnd="12dp"
             app:tint="@android:color/white" />
 
@@ -167,7 +167,7 @@
             android:id="@+id/tv_duration"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="01:05"
+            android:text="@string/default_duration"
             android:textSize="12sp"
             android:textColor="#666666"
             android:layout_marginEnd="8dp" />
@@ -179,7 +179,7 @@
             android:layout_height="24dp"
             android:background="@android:color/transparent"
             android:src="@drawable/ic_close"
-            android:contentDescription="Delete recording"
+            android:contentDescription="@string/delete_recording_description"
             app:tint="#999999" />
 
     </LinearLayout>
@@ -215,7 +215,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Recording"
+                android:text="@string/recording_component_title"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:textColor="#333333" />
@@ -245,7 +245,7 @@
                 android:id="@+id/tv_status"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Tap to record"
+                android:text="@string/tap_to_record"
                 android:textSize="14sp"
                 android:textColor="#666666"
                 android:layout_marginBottom="8dp" />
@@ -254,7 +254,7 @@
                 android:id="@+id/tv_timer"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="00:00"
+                android:text="@string/default_timer"
                 android:textSize="24sp"
                 android:textStyle="bold"
                 android:textColor="#333333"
@@ -271,7 +271,7 @@
                     android:layout_height="100dp"
                     android:background="@drawable/record_button_selector"
                     android:src="@drawable/ic_mic"
-                    android:contentDescription="Record"
+                    android:contentDescription="@string/record_button_description"
                     android:elevation="4dp"
                     app:tint="#4CAF50"/>
 
@@ -296,7 +296,7 @@
             android:layout_width="0dp"
             android:layout_height="40dp"
             android:layout_weight="1"
-            android:text="▶ Play"
+            android:text="@string/play_button_text"
             android:textSize="14sp"
             android:background="@drawable/play_button_background"
             android:textColor="@android:color/white"
@@ -307,7 +307,7 @@
             android:layout_width="0dp"
             android:layout_height="40dp"
             android:layout_weight="1"
-            android:text="⏸ Pause"
+            android:text="@string/pause_button_text"
             android:textSize="14sp"
             android:background="@drawable/pause_button_background"
             android:textColor="@android:color/white"

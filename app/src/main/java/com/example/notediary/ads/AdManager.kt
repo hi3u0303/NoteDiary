@@ -65,10 +65,23 @@ class AdManager private constructor(private val application: Application) {
         // Initialize AdMob SDK if Google Play Services are available
         if (isGooglePlayServicesAvailable(application)) {
             try {
-                MobileAds.initialize(application)
+                MobileAds.initialize(application) { initializationStatus ->
+                    // Log initialization status for debugging
+                    android.util.Log.d("AdManager", "AdMob initialization completed: ${initializationStatus.adapterStatusMap}")
+                }
+
+                // Set test device for debugging (based on logcat output)
+                val testDeviceIds = listOf("4888248D695BA6E5BC47EBD39B88DE68")
+                val configuration = RequestConfiguration.Builder()
+                    .setTestDeviceIds(testDeviceIds)
+                    .build()
+                MobileAds.setRequestConfiguration(configuration)
+                android.util.Log.d("AdManager", "Test device configured for AdMob")
             } catch (e: Exception) {
-                // Ignore initialization errors
+                android.util.Log.e("AdManager", "AdMob initialization failed", e)
             }
+        } else {
+            android.util.Log.w("AdManager", "Google Play Services not available - AdMob disabled")
         }
     }
     
@@ -98,24 +111,64 @@ class AdManager private constructor(private val application: Application) {
             onAdFailedToLoad?.invoke()
             return
         }
-        
+
         adView?.let { banner ->
-            // Set up ad listener
-            banner.adListener = object : AdListener() {
-                override fun onAdLoaded() {
-                    onAdLoaded?.invoke()
-                }
-                
-                override fun onAdFailedToLoad(error: LoadAdError) {
+            loadBannerAdWithRetry(banner, onAdLoaded, onAdFailedToLoad, 0)
+        }
+    }
+
+    private fun loadBannerAdWithRetry(
+        banner: AdView,
+        onAdLoaded: (() -> Unit)?,
+        onAdFailedToLoad: (() -> Unit)?,
+        retryCount: Int
+    ) {
+        val maxRetries = 3
+        val retryDelayMs = 2000L * (retryCount + 1) // Exponential backoff
+
+        // Set up ad listener
+        banner.adListener = object : AdListener() {
+            override fun onAdLoaded() {
+                android.util.Log.d("AdManager", "Banner ad loaded successfully after $retryCount retries")
+                onAdLoaded?.invoke()
+            }
+
+            override fun onAdFailedToLoad(error: LoadAdError) {
+                android.util.Log.e("AdManager", "Banner ad failed to load: ${error.message} (Code: ${error.code})")
+
+                if (retryCount < maxRetries) {
+                    android.util.Log.d("AdManager", "Retrying banner ad load in ${retryDelayMs}ms (attempt ${retryCount + 1}/$maxRetries)")
+                    Handler(Looper.getMainLooper()).postDelayed({
+                        loadBannerAdWithRetry(banner, onAdLoaded, onAdFailedToLoad, retryCount + 1)
+                    }, retryDelayMs)
+                } else {
+                    android.util.Log.e("AdManager", "Banner ad failed to load after $maxRetries retries")
                     onAdFailedToLoad?.invoke()
                 }
             }
-            
 
-            // Load the ad
-            try {
-                banner.loadAd(AdRequest.Builder().build())
-            } catch (e: Exception) {
+            override fun onAdOpened() {
+                android.util.Log.d("AdManager", "Banner ad opened")
+            }
+
+            override fun onAdClosed() {
+                android.util.Log.d("AdManager", "Banner ad closed")
+            }
+        }
+
+        // Load the ad
+        try {
+            val adRequest = AdRequest.Builder()
+                .build()
+            banner.loadAd(adRequest)
+            android.util.Log.d("AdManager", "Loading banner ad (attempt ${retryCount + 1})")
+        } catch (e: Exception) {
+            android.util.Log.e("AdManager", "Exception loading banner ad", e)
+            if (retryCount < maxRetries) {
+                Handler(Looper.getMainLooper()).postDelayed({
+                    loadBannerAdWithRetry(banner, onAdLoaded, onAdFailedToLoad, retryCount + 1)
+                }, retryDelayMs)
+            } else {
                 onAdFailedToLoad?.invoke()
             }
         }

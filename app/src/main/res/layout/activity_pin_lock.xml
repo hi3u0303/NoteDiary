@@ -13,7 +13,7 @@
         android:layout_height="80dp"
         android:src="@drawable/ic_lock"
         android:layout_marginBottom="32dp"
-        android:tint="@color/primary_color" />
+        app:tint="@color/green" />
 
     <!-- Title -->
     <TextView
@@ -208,14 +208,14 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal">
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnEnter"
                 android:layout_width="80dp"
                 android:layout_height="80dp"
                 android:layout_margin="8dp"
-                android:text="✓"
+                android:src="@drawable/ic_tick"
                 android:textSize="24sp"
-                android:textColor="@color/white"
+                android:textColor="@color/green"
                 android:background="@drawable/pin_button_enter_background"
                 android:enabled="false"
                 style="?android:attr/borderlessButtonStyle" />

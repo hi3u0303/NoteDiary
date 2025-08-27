@@ -38,7 +38,7 @@
             android:layout_gravity="center_horizontal"
             android:layout_marginBottom="8dp"
             android:background="@drawable/onboarding_button_background"
-            android:text="Next"
+            android:text="@string/next_button"
             android:textColor="@android:color/white"
             android:textSize="13sp"
             android:textStyle="bold" />

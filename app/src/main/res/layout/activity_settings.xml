@@ -16,7 +16,7 @@
         android:paddingEnd="16dp"
         android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
         app:popupTheme="@style/ThemeOverlay.AppCompat.Light"
-        app:title="Setting"
+        app:title="@string/settings_toolbar_title"
         app:titleTextColor="@android:color/white" />
 
     <ScrollView
@@ -148,7 +148,7 @@
                                 android:id="@+id/language_text"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Tiếng Việt"
+                                android:text="@string/language_vietnamese_display"
                                 android:textSize="12sp"
                                 android:textColor="@color/text_secondary" />
 

@@ -6,42 +6,42 @@
         android:id="@+id/menu_edit"
         android:icon="@drawable/ic_edit"
         android:iconTint="#FF000000"
-        android:title="Edit" />
+        android:title="@string/menu_edit" />
 
     <item
         android:id="@+id/menu_pin"
         android:icon="@drawable/ic_pin_accent"
         android:iconTint="#FF000000"
-        android:title="Pin" />
+        android:title="@string/menu_pin" />
 
     <item
         android:id="@+id/menu_favorite"
         android:icon="@drawable/ic_favorite_border"
         android:iconTint="#FF000000"
-        android:title="Add to favorites" />
+        android:title="@string/menu_add_to_favorites" />
 
     <item
         android:id="@+id/menu_archive"
         android:icon="@drawable/ic_archive"
         android:iconTint="#FF000000"
-        android:title="Archive" />
+        android:title="@string/menu_archive" />
 
     <item
         android:id="@+id/menu_duplicate"
         android:icon="@drawable/ic_add"
         android:iconTint="#FF000000"
-        android:title="Duplicate" />
+        android:title="@string/menu_duplicate" />
 
     <item
         android:id="@+id/menu_share"
         android:icon="@drawable/ic_sync"
         android:iconTint="#FF000000"
-        android:title="Share" />
+        android:title="@string/menu_share" />
 
     <item
         android:id="@+id/menu_delete"
         android:icon="@drawable/ic_delete"
         android:iconTint="#FF000000"
-        android:title="Delete" />
+        android:title="@string/menu_delete" />
 
 </menu>

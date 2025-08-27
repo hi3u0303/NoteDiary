@@ -25,7 +25,7 @@
             android:clipToPadding="false"
             android:fitsSystemWindows="false"
             style="@style/WhiteToolbarStyle"
-            app:title="Favorites"
+            app:title="@string/favorites_title"
             app:titleTextColor="@android:color/white" />
 
     </com.google.android.material.appbar.AppBarLayout>

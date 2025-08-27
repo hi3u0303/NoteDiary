@@ -27,7 +27,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Recent Notes"
+            android:text="@string/widget_recent_notes"
             android:textColor="@color/text_primary"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -35,7 +35,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="NoteDiary"
+            android:text="@string/widget_app_name"
             android:textColor="@color/text_secondary"
             android:textSize="10sp" />
 
@@ -53,7 +53,7 @@
             android:id="@+id/tv_note_1"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Note 1"
+            android:text="@string/widget_note_1"
             android:textColor="@color/text_primary"
             android:textSize="12sp"
             android:maxLines="1"
@@ -67,7 +67,7 @@
             android:id="@+id/tv_note_2"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Note 2"
+            android:text="@string/widget_note_2"
             android:textColor="@color/text_primary"
             android:textSize="12sp"
             android:maxLines="1"
@@ -81,7 +81,7 @@
             android:id="@+id/tv_note_3"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Note 3"
+            android:text="@string/widget_note_3"
             android:textColor="@color/text_primary"
             android:textSize="12sp"
             android:maxLines="1"
@@ -94,7 +94,7 @@
             android:id="@+id/tv_empty_message"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="No notes yet\nTap to create your first note"
+            android:text="@string/widget_empty_message"
             android:textColor="@color/text_secondary"
             android:textSize="11sp"
             android:gravity="center"
@@ -106,7 +106,7 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Tap to open app"
+        android:text="@string/widget_tap_to_open"
         android:textColor="@color/text_secondary"
         android:textSize="10sp"
         android:gravity="center"

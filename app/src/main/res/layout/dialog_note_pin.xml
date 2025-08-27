@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="320dp"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -13,19 +14,19 @@
         android:src="@drawable/ic_lock"
         android:layout_gravity="center"
         android:layout_marginBottom="16dp"
-        android:tint="@color/primary_color" />
+        app:tint="@color/finance_background" />
 
     <!-- Title -->
     <TextView
         android:id="@+id/tvDialogTitle"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_height="16dp"
         android:layout_gravity="center"
+        android:layout_marginBottom="8dp"
         android:text="Enter PIN"
-        android:textSize="20sp"
         android:textColor="@color/text_color"
-        android:textStyle="bold"
-        android:layout_marginBottom="8dp" />
+        android:textSize="20sp"
+        android:textStyle="bold" />
 
     <!-- Subtitle -->
     <TextView

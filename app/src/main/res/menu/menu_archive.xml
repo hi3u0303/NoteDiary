@@ -5,21 +5,21 @@
     <!-- White background, black text menu items -->
     <item
         android:id="@+id/action_select"
-        android:title="Select"
+        android:title="@string/menu_select"
         android:icon="@drawable/ic_check_circle"
         android:iconTint="#FF000000"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/action_sort"
-        android:title="Sort"
+        android:title="@string/menu_sort"
         android:icon="@drawable/ic_sort"
         android:iconTint="#FF000000"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/action_unarchive"
-        android:title="Unarchive"
+        android:title="@string/menu_unarchive"
         android:icon="@drawable/ic_unarchive"
         android:iconTint="#FF000000"
         app:showAsAction="ifRoom"
@@ -27,7 +27,7 @@
 
     <item
         android:id="@+id/action_delete"
-        android:title="Move to Bin"
+        android:title="@string/menu_move_to_bin"
         android:icon="@drawable/ic_delete"
         android:iconTint="#FF000000"
         app:showAsAction="ifRoom"
@@ -35,7 +35,7 @@
 
     <item
         android:id="@+id/action_cancel_selection"
-        android:title="Cancel"
+        android:title="@string/menu_cancel"
         android:icon="@drawable/ic_close"
         android:iconTint="#FF000000"
         app:showAsAction="always"

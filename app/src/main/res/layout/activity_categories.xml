@@ -24,13 +24,13 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_arrow_back"
             app:tint="@android:color/white"
-            android:contentDescription="Back" />
+            android:contentDescription="@string/back_button" />
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Categories"
+            android:text="@string/categories_title"
             android:textColor="@android:color/white"
             android:textSize="20sp"
             android:textStyle="bold"
@@ -43,7 +43,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_more_vert"
             app:tint="@android:color/white"
-            android:contentDescription="Menu" />
+            android:contentDescription="@string/menu_button" />
 
     </LinearLayout>
 
@@ -75,7 +75,7 @@
             android:layout_marginTop="16dp"
             android:layout_marginBottom="80dp"
             android:background="@drawable/button_add_item"
-            android:text="Create new Categories"
+            android:text="@string/create_new_categories"
             android:textColor="@android:color/white"
             android:textSize="16sp"
             android:textStyle="bold" />

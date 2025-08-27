@@ -23,13 +23,13 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_arrow_back"
             app:tint="@android:color/white"
-            android:contentDescription="Back" />
+            android:contentDescription="@string/back_button_description" />
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Widgets"
+            android:text="@string/widgets_title"
             android:textColor="@android:color/white"
             android:textSize="20sp"
             android:textStyle="bold"
@@ -41,7 +41,7 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             app:tint="@android:color/white"
-            android:contentDescription="Menu" />
+            android:contentDescription="@string/menu_button_description" />
 
     </LinearLayout>
 
@@ -64,7 +64,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Home Screen Widgets"
+                android:text="@string/home_screen_widgets_title"
                 android:textColor="@color/text_primary"
                 android:textSize="18sp"
                 android:textStyle="bold"
@@ -73,7 +73,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Add NoteDiary widgets to your home screen for quick access to your notes and reminders."
+                android:text="@string/widgets_description"
                 android:textColor="@color/text_secondary"
                 android:textSize="14sp"
                 android:layout_marginBottom="16dp" />
@@ -83,7 +83,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:background="@color/green"
-                android:text="Add Widget to Home Screen"
+                android:text="@string/add_widget_to_home_screen"
                 android:textColor="@android:color/white"
                 android:textSize="16sp"
                 android:textStyle="bold"
@@ -121,7 +121,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="No Widgets Available"
+                android:text="@string/no_widgets_available"
                 android:textColor="@color/text_primary"
                 android:textSize="18sp"
                 android:textStyle="bold"
@@ -130,7 +130,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Widgets will appear here once they are available"
+                android:text="@string/widgets_will_appear_here"
                 android:textColor="@color/text_secondary"
                 android:textSize="14sp"
                 android:gravity="center"

@@ -11,7 +11,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Play recording"
+        android:text="@string/play_recording_title"
         android:textSize="18sp"
         android:textStyle="bold"
         android:textColor="#333333"
@@ -210,7 +210,7 @@
             android:id="@+id/current_time"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="00:00"
+            android:text="@string/recording_time_start"
             android:textSize="14sp"
             android:textColor="#666666" />
 
@@ -225,7 +225,7 @@
             android:id="@+id/current_position"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="00:10"
+            android:text="@string/recording_time_current"
             android:textSize="14sp"
             android:textColor="#666666" />
 
@@ -240,7 +240,7 @@
             android:id="@+id/total_time"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="01:05"
+            android:text="@string/recording_time_total"
             android:textSize="14sp"
             android:textColor="#666666" />
 
@@ -269,13 +269,13 @@
                 android:background="@drawable/circle_button_background_red"
                 android:src="@drawable/ic_delete"
                 android:tint="@android:color/white"
-                android:contentDescription="Delete recording"
+                android:contentDescription="@string/delete_recording_description"
                 android:elevation="2dp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Delete"
+                android:text="@string/delete_recording_button"
                 android:textSize="12sp"
                 android:textColor="#666666"
                 android:layout_marginTop="8dp" />
@@ -295,13 +295,13 @@
                 android:layout_height="80dp"
                 android:background="@drawable/circle_button_background_blue"
                 android:src="@drawable/ic_play"
-                android:contentDescription="Play recording"
+                android:contentDescription="@string/play_recording_description"
                 android:elevation="4dp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Play"
+                android:text="@string/play_recording_button"
                 android:textSize="12sp"
                 android:textColor="#666666"
                 android:layout_marginTop="8dp" />
@@ -322,14 +322,14 @@
                 android:layout_height="56dp"
                 android:background="@drawable/circle_button_background_blue"
                 android:src="@drawable/ic_share"
-                android:contentDescription="Share recording"
+                android:contentDescription="@string/share_recording_description"
                 android:elevation="2dp"
                 app:tint="@android:color/white" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Share"
+                android:text="@string/share_recording_button"
                 android:textSize="12sp"
                 android:textColor="#666666"
                 android:layout_marginTop="8dp" />

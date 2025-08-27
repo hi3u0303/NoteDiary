@@ -28,7 +28,7 @@
                 android:layout_height="48dp"
                 android:background="@drawable/rounded_button_background"
                 android:src="@drawable/ic_arrow_back"
-                android:contentDescription="Back"
+                android:contentDescription="@string/back_button"
                 android:layout_marginEnd="12dp"
                 app:tint="@android:color/white" />
 
@@ -43,7 +43,7 @@
                     android:id="@+id/tv_category_name"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Category Name"
+                    android:text="@string/category_name_default"
                     android:textColor="@android:color/white"
                     android:textSize="20sp"
                     android:textStyle="bold" />
@@ -52,7 +52,7 @@
                     android:id="@+id/tv_note_count"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="0 notes"
+                    android:text="@string/zero_notes"
                     android:textColor="@android:color/white"
                     android:textSize="12sp"
                     android:alpha="0.8" />
@@ -66,7 +66,7 @@
                 android:layout_marginEnd="8dp"
                 android:background="@drawable/rounded_button_background"
                 android:src="@drawable/ic_view_grid"
-                android:contentDescription="Toggle view"
+                android:contentDescription="@string/toggle_view"
                 app:tint="@android:color/white" />
 
             <ImageButton
@@ -75,7 +75,7 @@
                 android:layout_height="48dp"
                 android:background="@drawable/rounded_button_background"
                 android:src="@drawable/ic_more_vert"
-                android:contentDescription="Menu"
+                android:contentDescription="@string/menu"
                 app:tint="@android:color/white" />
 
         </LinearLayout>
@@ -98,7 +98,7 @@
             android:layout_height="48dp"
             android:layout_weight="1"
             android:background="@drawable/search_background_rounded"
-            android:hint="Search notes..."
+            android:hint="@string/search_notes_hint"
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
             android:drawableStart="@drawable/ic_search"
@@ -116,7 +116,7 @@
             android:layout_marginStart="8dp"
             android:background="@drawable/rounded_button_background"
             android:src="@drawable/ic_close"
-            android:contentDescription="Clear search"
+            android:contentDescription="@string/clear_search"
             app:tint="@android:color/white" />
 
     </LinearLayout>
@@ -151,14 +151,14 @@
                 android:layout_height="120dp"
                 android:src="@drawable/ic_note"
                 android:alpha="0.3"
-                android:contentDescription="No notes icon"
+                android:contentDescription="@string/no_notes_icon"
                 app:tint="@color/text_secondary" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
-                android:text="No notes in this category"
+                android:text="@string/no_notes_in_category"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:textColor="@color/text_primary"
@@ -168,7 +168,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Create a note in this category to see it here"
+                android:text="@string/create_note_in_category"
                 android:textSize="14sp"
                 android:textColor="@color/text_secondary"
                 android:gravity="center" />
@@ -183,7 +183,7 @@
             android:layout_gravity="bottom|end"
             android:layout_margin="16dp"
             android:src="@drawable/ic_add"
-            android:contentDescription="Add note"
+            android:contentDescription="@string/add_note"
             app:tint="@color/white"
             app:backgroundTint="@color/primary_blue" />
 

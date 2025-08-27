@@ -28,7 +28,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Checklist"
+            android:text="@string/checklist_component_title"
             android:textSize="14sp"
             android:textStyle="bold"
             android:textColor="#333333" />
@@ -61,7 +61,7 @@
         android:minHeight="26dp"
         android:paddingHorizontal="16dp"
         android:paddingVertical="8dp"
-        android:text="+ Add Item"
+        android:text="@string/add_item_button_text"
         android:textColor="@color/black"
         android:background="@drawable/button_add_item"
         android:textSize="12sp" />

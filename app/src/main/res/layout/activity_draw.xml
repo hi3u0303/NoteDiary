@@ -23,20 +23,20 @@
             android:layout_marginStart="4dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_arrow_back"
-            android:contentDescription="Back"
+            android:contentDescription="@string/back_description"
             app:tint="#FFFFFF" />
 
         <!-- Title (fixed) -->
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginHorizontal="8dp"
             android:layout_weight="1"
-            android:text="Draw"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:textColor="#FFFFFF"
             android:gravity="center"
-            android:layout_marginHorizontal="8dp" />
+            android:text="@string/draw_title"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
         <!-- Scrollable toolbar content (right side) -->
         <HorizontalScrollView
@@ -60,7 +60,7 @@
                     android:layout_height="40dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@drawable/ic_undo"
-                    android:contentDescription="Undo"
+                    android:contentDescription="@string/undo_description"
                     android:enabled="false"
                     app:tint="#FFFFFF" />
 
@@ -71,7 +71,7 @@
                     android:layout_height="40dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@drawable/ic_redo"
-                    android:contentDescription="Redo"
+                    android:contentDescription="@string/redo_description"
                     android:enabled="false"
                     app:tint="#FFFFFF" />
 
@@ -82,7 +82,7 @@
                     android:layout_height="40dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@drawable/ic_clear"
-                    android:contentDescription="Eraser"
+                    android:contentDescription="@string/eraser_description"
                     app:tint="#FFFFFF" />
 
                 <!-- Draw/Pen button -->
@@ -92,7 +92,7 @@
                     android:layout_height="40dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@drawable/ic_draw"
-                    android:contentDescription="Draw"
+                    android:contentDescription="@string/draw_description"
                     app:tint="#FFFFFF" />
 
                 <!-- Clear button -->
@@ -101,7 +101,7 @@
                     android:layout_width="39dp"
                     android:layout_height="40dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Clear"
+                    android:contentDescription="@string/clear_description"
                     android:src="@drawable/ic_delete_sweep"
                     app:tint="#FFFFFF" />
 
@@ -112,7 +112,7 @@
                     android:layout_height="40dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@drawable/ic_check"
-                    android:contentDescription="Save"
+                    android:contentDescription="@string/save_description"
                     app:tint="#FFFFFF" />
 
             </LinearLayout>

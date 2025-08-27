@@ -4,19 +4,19 @@
     <!-- White background, black text menu items -->
     <item
         android:id="@+id/action_search"
-        android:title="Search"
+        android:title="@string/menu_search"
         android:icon="@drawable/ic_search"
         android:iconTint="#FF000000" />
 
     <item
         android:id="@+id/action_sort"
-        android:title="Sort"
+        android:title="@string/menu_sort"
         android:icon="@drawable/ic_sort"
         android:iconTint="#FF000000" />
 
     <item
         android:id="@+id/action_filter"
-        android:title="Filter"
+        android:title="@string/menu_filter"
         android:icon="@drawable/ic_filter"
         android:iconTint="#FF000000" />
 

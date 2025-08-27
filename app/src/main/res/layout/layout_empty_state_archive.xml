@@ -12,14 +12,14 @@
         android:layout_height="180dp"
         android:src="@drawable/no_archive"
         android:alpha="0.7"
-        android:contentDescription="No archive icon" />
+        android:contentDescription="@string/no_archive_icon_description" />
 
     <TextView
         android:id="@+id/textViewEmptyTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
-        android:text="No archive added"
+        android:text="@string/empty_state_no_archive"
         android:textSize="20sp"
         android:textStyle="bold"
         android:textColor="@color/text_primary"
