@@ -139,7 +139,7 @@
     <string name="component_record">Record</string>
     <string name="component_draw">Draw</string>
     <string name="component_picture">Picture</string>
-    <string name="component_icon">Icon</string>
+<!--    <string name="component_icon">Icon</string>-->
     <string name="component_theme">Theme</string>
     <string name="component_search">Search</string>
     
@@ -316,4 +316,291 @@
 
     <!-- Empty Text -->
     <string name="empty_text"></string>
+    <!-- Additional hardcoded strings from MainActivity -->
+    <string name="all_filter">All</string>
+    <string name="work_category">Work</string>
+    <string name="personal_category">Personal</string>
+    <string name="other_category">Other</string>
+    <string name="others_category">Others</string>
+    <string name="please_enter_category_name">Please enter a category name</string>
+    <string name="category_already_exists">Category \'%s\' already exists</string>
+    <string name="category_added_successfully">Category \'%s\' added successfully</string>
+    <string name="refreshed">Refreshed</string>
+    <string name="generating_test_data">Generating test data...</string>
+    <string name="incorrect_pin">Incorrect PIN</string>
+    <string name="added_to_favorites">Added to favorites</string>
+    <string name="removed_from_favorites">Removed from favorites</string>
+    <string name="edit">Edit</string>
+    <string name="pin">Pin</string>
+    <string name="unpin">Unpin</string>
+    <string name="note_pinned">Note pinned</string>
+    <string name="note_unpinned">Note unpinned</string>
+    <string name="note_archived">Note archived</string>
+    <string name="move_to_bin_confirm">Are you sure you want to move \"%s\" to recycle bin?</string>
+    <string name="no_notes_to_delete">No notes to delete</string>
+    <string name="personal_info_selected">Personal info selected</string>
+    <string name="theme_id">theme_id</string>
+    <string name="date_newest_first">Date (Newest first)</string>
+    <string name="date_oldest_first">Date (Oldest first)</string>
+    <string name="title_a_to_z">Title (A-Z)</string>
+    <string name="title_z_to_a">Title (Z-A)</string>
+    <string name="priority_high_to_low">Priority (High to Low)</string>
+    <string name="priority_low_to_high">Priority (Low to High)</string>
+    <string name="notes_sorted">Notes sorted</string>
+    <string name="open_note">open_note</string>
+    <string name="note_id">note_id</string>
+    <string name="edit_mode">EDIT_MODE</string>
+    <string name="note_id_caps">NOTE_ID</string>
+    <string name="opening_note">Opening note: %s</string>
+    <string name="note_not_found">Note not found or has been deleted</string>
+    <string name="error_opening_note">Error opening note</string>
+    <string name="selection_mode_tip">Selection mode: Tap notes to select</string>
+    <string name="no_notes_selected">No notes selected</string>
+    <string name="error_deleting_notes">Error deleting notes: %s</string>
+    <string name="enter_new_category_name">Enter new category name</string>
+
+    <!-- RecycleBin Activity Strings -->
+    <string name="note_singular">note</string>
+    <string name="notes_plural">notes</string>
+    <string name="auto_cleanup">Auto-cleanup</string>
+    <string name="auto_cleanup_message">Found %d notes that have been in recycle bin for more than 30 days. Would you like to delete them permanently to free up space?</string>
+    <string name="keep">Keep</string>
+    <string name="dont_ask_again">Don\'t ask again</string>
+    <string name="old_notes_cleaned_up">Old notes cleaned up successfully</string>
+    <string name="error_during_cleanup">Error during cleanup: %s</string>
+    <string name="empty_recycle_bin">Empty Recycle Bin</string>
+    <string name="empty_recycle_bin_confirm">Are you sure you want to permanently delete all %d notes in the recycle bin? This action cannot be undone.</string>
+    <string name="empty">Empty</string>
+    <string name="sort_dialog">SortDialog</string>
+    <string name="note_details">Note Details</string>
+    <string name="note_details_title">Title: </string>
+    <string name="note_details_content">Content: </string>
+    <string name="note_details_category">Category: </string>
+    <string name="note_details_created">Created: </string>
+    <string name="note_details_updated">Updated: </string>
+    <string name="note_details_deleted">Deleted: </string>
+    <string name="note_details_priority">Priority: </string>
+    <string name="note_details_favorite">⭐ Favorite</string>
+    <string name="note_details_pinned">📌 Pinned</string>
+    <string name="note_details_reminder">⏰ Reminder: </string>
+    <string name="close">Close</string>
+    <string name="note_restored_undo">"%s" restored</string>
+    <string name="undo_caps">UNDO</string>
+    <string name="delete_permanently_title">Delete permanently</string>
+    <string name="delete_permanently_message">Are you sure you want to permanently delete "%s"?\n\nThis action cannot be undone and the note will be lost forever.</string>
+    <string name="recycle_bin_prefs">recycle_bin_prefs</string>
+    <string name="has_shown_long_press_hint">has_shown_long_press_hint</string>
+    <string name="long_press_tip">💡 Tip: Long press any note for quick actions</string>
+    <string name="got_it">GOT IT</string>
+    <string name="restore_notes_title">Restore Notes</string>
+    <string name="restore_notes_message">Are you sure you want to restore %d selected note(s)?</string>
+    <string name="error_restoring_notes">Error restoring notes: %s</string>
+    <string name="delete_notes_permanently_title">Delete Notes Permanently</string>
+    <string name="delete_notes_permanently_message">Are you sure you want to permanently delete %d selected note(s)? This action cannot be undone.</string>
+    <string name="no_notes_to_restore">No notes to restore</string>
+    <string name="restore_all_notes_title">Restore All Notes</string>
+    <string name="restore_all_notes_message">Are you sure you want to restore all %d notes from the recycle bin?</string>
+
+    <!-- Intent extras and constants -->
+    <string name="note_id_extra">NOTE_ID</string>
+    <string name="is_view_mode">IS_VIEW_MODE</string>
+    <string name="date_format">dd/MM/yyyy HH:mm</string>
+
+    <!-- Categories Activity Strings -->
+    <string name="back_button">Back</string>
+    <string name="menu_button">Menu</string>
+    <string name="create_new_categories">Create new Categories</string>
+
+    <!-- Category Notes Activity Strings -->
+    <string name="category_name_default">Category Name</string>
+    <string name="zero_notes">0 notes</string>
+    <string name="toggle_view">Toggle view</string>
+    <string name="menu">Menu</string>
+    <string name="search_notes_hint">Search notes...</string>
+    <string name="clear_search">Clear search</string>
+    <string name="no_notes_icon">No notes icon</string>
+    <string name="no_notes_in_category">No notes in this category</string>
+    <string name="create_note_in_category">Create a note in this category to see it here</string>
+    <string name="add_note">Add note</string>
+
+    <!-- Drawing Activity Strings -->
+    <string name="draw_title">Draw</string>
+    <string name="back_description">Back</string>
+    <string name="undo_description">Undo</string>
+    <string name="redo_description">Redo</string>
+    <string name="eraser_description">Eraser</string>
+    <string name="draw_description">Draw</string>
+    <string name="clear_description">Clear</string>
+    <string name="save_description">Save</string>
+
+    <!-- Favorite Activity Strings -->
+    <string name="no_favorite_icon_description">No favorite icon</string>
+    <string name="no_favorite_added">No favorite added</string>
+
+    <!-- Settings Activity Strings -->
+    <string name="settings_toolbar_title">Setting</string>
+    <string name="language_vietnamese_display">Tiếng Việt</string>
+
+    <!-- Reminder Activity Strings -->
+    <string name="reminder_title">Reminder</string>
+    <string name="back_button_description">Back</string>
+    <string name="menu_button_description">Menu</string>
+    <string name="previous_month_description">Previous month</string>
+    <string name="next_month_description">Next month</string>
+    <string name="default_month_year_reminder">July 2025</string>
+    <string name="day_sun_short">Sun</string>
+    <string name="day_mon_short">Mon</string>
+    <string name="day_tue_short">Tue</string>
+    <string name="day_wed_short">Wed</string>
+    <string name="day_thu_short">Thu</string>
+    <string name="day_fri_short">Fri</string>
+    <string name="day_sat_short">Sat</string>
+    <string name="add_note_with_reminder_description">Add note with reminder</string>
+    <string name="no_reminders_icon_description">No reminders icon</string>
+    <string name="no_reminders_yet">You haven\'t got any Reminders yet</string>
+
+    <!-- Recycle Bin Activity Strings -->
+    <string name="recycle_bin_title">Recycle bin</string>
+    <string name="empty_recycle_bin_icon_description">Empty recycle bin icon</string>
+    <string name="recycle_bin_empty">Your Recycle bin is empty</string>
+
+    <!-- Onboarding Activity Strings -->
+    <string name="next_button">Next</string>
+
+    <!-- Tags Activity Strings -->
+    <string name="selected_count_format">%d selected</string>
+    <string name="delete_selected_tags_description">Delete selected tags</string>
+
+    <!-- Widget Config Activity Strings -->
+    <string name="widget_configuration_title">Widget Configuration</string>
+    <string name="notediary_widget_setup">NoteDiary Widget Setup</string>
+    <string name="configuring_widget">Configuring your NoteDiary widget...</string>
+    <string name="widget_preview_title">Widget Preview</string>
+    <string name="notediary_app_name">NoteDiary</string>
+    <string name="quick_add_note_button">Quick Add Note</string>
+    <string name="add_widget_button">Add Widget</string>
+
+    <!-- Widgets Activity Strings -->
+    <string name="home_screen_widgets_title">Home Screen Widgets</string>
+    <string name="widgets_description">Add NoteDiary widgets to your home screen for quick access to your notes and reminders.</string>
+    <string name="add_widget_to_home_screen">Add Widget to Home Screen</string>
+    <string name="no_widgets_available">No Widgets Available</string>
+    <string name="widgets_will_appear_here">Widgets will appear here once they are available</string>
+
+    <!-- Dialog Add Category Strings -->
+    <string name="add_new_category_title">Add new category</string>
+    <string name="enter_category_name">Enter category\'s name</string>
+    <string name="typing_here_hint">Typing here</string>
+    <string name="suggested_label">Suggested:</string>
+    <string name="work_category_suggestion">Work</string>
+    <string name="personal_category_suggestion">Personal</string>
+    <string name="others_category_suggestion">Others</string>
+    <string name="confirm_button">Confirm</string>
+
+    <!-- Dialog Category Selection Strings -->
+    <string name="select_category_title">Select Category</string>
+    <string name="choose_category_subtitle">Choose a category for your note</string>
+    <string name="select_icon_label">Select Icon:</string>
+    <string name="select_category_name_label">Select Category Name:</string>
+    <string name="finance_category">Finance</string>
+    <string name="health_category">Health</string>
+    <string name="fitness_category">Fitness</string>
+    <string name="learn_category">Learn</string>
+    <string name="project_category">Project</string>
+    <string name="shopping_category">Shopping</string>
+    <string name="reminder_category">Reminder</string>
+    <string name="others_category_name">Others</string>
+
+    <!-- Dialog Confirm Add Tag Strings -->
+    <string name="create_new_tag_title">Create New Tag</string>
+    <string name="confirm_create_tag_message">Are you sure you want to create this tag?</string>
+    <string name="tag_name_placeholder">#TagName</string>
+    <string name="create_tag_button">Create Tag</string>
+
+    <!-- Additional Dialog Strings -->
+    <string name="filter_title">Filter</string>
+    <string name="sort_title">Sort</string>
+    <string name="picture_options_title">Picture Options</string>
+    <string name="recording_title">Recording</string>
+    <string name="note_pin_title">Note PIN</string>
+    <string name="tag_selection_title">Tag Selection</string>
+
+    <!-- Item Layout Strings -->
+    <string name="backup_item_title">Backup</string>
+    <string name="calendar_note_title">Calendar Note</string>
+    <string name="category_item_title">Category</string>
+    <string name="checklist_item_title">Checklist</string>
+    <string name="drawing_item_title">Drawing</string>
+    <string name="note_grid_title">Note Grid</string>
+    <string name="note_list_title">Note List</string>
+
+
+
+
+
+
+    <!-- Popup Note Options Strings -->
+    <string name="popup_pin">Pin</string>
+    <string name="popup_reminders">Reminders</string>
+    <string name="popup_lock">Lock</string>
+    <string name="popup_add_label">Add a label</string>
+    <string name="popup_insert_widget">Insert a widget</string>
+    <string name="popup_view_note_details">View note details</string>
+    <string name="popup_save_as_pdf">Save as PDF</string>
+    <string name="popup_add_to_favorite">Add to favorite</string>
+    <string name="popup_add_to_archive">Add to archive</string>
+    <string name="popup_remove">Remove</string>
+
+    <!-- Empty State Strings -->
+    <string name="empty_state_no_tags_title">It looks like you haven\'t created any tags yet!</string>
+    <string name="empty_state_no_reminders_calendar">You haven\'t got any Reminders yet</string>
+    <string name="empty_state_no_archive">No archive added</string>
+
+    <!-- Content Descriptions for Empty States -->
+    <string name="no_tags_icon_description">No tags icon</string>
+    <string name="no_calendar_reminders_icon_description">No calendar reminders icon</string>
+    <string name="no_archive_icon_description">No archive icon</string>
+
+    <!-- Layout Empty State Strings -->
+    <string name="empty_state_icon_description">Empty state icon</string>
+    <string name="empty_state_archived_notes_message">Your archived notes will appear here</string>
+
+    <!-- Theme Component Strings -->
+    <string name="note_theme">Note Theme</string>
+    <string name="current_theme_label">Current: </string>
+    <string name="default_theme">Default</string>
+    <string name="current_default_theme">Current: Default</string>
+
+    <!-- Record Component Strings -->
+    <string name="recording_component_title">Recording</string>
+    <string name="tap_to_record">Tap to record</string>
+    <string name="default_timer">00:00</string>
+    <string name="record_button_description">Record</string>
+    <string name="default_duration">01:05</string>
+    <string name="play_button_text">▶ Play</string>
+    <string name="pause_button_text">⏸ Pause</string>
+
+    <!-- Picture Component Strings -->
+    <string name="picture_component_title">Picture</string>
+    <string name="add_button_text">Add</string>
+
+    <!-- Note Grid Strings -->
+    <string name="note_title_placeholder">Note Title</string>
+    <string name="pinned_note_description">Pinned note</string>
+    <string name="toggle_favorite_description">Toggle favorite</string>
+    <string name="note_image_description">Note image</string>
+    <string name="note_content_preview">Note content preview...</string>
+    <string name="work_category_display">Work</string>
+    <string name="has_audio_recording_description">Has audio recording</string>
+    <string name="has_reminder_description">Has reminder</string>
+    <string name="default_time">14:30</string>
+
+    <!-- Drawing Component Strings -->
+    <string name="drawing_component_title">Drawing</string>
+    <string name="draw_button_text">Draw</string>
+
+    <!-- Checklist Component Strings -->
+    <string name="checklist_component_title">Checklist</string>
+    <string name="add_item_button_text">Add Item</string>
 </resources>
+

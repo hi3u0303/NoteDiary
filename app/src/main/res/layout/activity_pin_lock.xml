@@ -216,9 +216,7 @@
                 android:src="@drawable/ic_tick"
                 android:textSize="24sp"
                 android:textColor="@color/green"
-                android:background="@drawable/pin_button_enter_background"
-                android:enabled="false"
-                style="?android:attr/borderlessButtonStyle" />
+                android:background="@drawable/pin_button_enter_background" />
 
             <Button
                 android:id="@+id/btn0"
